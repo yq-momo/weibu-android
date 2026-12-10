@@ -12,7 +12,7 @@
 ## 自动化检查
 weibu-security：当前已跟踪文件、SQLite 空种子、Gitleaks 扫描。
 weibu-history-audit：扫描此次 checkout 可达的全部 Git refs 和历史数据库。日志仅公开类别/数量/退出状态，不上传原始报告。
-CodeQL：代码漏洞扫描；Dependabot：Gradle 和 Actions 依赖版本更新建议。扫描通过不等于不存在泄露或漏洞。
+CodeQL：代码漏洞扫描；Dependabot：Gradle 和 Actions 依赖版本更新建议。OpenSSF Scorecard：仓库供应链安全评估（不向外部 Scorecard API 发布结果，不授予额外 OIDC 权限）；GitHub Security 中查看结果，不把分数等同于安全保证。扫描通过不等于不存在泄露或漏洞。
 历史扫描不能覆盖删除或外部缓存、已有克隆、公开附件/日志、所有二进制/未知格式、SQLite 允许的公共规则中的语义隐私，也不替代管理员检查。历史旧模式不兼容或检测命中时，私下确认，不直接认定为真实泄露。
 
 ## 发现泄露时
@@ -24,3 +24,6 @@ CodeQL：代码漏洞扫描；Dependabot：Gradle 和 Actions 依赖版本更新
 - [ ] Actions：默认最小权限；第三方贡献的 workflow 审批；正式 release 环境限制来源并隔离凭据，与 Work 发布负责人核验。
 - [ ] 账号 2FA、授权范围、签名离线备份；历史 Actions 日志/附件与第三方授权人工核查。
 - [ ] 公开许可证须经用户确认及第三方代码/字体/素材授权审查；不擅自选定。
+
+## 首轮实测记录
+- 2026-12-10，提交 80ae6632eea34dd21b4a8debc515ec26fe78c4f9：历史审计 91 个可达提交、291 个唯一 blob/path 组合、1 个种子数据库 blob；当前 128 个唯一 blob/path 组合；密钥扫描均通过，新增隐私单测 2/2 通过。[运行证据](https://github.com/yq-momo/weibu-android/actions/runs/48575249803)。该结论仅适用于此次扫描范围，不意味着真实个人信息、所有密钥或历史日志均无风险。
