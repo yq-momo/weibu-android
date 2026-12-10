@@ -1,0 +1,47 @@
+test_all_other_protected_writes (test_approval_rc2.ApprovalTests.test_all_other_protected_writes) ... ok
+test_forged_calendar_and_mixed_batch (test_approval_rc2.ApprovalTests.test_forged_calendar_and_mixed_batch) ... ok
+test_http_endpoint_requires_session_and_rejects_payload_substitution (test_approval_rc2.ApprovalTests.test_http_endpoint_requires_session_and_rejects_payload_substitution) ... ok
+test_invalid_mixed_batch_rolls_back_after_confirmation (test_approval_rc2.ApprovalTests.test_invalid_mixed_batch_rolls_back_after_confirmation) ... ok
+test_method_overwrite_blocked_then_rejected (test_approval_rc2.ApprovalTests.test_method_overwrite_blocked_then_rejected) ... ok
+test_model_cannot_supply_confirmation_and_review_stays_readonly (test_approval_rc2.ApprovalTests.test_model_cannot_supply_confirmation_and_review_stays_readonly) ... ok
+test_stale_cannot_confirm_even_with_fresh_revision (test_approval_rc2.ApprovalTests.test_stale_cannot_confirm_even_with_fresh_revision) ... ok
+test_create_decompose_schedule_atomic (test_gateway_rc1.Tests.test_create_decompose_schedule_atomic) ... ok
+test_http_auth_config_and_chat (test_gateway_rc1.Tests.test_http_auth_config_and_chat) ... ok
+test_invalid_batch_rolls_back (test_gateway_rc1.Tests.test_invalid_batch_rolls_back) ... ok
+test_method_explicit (test_gateway_rc1.Tests.test_method_explicit) ... ok
+test_no_model_saves_raw (test_gateway_rc1.Tests.test_no_model_saves_raw) ... ok
+test_no_secrets_and_scope (test_gateway_rc1.Tests.test_no_secrets_and_scope) ... ok
+test_review_readonly (test_gateway_rc1.Tests.test_review_readonly) ... ok
+test_review_tool (test_gateway_rc1.Tests.test_review_tool) ... ok
+test_stale_rejected (test_gateway_rc1.Tests.test_stale_rejected) ... ok
+test_cancel_and_expired_lease (test_jobs_rc2.JobTests.test_cancel_and_expired_lease) ... ok
+test_concurrent_retries_only_one_model_call (test_jobs_rc2.JobTests.test_concurrent_retries_only_one_model_call) ... ok
+test_failure_retry_current_revision_and_same_input (test_jobs_rc2.JobTests.test_failure_retry_current_revision_and_same_input) ... ok
+test_no_model_duplicate_input_and_revision (test_jobs_rc2.JobTests.test_no_model_duplicate_input_and_revision) ... ok
+test_retry_preserves_review_readonly_and_pending_approval (test_jobs_rc2.JobTests.test_retry_preserves_review_readonly_and_pending_approval) ... ok
+test_http_errors (test_model_diagnostics_rc4.ModelDiagnostics.test_http_errors) ... ok
+test_http_probe_no_persistence_and_config_recovery (test_model_diagnostics_rc4.ModelDiagnostics.test_http_probe_no_persistence_and_config_recovery) ... ok
+test_malformed_and_oversize (test_model_diagnostics_rc4.ModelDiagnostics.test_malformed_and_oversize) ... ok
+test_network_errors (test_model_diagnostics_rc4.ModelDiagnostics.test_network_errors) ... ok
+test_plain_text_not_success (test_model_diagnostics_rc4.ModelDiagnostics.test_plain_text_not_success) ... ok
+test_success_isolated_probe (test_model_diagnostics_rc4.ModelDiagnostics.test_success_isolated_probe) ... ok
+test_wrong_tool_arguments (test_model_diagnostics_rc4.ModelDiagnostics.test_wrong_tool_arguments) ... ok
+test_feedback_next_conversation_and_unrelated_scope (test_rc3_history_methods.RC3.test_feedback_next_conversation_and_unrelated_scope) ... ok
+test_global_and_scope_deduplicated_and_current_only (test_rc3_history_methods.RC3.test_global_and_scope_deduplicated_and_current_only) ... ok
+test_moved_calendar_is_recalled_by_original_business_date (test_rc3_history_methods.RC3.test_moved_calendar_is_recalled_by_original_business_date) ... ok
+test_planning_facts_overlapping_calendar_and_unknown_estimates (test_rc3_history_methods.RC3.test_planning_facts_overlapping_calendar_and_unknown_estimates) ... ok
+test_same_transaction_multiple_updates_not_fake_history (test_rc3_history_methods.RC3.test_same_transaction_multiple_updates_not_fake_history) ... ok
+test_achievement_thresholds_and_gap (test_rc5_progress_growth.RC5.test_achievement_thresholds_and_gap) ... ok
+test_ai_cannot_exceed_explicit_capacity (test_rc5_progress_growth.RC5.test_ai_cannot_exceed_explicit_capacity) ... ok
+test_finish_needs_confirmation_and_undo_reopens (test_rc5_progress_growth.RC5.test_finish_needs_confirmation_and_undo_reopens) ... ok
+test_growth_midnight_reversal_overdue_and_restart (test_rc5_progress_growth.RC5.test_growth_midnight_reversal_overdue_and_restart) ... ok
+test_pending_priority_after_fifty_history (test_rc5_progress_growth.RC5.test_pending_priority_after_fifty_history) ... ok
+test_progress_detected_not_automatic (test_rc5_progress_growth.RC5.test_progress_detected_not_automatic) ... ok
+test_unrelated_method_rejected (test_rc5_progress_growth.RC5.test_unrelated_method_rejected) ... ok
+test_user_can_reopen_completed_item_without_action (test_rc5_progress_growth.RC5.test_user_can_reopen_completed_item_without_action) ... ok
+test_wait_persists_and_method_use_trace (test_rc5_progress_growth.RC5.test_wait_persists_and_method_use_trace) ... ok
+
+----------------------------------------------------------------------
+Ran 42 tests in 4.486s
+
+OK

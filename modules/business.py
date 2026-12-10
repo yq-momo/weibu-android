@@ -50,7 +50,7 @@ class Business(Service):
             mapping={'title':'title','minutes':'estimated_minutes','note':'note','completionCriterion':'completion_criterion'};v={col:p[key] for key,col in mapping.items() if key in p}
             if not v:raise ValueError('no edit')
             if 'title' in v:required_text(v['title'])
-            if 'estimated_minutes' in v:minutes(v['estimated_minutes'])
+            if 'estimated_minutes' in v and v['estimated_minutes'] is not None:minutes(v['estimated_minutes'])
             if any(x is not None and not isinstance(x,str) for key,x in v.items() if key!='estimated_minutes'):raise ValueError('invalid text')
             self.c.execute('UPDATE actions SET '+','.join(col+'=?' for col in v)+',updated_at=? WHERE id=?',(*v.values(),t,ident));self.event(ident,'edited',t,{'before':{col:a[col] for col in v},'after':v});return {'actionId':ident}
         if k in ('complete','undoComplete'):
@@ -70,6 +70,9 @@ class Business(Service):
                     # Historical unit stays closed; replacement preserves grouping and completed members.
                     self.c.execute("UPDATE plan_units SET status='returned',closed_at=?,close_reason='completion undone' WHERE id=?",(t,unit['id']))
                 self.c.execute("UPDATE actions SET status='pending',updated_at=? WHERE id=?",(t,ident));self.event(ident,'undone',t,{'before':'completed','after':'pending'},prev['unit_id'],prev['id'])
+                # A user reversal invalidates a previously confirmed completed item.
+                if self.one('items',a['item_id'])['status']=='completed':
+                    self.c.execute("UPDATE items SET status='active',updated_at=? WHERE id=?",(t,a['item_id']));self.audit('reopenAfterUndo',t,base,[{'type':'item','id':a['item_id']}],None,None)
                 if replace_unit:
                     new=uid();self.c.execute("INSERT INTO plan_units(id,day,title,position,protection,created_at,is_baseline) VALUES(?,?,?,?,?,?,?)",(new,unit['day'],unit['title'],unit['position'],unit['protection'],t,unit['is_baseline']));self.c.execute("INSERT INTO plan_unit_actions(unit_id,action_id,active,member_position) SELECT ?,m.action_id,CASE WHEN a.status='pending' THEN 1 ELSE 0 END,m.member_position FROM plan_unit_actions m JOIN actions a ON a.id=m.action_id WHERE m.unit_id=?",(new,unit['id']));self.c.execute("INSERT INTO trace_edges VALUES('unit',?,'unit',?,'result_of')",(new,unit['id']))
             return {'actionId':ident}
@@ -106,16 +109,17 @@ class Business(Service):
                 else:self.c.execute("INSERT INTO personal_knowledge(id,kind,content,scope,valid_until,version,updated_at,certainty) VALUES(?,?,?,?,?,?,?,'user_stated')",(i,*v))
             after=self.one('personal_knowledge',i);d=self.audit(k,t,base,[{'type':'knowledge','id':i}],None,{'knowledgeId':i,'version':version});self.c.execute('INSERT INTO knowledge_revisions(id,knowledge_id,version,changed_at,before_json,after_json,reason,source_decision_id) VALUES(?,?,?,?,?,?,?,?)',(uid(),i,version,t,dump(old) if old else None,dump(after),'用户直接修改',d));return {'knowledgeId':i}
         raise ValueError('unsupported command')
-    def state(self):
+    def state(self, include_history=True):
         """R29 projection; no fixtures and no invented historical data."""
-        self.c.execute('BEGIN')
+        own=not self.c.in_transaction
+        if own:self.c.execute('BEGIN')
         try:
             app=dict(self.c.execute('SELECT * FROM app_state WHERE id=1').fetchone());tz=ZoneInfo(app['timezone'] or 'Asia/Shanghai');today=dt.datetime.now(tz).date();end=today+dt.timedelta(days=6);start=today.isoformat();last=end.isoformat()
             version=self.c.execute('PRAGMA user_version').fetchone()[0];v8=version>=8
             tasks=self.rows("SELECT id,title,status,due_at,outcome"+(',review_after,hold_reason,hold_kind' if version==8 else ',hold_reason,hold_kind,method_scope' if version>=9 else '')+" FROM items WHERE status!='deleted' ORDER BY id")
             actions=self.rows("SELECT id,item_id AS itemId,title,status,estimated_minutes AS minutes,note,completion_criterion AS completionCriterion FROM actions WHERE status!='deleted' ORDER BY id")
             plans=[]
-            for p in self.rows('SELECT * FROM day_plans WHERE day BETWEEN ? AND ? ORDER BY day',(start,last)):
+            for p in self.rows("SELECT * FROM day_plans WHERE day BETWEEN ? AND ? OR (day>? AND EXISTS(SELECT 1 FROM plan_units u WHERE u.day=day_plans.day AND u.status IN ('scheduled','completed'))) OR (day<? AND EXISTS(SELECT 1 FROM plan_units u WHERE u.day=day_plans.day AND u.status='scheduled')) ORDER BY day",(start,last,last,start)):
                 units=[];baseline=[];prefix=True
                 for u in self.rows("SELECT * FROM plan_units WHERE day=? AND status IN('scheduled','completed') ORDER BY position",(p['day'],)):
                     ids=[r['action_id'] for r in self.rows('SELECT action_id FROM plan_unit_actions WHERE unit_id=? ORDER BY member_position IS NULL,member_position,action_id',(u['id'],))]
@@ -129,6 +133,12 @@ class Business(Service):
                     d=today+dt.timedelta(days=n);lo=dt.datetime.combine(d,dt.time.min,tz);hi=lo+dt.timedelta(days=1)
                     if a<hi and b>lo:schedules.append({'id':e['id'],'date':d.isoformat(),'title':e['title'],'start':max(a,lo).strftime('%H:%M'),'end':('24:00' if b>=hi else b.strftime('%H:%M'))})
             stamp=now();preferences=self.rows("SELECT id,content AS title,certainty AS source FROM personal_knowledge WHERE status='active' AND (valid_from IS NULL OR julianday(valid_from)<=julianday(?)) AND (valid_until IS NULL OR julianday(valid_until)>julianday(?)) ORDER BY id",(stamp,stamp))
-            # Historical growth withheld until frozen-plan settlement semantics are approved.
-            return {'revision':app['revision'],'today':start,'targetIntensity':app['target_intensity'] or 'balanced','tasks':tasks,'actions':actions,'plans':plans,'directions':directions,'schedules':schedules,'preferences':preferences,'growthDays':[],**({'readyActionIds':[r['id'] for r in self.rows('SELECT id FROM ready_action_pool')]} if v8 else {})}
-        finally:self.c.execute('ROLLBACK')
+            growth,awards,coverage=[],[],{}
+            if version==10 and include_history:
+                from growth import project_growth
+                try:growth,awards,coverage=project_growth(self.c,start,str(tz))
+                except (ValueError,TypeError,KeyError):coverage={'complete':False,'reason':'invalid_history'}
+            overdue=self.rows("SELECT DISTINCT a.id,u.day AS originalDay,u.id AS unitId FROM plan_units u JOIN plan_unit_actions m ON m.unit_id=u.id JOIN actions a ON a.id=m.action_id WHERE u.day<? AND u.status='scheduled' AND a.status='pending' AND EXISTS(SELECT 1 FROM items i WHERE i.id=a.item_id AND i.status='active') ORDER BY u.day,a.id",(start,))
+            return {'revision':app['revision'],'today':start,'targetIntensity':app['target_intensity'] or 'balanced','tasks':tasks,'actions':actions,'plans':plans,'directions':directions,'schedules':schedules,'preferences':preferences,'growthDays':growth,'achievements':awards,'growthCoverage':coverage,'overdueActions':overdue,**({'readyActionIds':[r['id'] for r in self.rows('SELECT id FROM ready_action_pool')]} if v8 else {})}
+        finally:
+            if own:self.c.execute('ROLLBACK')

@@ -36,6 +36,35 @@ class Review:
   return self.period((end-dt.timedelta(days=days-1)).isoformat(),end.isoformat(),tz=timezone,**limits)
  def review_item(self,item_id,**limits):return self.item(item_id,**limits)
  def review_event(self,kind,id,**limits):return self.event(kind,id,**limits)
+ def calendar_history(self,a,b):
+  """Committed former calendar states, selected by business interval, not log time."""
+  if self.version!=10:return [],set(),[{'kind':'calendar_history_unavailable'}]
+  limit=10000
+  changes=self.rows("SELECT id,object_id,committed_revision,mutation,delta_json FROM change_log WHERE object_kind='calendar' ORDER BY committed_revision DESC,rowid DESC LIMIT ?",(limit+1,))
+  missing=[]
+  if len(changes)>limit:
+   return [],set(),[{'kind':'calendar_history_scan_limit','limit':limit}]
+  states={r['id']:r for r in self.rows('SELECT * FROM calendar_events')};groups={}
+  for r in changes:groups.setdefault((r['object_id'],r['committed_revision']),[]).append(r)
+  history=[];anchors=set()
+  for (ident,rev),rows in groups.items():
+   state=states.get(ident)
+   if state is None:
+    missing.append({'kind':'calendar_history_missing_state','id':ident});continue
+   before=dict(state)
+   for r in rows:
+    if r['mutation']=='insert':before=None;break
+    before.update(json.loads(r['delta_json'])['before'])
+   states[ident]=before
+   if before is None:continue
+   try:
+    start,end=(dt.datetime.fromisoformat(before[k]) for k in ('starts_at','ends_at'))
+    overlaps=start<dt.datetime.fromisoformat(b) and end>dt.datetime.fromisoformat(a)
+   except (TypeError,ValueError,KeyError):
+    missing.append({'kind':'calendar_history_invalid_interval','id':ident});continue
+   if overlaps:
+    history.append({'id':ident,'state_before_revision':rev,'record':{k:before[k] for k in ('title','starts_at','ends_at','timezone','status')},'change_ids':[r['id'] for r in rows]});anchors.add(('calendar',ident))
+  return history,anchors,missing
  def period(self,start,end,tz='Asia/Shanghai',max_events=500,max_depth=8):
   a,b=self.date_range(start,end,tz)
   with self.snapshot():
@@ -50,13 +79,14 @@ class Review:
    facts['members_current_and_historical']=self.rows('SELECT m.*,a.item_id,a.title,a.status AS current_action_status,a.estimated_minutes AS current_estimate FROM plan_unit_actions m JOIN plan_units u ON u.id=m.unit_id JOIN actions a ON a.id=m.action_id WHERE u.day BETWEEN ? AND ? ORDER BY u.day,u.position,m.member_position',(start,end))
    facts['directions_current']=self.rows('SELECT * FROM day_directions WHERE day BETWEEN ? AND ? ORDER BY day,id',(start,end))
    facts['calendar_current']=self.rows('SELECT * FROM calendar_events WHERE julianday(starts_at)<julianday(?) AND julianday(ends_at)>julianday(?) ORDER BY julianday(starts_at)',(b,a))
+   history,calendar_anchors,calendar_missing=self.calendar_history(a,b);facts['calendar_former_states']=history;missing.extend(calendar_missing)
    facts['knowledge_current_overlapping']=self.rows("SELECT * FROM personal_knowledge WHERE status='active' AND (valid_from IS NULL OR julianday(valid_from)<julianday(?)) AND (valid_until IS NULL OR julianday(valid_until)>julianday(?))",(b,a))
    original={r['day'] for r in self.rows("SELECT day FROM day_plan_snapshots WHERE phase='original' AND day BETWEEN ? AND ?",(start,end))}
    missing += [{'kind':'missing_original_plan','day':p['day']} for p in facts['day_plans'] if p['day'] not in original]
    # Related objects anchor background: sources/decisions linked to actual members/calendar, not every unrelated historical event.
    anchors={('item',r['item_id']) for r in facts['members_current_and_historical']}|{('action',r['action_id']) for r in facts['members_current_and_historical']}|{('unit',r['id']) for r in facts['units_current']}|{('calendar',r['id']) for r in facts['calendar_current']}|{('item',r['item_id']) for r in facts['directions_current']}
    # Outcome changes outside interval are kept as background, never counted as in-period facts.
-   out=self._build(seeds,anchors,max_events,max_depth,missing)
+   out=self._build(seeds,anchors|calendar_anchors,max_events,max_depth,missing)
    out.update(mode='period',scope={'start':start,'end_inclusive':end,'timezone':tz},facts=facts,seed_counts=counts)
    out['coverage']['pending_inputs_in_scope']=self.c.execute('SELECT count(*) FROM raw_inputs WHERE processed_at IS NULL AND julianday(recorded_at)>=julianday(?) AND julianday(recorded_at)<julianday(?)',(a,b)).fetchone()[0]
    if sum(counts.values())>len(seeds):out['coverage']['truncated']=True
@@ -146,7 +176,7 @@ class Review:
    meta=self.rows('SELECT audit_started_at,audit_base_revision FROM app_state WHERE id=1')[0];c['change_tracking_boundary']=meta
    if out['mode']=='period' and dt.date.fromisoformat(out['scope']['start'])<dt.datetime.fromisoformat(meta['audit_started_at']).astimezone(ZoneInfo(out['scope']['timezone'])).date():c['missing'].append({'kind':'pre_tracking_period','note':'The unified change journal was not active for the entire requested period; legacy records may be incomplete.'})
   c['complete_within_recorded_scope']=not c['truncated'] and not c['missing'] and c['scope_returned']==c['scope_seeds']
-  c['limitations']=['Current objects are not historical snapshots.','Unlogged changes and inferred causes cannot be recovered.','Valid legacy JSON references are indexed at migration/write time; unresolved or nonstandard references are reported only when their decision is retrieved.','Item day snapshots are background for associated dates, not proof of item membership. No semantic search or state-theme classifier in this version.']
+  c['limitations']=['Current objects are not historical snapshots. Calendar former states are committed pre-change records matching the business interval, not evidence of attendance.','Unlogged changes and inferred causes cannot be recovered.','Valid legacy JSON references are indexed at migration/write time; unresolved or nonstandard references are reported only when their decision is retrieved.','Item day snapshots are background for associated dates, not proof of item membership. No semantic search or state-theme classifier in this version.']
   return out
  def history_at(self,kind,object_id,revision):
   """Rebuild tracked fields at a committed revision, never claim pre-migration history."""

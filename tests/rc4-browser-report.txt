@@ -1,0 +1,26 @@
+=== tests/browser_approval_rc2.py ===
+PASS proposal visible, old/new values displayed, no automatic write
+PASS reload recovers pending proposal; reject preserves old value
+PASS explicit user click applies stored proposal to SQLite
+=== tests/browser_diagnostics_rc4.py ===
+PASS corrupt config: actual local tasks and settings accessible
+PASS failed probe shows reason and does not save config
+PASS successful probe does not save configuration
+PASS editing invalidates test result; explicit save repairs config
+=== tests/browser_jobs_rc2.py ===
+PASS failed model leaves original input and visible retry
+PASS page reload, one click retries original job, no duplicate input or write
+PASS unconfigured model preserves input; cancel leaves source evidence
+=== tests/browser_lost_response_rc2.py ===
+PASS lost HTTP response after successful commit: same request ID retrieves result without duplicate model call or write
+=== tests/browser_projection_rc2.py ===
+PASS completion criterion visible; unknown estimate preserved when editing note
+PASS criterion edit and estimate set/clear persist separately
+PASS actual ready pool authoritative; 14-day plan visible; AI context remains seven-day scope
+=== tests/browser_rc1.py ===
+DEBUG ['直接修改成功'] ['']
+PASS R31 edit → SQLite
+PASS R31 complete/refresh/undo
+PASS R31 intensity → SQLite; no AI jobs
+PASS R31 reload
+PASS R31 chat transport → actual gateway → SQLite (scripted model)

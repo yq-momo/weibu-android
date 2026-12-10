@@ -72,7 +72,7 @@ class Service:
     def claim(self,job_id,seconds=120):
         with self.tx():
             stamp=now(); token=uid(); until=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(seconds=seconds)).isoformat(timespec='microseconds'); base=self.rev()
-            n=self.c.execute("UPDATE ai_jobs SET status='running',attempt=attempt+1,base_revision=?,lease_token=?,lease_until=?,updated_at=? WHERE id=? AND ((status IN('queued','retry') AND available_at<=?) OR (status='running' AND lease_until<=?))",(base,token,until,stamp,job_id,stamp,stamp)).rowcount
+            n=self.c.execute("UPDATE ai_jobs SET status='running',attempt=attempt+1,base_revision=?,lease_token=?,lease_until=?,updated_at=? WHERE id=? AND ((status IN('queued','retry') AND COALESCE(last_error,'')!='approval_required' AND available_at<=?) OR (status='running' AND lease_until<=?))",(base,token,until,stamp,job_id,stamp,stamp)).rowcount
             if n!=1: raise Conflict('job not claimable')
             job=dict(self.c.execute('SELECT * FROM ai_jobs WHERE id=?',(job_id,)).fetchone())
             return job

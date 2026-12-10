@@ -56,6 +56,12 @@ class ActionBusiness(Business):
             x=self.one('actions',a)
             if x['status']!='pending' or self.one('items',x['item_id'])['status']!='active':raise ValueError('action not ready')
             if self.c.execute('SELECT 1 FROM plan_unit_actions WHERE action_id=? AND active=1',(a,)).fetchone():raise ValueError('action already scheduled')
+        # Capacity is a known estimate budget only when explicitly configured.
+        cap=self.c.execute('SELECT capacity_minutes FROM day_plans WHERE day=?',(d,)).fetchone()
+        if self.actor=='ai' and cap and cap[0] is not None:
+            existing=self.c.execute("SELECT COALESCE(SUM(a.estimated_minutes),0) FROM actions a WHERE a.id IN (SELECT m.action_id FROM plan_unit_actions m JOIN plan_units u ON u.id=m.unit_id WHERE u.day=? AND u.status IN ('scheduled','completed'))",(d,)).fetchone()[0]
+            added=sum(self.one('actions',a)['estimated_minutes'] or 0 for a in ids)
+            if existing+added>cap[0]:raise ValueError('known estimates exceed configured capacity; adjust or ask user')
         live=self.live(d)
         if len(live)>=8:raise ValueError('eight-leaf display limit; preserve extra actions in pool')
         if baseline and any(x['is_baseline']!=1 for x in live):raise ValueError('baseline must form prefix; reorder explicitly')
@@ -64,7 +70,7 @@ class ActionBusiness(Business):
         self.c.executemany('INSERT INTO plan_unit_actions(unit_id,action_id,member_position) VALUES(?,?,?)',[(i,a,n) for n,a in enumerate(ids,1)]);self.touch(d,t);return i
     def return_unit(self,i,t):
         u=self.unit(i)
-        if u['status']!='scheduled' or any(x['status']!='pending' for x in u['members']):raise ValueError('partly/completed unit needs explicit repair; preserve execution')
+        if u['status']!='scheduled' or not any(x['status']=='pending' for x in u['members']) or (u['day']>=self.today() and any(x['status']!='pending' for x in u['members'])):raise ValueError('partly/completed unit needs explicit repair; preserve execution')
         if self.actor=='ai' and u['protection']=='core':raise ValueError('AI cannot replace protected unit')
         self.c.execute("UPDATE plan_units SET status='returned',closed_at=?,close_reason='plan adjustment' WHERE id=?",(t,i));self.touch(u['day'],t);return u
     def _direct(self,k,p,t,base):
@@ -90,7 +96,15 @@ class ActionBusiness(Business):
             if item['status']!='active':raise ValueError('activate item first')
             if not isinstance(p['actions'],list) or not 1<=len(p['actions'])<=16:raise ValueError('1..16 actions per batch')
             ids=[]
+            # Exact duplicate pending actions are almost always a replay. Distinct
+            # completion criteria distinguish genuinely separate work; completed
+            # tasks may legitimately recur, so do not ban them by title alone.
+            norm=lambda v: ' '.join((v or '').split()).casefold()
+            pending={(norm(x['title']),norm(x['completion_criterion'])) for x in self.rows("SELECT title,completion_criterion FROM actions WHERE item_id=? AND status='pending'",(i,))}
             for a in p['actions']:
+                key=(norm(required_text(a['title'])),norm(a.get('completionCriterion')))
+                if self.actor=='ai' and key in pending:raise ValueError('duplicate pending action; reuse or edit existing action')
+                pending.add(key)
                 check_fields(a,['title'],['minutes','note','completionCriterion']);x=uid();self.c.execute('INSERT INTO actions(id,item_id,title,completion_criterion,estimated_minutes,note,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',(x,i,required_text(a['title']),a.get('completionCriterion'),minutes(a['minutes']) if a.get('minutes') is not None else None,a.get('note'),t,t));ids.append(x)
             self.audit(k,t,base,[{'type':'item','id':i}]+[{'type':'action','id':x} for x in ids],None,{'addedActionIds':ids});return {'actionIds':ids}
         if k in ('suspend','resume'):
@@ -111,7 +125,7 @@ class ActionBusiness(Business):
             check_fields(p,['unitId']+(['day'] if k=='moveUnit' else []),['baseline'] if k=='moveUnit' else []);old=self.return_unit(p['unitId'],t);refs=[{'type':'unit','id':old['id']},{'type':'day','id':old['day']}]+[{'type':'action','id':x['action_id']} for x in old['members']];out={'returnedUnitId':old['id']}
             if k=='moveUnit':
                 if p['day']==old['day']:raise ValueError('same day; use reorder')
-                n=self.assign(p['day'],[x['action_id'] for x in old['members']],p.get('baseline',False),old['protection'],t);self.c.execute("INSERT INTO trace_edges VALUES('unit',?,'unit',?,'result_of')",(n,old['id']));refs += [{'type':'unit','id':n},{'type':'day','id':p['day']}];out['unitId']=n
+                n=self.assign(p['day'],[x['action_id'] for x in old['members'] if x['status']=='pending'],p.get('baseline',False),old['protection'],t);self.c.execute("INSERT INTO trace_edges VALUES('unit',?,'unit',?,'result_of')",(n,old['id']));refs += [{'type':'unit','id':n},{'type':'day','id':p['day']}];out['unitId']=n
             self.audit(k,t,base,refs,old,{'returned':self.unit(old['id']),**({'new':self.unit(out['unitId'])} if 'unitId'in out else {})});return out
         if k=='reorderPlan':
             check_fields(p,['day','unitIds','baselineCount']);d=day(p['day']);live=self.live(d);order=p['unitIds'];n=p['baselineCount']
@@ -171,7 +185,7 @@ class ActionBusiness(Business):
         own=not self.c.in_transaction
         if own:self.c.execute('BEGIN')
         try:
-            i=self.one('items',item_id);m=self.methods_for_scope(i['method_scope'],limit);actions=self.rows("SELECT id,title,completion_criterion,estimated_minutes,status FROM actions WHERE item_id=? AND status!='deleted' ORDER BY created_at,id LIMIT ?",(item_id,limit+1))
+            i=self.one('items',item_id);m=self.methods_for_scope(i['method_scope'],limit);actions=self.rows("SELECT id,title,completion_criterion,estimated_minutes,status FROM actions WHERE item_id=? AND status!='deleted' ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END,updated_at DESC,id LIMIT ?",(item_id,limit+1))
             return {'revision':self.rev(),'item':i,'methods':m['methods'],'actions':actions[:limit],'truncated':{'methods':m['truncated'],'actions':len(actions)>limit},'scopeMissing':m['scopeMissing']}
         finally:
             if own:self.c.execute('ROLLBACK')

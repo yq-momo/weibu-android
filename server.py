@@ -3,7 +3,7 @@ import argparse,json,sqlite3,sys,os,secrets,threading,urllib.parse,hmac
 from pathlib import Path
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 ROOT=Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT/'modules'))
-from gateway import GatewayBusiness, Model, init_db, run_chat
+from gateway import GatewayBusiness, Model, init_db, run_chat, process_chat_job
 from service import Conflict
 
 DIRECT={'capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
@@ -23,26 +23,46 @@ class Handler(BaseHTTPRequestHandler):
    b=GatewayBusiness(self.server.db)
    try:self.reply(200,b.projection())
    finally:b.c.close()
+  elif u.path=='/api/chat-jobs':
+   b=GatewayBusiness(self.server.db)
+   try:self.reply(200,{'jobs':b.pending_chat_jobs(),'configured':bool(self.server.model)})
+   finally:b.c.close()
+  elif u.path=='/api/approvals':
+   b=GatewayBusiness(self.server.db)
+   try:self.reply(200,{'approvals':b.pending_approvals()})
+   finally:b.c.close()
   elif u.path=='/api/model-config':
    with self.server.config_lock:
-    c=self.server.config;self.reply(200,{'configured':bool(self.server.model),'endpoint':c.get('endpoint',''),'model':c.get('model','')})
+    c=self.server.config;self.reply(200,{'configured':bool(self.server.model),'endpoint':c.get('endpoint',''),'model':c.get('model',''),'configError':self.server.config_error})
   else:self.reply(404,{'error':'not found'})
  def do_POST(self):
   if not self.authorized() or self.headers.get('Origin') not in (None,'http://'+self.headers.get('Host','')) or not self.headers.get('Content-Type','').startswith('application/json'):return self.reply(403,{'error':'local authenticated JSON only'})
   b=None
   try:
    n=int(self.headers.get('Content-Length','0'));assert 0<n<=200000;p=json.loads(self.rfile.read(n));assert isinstance(p,dict)
-   if self.path=='/api/model-config':
-    if set(p)!={'endpoint','model','key'}:raise ValueError('invalid config')
+   if self.path in ('/api/model-config','/api/model-test'):
+    if set(p)!={'endpoint','model','key'} or not all(isinstance(v,str) for v in p.values()):raise ValueError('invalid config')
     with self.server.config_lock:
      if not p['key']:p['key']=self.server.config.get('key','') if p['endpoint']==self.server.config.get('endpoint') and p['model']==self.server.config.get('model') else ''
-     model=Model(**p);target=self.server.config_path
-     if target:
-      tmp=target.with_suffix('.tmp');fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
-      with os.fdopen(fd,'w') as f:json.dump(p,f)
-      os.replace(tmp,target)
-     self.server.config=p;self.server.model=model
+     model=Model(**p)
+     if self.path=='/api/model-config':
+      target=self.server.config_path
+      if target:
+       tmp=target.with_suffix('.tmp');fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
+       with os.fdopen(fd,'w') as f:json.dump(p,f)
+       os.replace(tmp,target)
+      self.server.config=p;self.server.model=model;self.server.config_error=False
+    if self.path=='/api/model-test':return self.reply(200,model.probe())
     return self.reply(200,{'ok':True,'configured':True})
+   if self.path=='/api/chat-jobs':
+    if set(p)!={'id','action'} or p['action'] not in ('retry','cancel'):raise ValueError('invalid job action')
+    if p['action']=='cancel':
+     b=GatewayBusiness(self.server.db);return self.reply(200,b.cancel_chat_job(p['id']))
+    with self.server.config_lock:model=self.server.model
+    return self.reply(200,process_chat_job(self.server.db,p['id'],model))
+   if self.path=='/api/approvals':
+    if set(p)!={'id','accept','expectedRevision'}:raise ValueError('invalid approval')
+    b=GatewayBusiness(self.server.db);return self.reply(200,b.resolve_approval(p['id'],p['accept'],p['expectedRevision']))
    if self.path=='/api/chat':
     with self.server.config_lock:model=self.server.model
     return self.reply(200,run_chat(self.server.db,p,model))
@@ -60,9 +80,13 @@ class Handler(BaseHTTPRequestHandler):
   finally:
    if b:b.c.close()
 def make_server(db,port=0,model=None,config_path=None,html_path=None):
- init_db(db);s=ThreadingHTTPServer(('127.0.0.1',port),Handler);s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_path=Path(config_path) if config_path else None;s.config={};s.model=model;s.html_path=Path(html_path) if html_path else ROOT/'frontend/index.html'
+ init_db(db);s=ThreadingHTTPServer(('127.0.0.1',port),Handler);s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_path=Path(config_path) if config_path else None;s.config={};s.config_error=False;s.model=model;s.html_path=Path(html_path) if html_path else ROOT/'frontend/index.html'
  if s.config_path and s.config_path.exists():
-  s.config=json.loads(s.config_path.read_text());s.model=Model(**s.config)
+  try:
+   c=json.loads(s.config_path.read_text());m=Model(**c);s.config=c;s.model=m
+  except (OSError,ValueError,TypeError,KeyError,AttributeError):
+   # A bad optional model configuration must not prevent local task management.
+   s.config={};s.model=None;s.config_error=True
  return s
 _android_server=None
 def start_local(db,config_path,html_path):

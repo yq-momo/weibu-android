@@ -44,7 +44,7 @@ class Tests(unittest.TestCase):
    s=json.dumps(msgs,ensure_ascii=False);self.assertNotIn('lease_token',s);self.assertNotIn('先作业',s);return call('apply_changes',{'commands':[],'reason':'x','reply':'x'})
   run_chat(self.db,self.req(),m)
  def test_method_explicit(self):
-  run_chat(self.db,self.req('结构化学以后先做作业'),self.model([{'type':'setMethod','payload':{'scope':'结构化学','key':'学习','content':'先作业'}}]));b=GatewayBusiness(self.db);self.assertEqual(b.methods_for_scope('结构化学')['methods'][0]['content'],'先作业');b.c.close()
+  o=run_chat(self.db,self.req('结构化学以后先做作业'),self.model([{'type':'setMethod','payload':{'scope':'结构化学','key':'学习','content':'先作业'}}]));self.assertTrue(o['approvalRequired']);b=GatewayBusiness(self.db);self.assertEqual(b.methods_for_scope('结构化学')['methods'],[]);b.resolve_approval(o['jobId'],True,o['revision']);self.assertEqual(b.methods_for_scope('结构化学')['methods'][0]['content'],'先作业');b.c.close()
  def test_http_auth_config_and_chat(self):
   s=make_server(self.db,model=self.model([{'type':'createItem','payload':{'title':'任务','status':'suspended'}}]));threading.Thread(target=s.serve_forever,daemon=True).start();url=f'http://127.0.0.1:{s.server_port}'
   def get(path,p=None,auth=True):
