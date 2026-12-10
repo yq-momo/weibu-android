@@ -4,10 +4,31 @@ from pathlib import Path
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 ROOT=Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT/'modules'))
 from gateway import GatewayBusiness, Model, init_db, run_chat, process_chat_job
-from service import Conflict
+from service import Conflict, now
 from release_info import VERSION_NAME, VERSION_CODE, init_feedback, record_feedback, feedback_rows, export_feedback, channel_from_file, check_update
 
 DIRECT={'deleteAction','replaceActions','deleteItem','capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
+class LocalServer(ThreadingHTTPServer):
+ # A second server must never recover a live worker's lease. OS releases the lock on process death.
+ daemon_threads=False
+ def server_close(self):
+  try:super().server_close()
+  finally:
+   if getattr(self,'owner_lock',None):self.owner_lock.close();self.owner_lock=None
+
+def lock_database(db):
+ f=open(str(Path(db).resolve())+'.server.lock','a+b')
+ try:
+  if os.name=='nt':
+   import msvcrt
+   f.seek(0);msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
+  else:
+   import fcntl
+   fcntl.flock(f.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+  return f
+ except BaseException:
+  f.close();raise
+
 class Handler(BaseHTTPRequestHandler):
  def log_message(self,*args):pass # never log local token, prompt or key
  def reply(self,status,body):
@@ -18,11 +39,21 @@ class Handler(BaseHTTPRequestHandler):
   if u.path=='/':
    t=urllib.parse.parse_qs(u.query).get('session',[''])[0]
    if not hmac.compare_digest(t,self.server.token):return self.reply(403,{'error':'local session required'})
-   text=self.server.html_path.read_text().replace('__WEIBU_SESSION__',self.server.token);data=text.encode();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
+   text=self.server.html_path.read_text().replace('__WEIBU_SESSION__',self.server.token);data=text.encode();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'");self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
   if not self.authorized():return self.reply(403,{'error':'local session required'})
   if u.path=='/api/state':
    b=GatewayBusiness(self.server.db)
    try:self.reply(200,b.projection())
+   finally:b.c.close()
+  elif u.path=='/api/command-status':
+   op=urllib.parse.parse_qs(u.query).get('opId',[''])[0]
+   if not op or len(op)>200:return self.reply(400,{'error':'invalid opId'})
+   b=GatewayBusiness(self.server.db)
+   try:
+    with b.tx():
+     committed=bool(b.c.execute('SELECT 1 FROM command_receipts WHERE op_id=? AND actor=\'user\'',(op,)).fetchone())
+     state=b.projection()
+    self.reply(200,{'committed':committed,'state':state})
    finally:b.c.close()
   elif u.path=='/api/chat-jobs':
    b=GatewayBusiness(self.server.db)
@@ -105,7 +136,18 @@ class Handler(BaseHTTPRequestHandler):
   finally:
    if b:b.c.close()
 def make_server(db,port=0,model=None,config_path=None,html_path=None,version_name=VERSION_NAME,version_code=VERSION_CODE,release_channel=None):
- init_db(db);init_feedback(db);s=ThreadingHTTPServer(('127.0.0.1',port),Handler);s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_path=Path(config_path) if config_path else None;s.config={};s.config_error=False;s.model=model;s.html_path=Path(html_path) if html_path else ROOT/'frontend/index.html'
+ owner=lock_database(db)
+ try:
+  init_db(db);init_feedback(db)
+  b=GatewayBusiness(db)
+  try:
+   with b.tx():
+    b.c.execute("UPDATE ai_jobs SET status='retry',lease_token=NULL,lease_until=NULL,last_error='service_restarted',updated_at=? WHERE status='running' AND scene='communicate' AND input_id IN (SELECT input_id FROM chat_context)",(now(),))
+  finally:b.c.close()
+  s=LocalServer(('127.0.0.1',port),Handler);s.owner_lock=owner
+ except BaseException:
+  owner.close();raise
+ s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_path=Path(config_path) if config_path else None;s.config={};s.config_error=False;s.model=model;s.html_path=Path(html_path) if html_path else ROOT/'frontend/index.html'
  s.version={'versionName':version_name,'versionCode':int(version_code)};s.release_channel=channel_from_file(ROOT/'release-channel.json') if release_channel is None else release_channel
  if s.config_path and s.config_path.exists():
   try:
