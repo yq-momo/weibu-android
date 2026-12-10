@@ -44,3 +44,34 @@ jobs:
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           "$build_tools/aapt" dump badging "$apk" | grep -F "package: name='com.weibu.local'"
           "$build_tools/apksigner" verify --verbose "$apk"
+      - name: Compare ARM64-only debug build
+        run: |
+          set -euo pipefail
+          universal=android/app/build/outputs/apk/debug/app-debug.apk
+          cp "$universal" "$RUNNER_TEMP/weibu-universal-debug.apk"
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/build.gradle')
+          text = p.read_text()
+          before = "abiFilters 'arm64-v8a', 'x86_64'"
+          assert text.count(before) == 1
+          p.write_text(text.replace(before, "abiFilters 'arm64-v8a'"))
+          PY
+          gradle -p android :app:assembleDebug --no-daemon
+          arm=android/app/build/outputs/apk/debug/app-debug.apk
+          test -f "$arm"
+          build_tools="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
+          "$build_tools/apksigner" verify --verbose "$arm"
+          "$build_tools/aapt" dump badging "$arm" | grep -F "package: name='com.weibu.local'"
+          python - <<'PY'
+          import os, zipfile
+          from pathlib import Path
+          u = Path(os.environ['RUNNER_TEMP']) / 'weibu-universal-debug.apk'
+          a = Path('android/app/build/outputs/apk/debug/app-debug.apk')
+          with zipfile.ZipFile(a) as z:
+              names = z.namelist()
+              assert any(n.startswith('lib/arm64-v8a/') for n in names)
+              assert not any('x86_64' in n for n in names)
+          print(f'Universal: {u.stat().st_size} bytes; ARM64: {a.stat().st_size} bytes')
+          assert a.stat().st_size < u.stat().st_size
+          PY
