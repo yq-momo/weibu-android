@@ -6,6 +6,7 @@ ROOT=Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT/'modules'))
 from gateway import GatewayBusiness, Model, init_db, run_chat, process_chat_job
 from service import Conflict, now
 from chat_queue import init_queue, submit, history, seen, reset_errors, local_receipt, Worker
+from reflection import Reflections
 from release_info import VERSION_NAME, VERSION_CODE, init_feedback, record_feedback, feedback_rows, export_feedback, channel_from_file, check_update
 
 DIRECT={'deleteAction','replaceActions','deleteItem','capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
@@ -13,6 +14,7 @@ class LocalServer(ThreadingHTTPServer):
  daemon_threads=False
  def server_close(self):
   try:
+   if getattr(self,'reflections',None):self.reflections.close()
    if getattr(self,'worker',None):self.worker.close()
    super().server_close()
   finally:
@@ -50,6 +52,7 @@ class Handler(BaseHTTPRequestHandler):
    b=GatewayBusiness(self.server.db)
    try:self.reply(200,b.projection())
    finally:b.c.close()
+  elif u.path=='/api/reflections':self.reply(200,self.server.reflections.status())
   elif u.path=='/api/command-status':
    op=urllib.parse.parse_qs(u.query).get('opId',[''])[0]
    if not op or len(op)>200:return self.reply(400,{'error':'invalid opId'})
@@ -105,6 +108,9 @@ class Handler(BaseHTTPRequestHandler):
       self.server.config=p;self.server.model=model;self.server.config_error=False;reset_errors(self.server.db);self.server.worker.wake.set()
     if self.path=='/api/model-test':return self.reply(200,model.probe())
     return self.reply(200,{'ok':True,'configured':True})
+   if self.path=='/api/reflections':
+    if p:raise ValueError('invalid reflection request')
+    return self.reply(200,{'jobId':self.server.reflections.request(manual=True)})
    if self.path=='/api/chat-seen':
     seen(self.server.db,p['entries']);return self.reply(200,{'ok':True})
    if self.path=='/api/chat-jobs':
@@ -165,12 +171,12 @@ def make_server(db,port=0,model=None,config_path=None,html_path=None,version_nam
   except (OSError,ValueError,TypeError,KeyError,AttributeError):
    # A bad optional model configuration must not prevent local task management.
    s.config={};s.model=None;s.config_error=True
- s.worker=Worker(s);s.worker.thread.start();return s
+ s.reflections=Reflections(s);s.worker=Worker(s);s.worker.thread.start();return s
 _android_server=None
 def start_local(db,config_path,html_path,version_name=VERSION_NAME,version_code=VERSION_CODE,channel_path=None):
  global _android_server
  if _android_server is None:
-  _android_server=make_server(db,config_path=config_path,html_path=html_path,version_name=version_name,version_code=version_code,release_channel=channel_from_file(channel_path) if channel_path else '');threading.Thread(target=_android_server.serve_forever,daemon=True).start()
+  _android_server=make_server(db,config_path=config_path,html_path=html_path,version_name=version_name,version_code=version_code,release_channel=channel_from_file(channel_path) if channel_path else '');threading.Thread(target=_android_server.serve_forever,daemon=True).start();_android_server.reflections.start()
  s=_android_server;return 'http://127.0.0.1:%d/?session=%s'%(s.server_port,s.token)
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('--db',required=True);p.add_argument('--port',type=int,default=8765);p.add_argument('--config');a=p.parse_args();s=make_server(a.db,a.port,config_path=a.config);print('http://127.0.0.1:%d/?session=%s'%(s.server_port,s.token),flush=True);s.serve_forever()
+ p=argparse.ArgumentParser();p.add_argument('--db',required=True);p.add_argument('--port',type=int,default=8765);p.add_argument('--config');a=p.parse_args();s=make_server(a.db,a.port,config_path=a.config);print('http://127.0.0.1:%d/?session=%s'%(s.server_port,s.token),flush=True);s.reflections.start();s.serve_forever()

@@ -36,7 +36,7 @@ def local_receipt(db,request_id,text,recorded_at,reply):
 def history(db):
  b=GatewayBusiness(db)
  try:
-  rows=b.rows("SELECT j.id AS jobId,q.request_id AS requestId,r.text,r.recorded_at AS recordedAt,j.status,j.reply,j.updated_at AS replyVersion,j.last_error,c.refs_json,d.error_code AS errorCode,d.error_serial AS errorSerial,d.seen_version FROM chat_delivery d JOIN ai_jobs j ON j.id=d.job_id JOIN raw_inputs r ON r.id=j.input_id JOIN chat_context c ON c.input_id=r.id LEFT JOIN chat_requests q ON q.job_id=j.id LEFT JOIN chat_approvals a ON a.job_id=j.id WHERE j.status!='cancelled' OR a.status='rejected' ORDER BY r.recorded_at,r.rowid")
+  rows=b.rows("SELECT j.id AS jobId,q.request_id AS requestId,r.text,r.recorded_at AS recordedAt,j.status,j.reply,j.updated_at AS replyVersion,j.last_error,c.refs_json,json_extract(c.context_json,'$.entry.trigger') AS reflectionTrigger,d.error_code AS errorCode,d.error_serial AS errorSerial,d.seen_version FROM chat_delivery d JOIN ai_jobs j ON j.id=d.job_id JOIN raw_inputs r ON r.id=j.input_id JOIN chat_context c ON c.input_id=r.id LEFT JOIN chat_requests q ON q.job_id=j.id LEFT JOIN chat_approvals a ON a.job_id=j.id WHERE j.status!='cancelled' OR a.status='rejected' ORDER BY r.recorded_at,r.rowid")
   for r in rows:
    r['refs']=json.loads(r.pop('refs_json'));r['approval']=r['last_error']=='approval_required';r['hasReply']=r['status']=='succeeded' or r['approval'] or r['status']=='cancelled';r['unread']=r['hasReply'] and r['seen_version']!=r['replyVersion'];r.pop('seen_version');r.pop('last_error');r['error']=ERRORS.get(r['errorCode']);
    if r['approval']:r['reply']='请确认下方提案。'
@@ -68,10 +68,10 @@ def step(db,model):
  """Process at most one job; head-of-line failure blocks later inputs."""
  b=GatewayBusiness(db)
  try:
-  row=b.c.execute("SELECT j.*,d.error_code FROM chat_delivery d JOIN ai_jobs j ON j.id=d.job_id JOIN raw_inputs r ON r.id=j.input_id WHERE j.status IN ('queued','retry','running') AND COALESCE(j.last_error,'')!='approval_required' ORDER BY d.rowid LIMIT 1").fetchone()
+  row=b.c.execute("SELECT j.*,d.error_code,CASE WHEN json_extract(c.context_json,'$.entry.type')='collaborationReflection' THEN 1 ELSE 0 END AS reflection FROM chat_delivery d JOIN ai_jobs j ON j.id=d.job_id JOIN raw_inputs r ON r.id=j.input_id JOIN chat_context c ON c.input_id=r.id WHERE j.status IN ('queued','retry','running') AND COALESCE(j.last_error,'')!='approval_required' ORDER BY reflection,d.rowid LIMIT 1").fetchone()
   if not row:return False
   ident=row['id'];code=row['error_code']
-  if row['status']=='running' and row['lease_until']>now() or row['available_at']>now() or code in BLOCK:return False
+  if row['status']=='running' and row['lease_until']>now() or row['available_at']>now() or code in BLOCK and not (row['reflection'] and code=='processing'):return False
   if model is None:
    if code!='unconfigured':b.c.execute("UPDATE chat_delivery SET error_code='unconfigured',error_serial=error_serial+1 WHERE job_id=?",(ident,))
    return False
@@ -84,9 +84,9 @@ def step(db,model):
   b=GatewayBusiness(db)
   try:
    with b.tx():
-    row=b.chat_job(ident)
+    row=b.chat_job(ident);row['reflection']=json.loads(row['context_json']).get('entry',{}).get('type')=='collaborationReflection'
     if row['status'] not in ('queued','retry') or row['last_error']=='approval_required':return False
-    delay=2 if code=='stale' else min(120,5*2**min(row['attempt'],5))
+    delay=3600 if row.get('reflection') and code=='processing' else 2 if code=='stale' else min(120,5*2**min(row['attempt'],5))
     until=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(seconds=delay)).isoformat(timespec='microseconds')
     b.c.execute('UPDATE ai_jobs SET available_at=? WHERE id=?',(until,ident));b.c.execute('UPDATE chat_delivery SET error_serial=error_serial+CASE WHEN error_code IS ? THEN 0 ELSE 1 END,error_code=? WHERE job_id=?',(code,code,ident))
   finally:b.c.close()
