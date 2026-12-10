@@ -1,0 +1,79 @@
+name: Weibu browser acceptance (isolated)
+on:
+  push:
+    branches: [main, 'dev/**', 'fix/**']
+  pull_request:
+    branches: [main, dev/rc7-baseline, 'dev/integration/**']
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: weibu-preview-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    name: weibu-quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PYTHONUTF8: '1'
+      TZ: Asia/Shanghai
+      WEIBU_PR_HEAD: ${{ github.event.pull_request.head.sha || '' }}
+      WEIBU_PR_BASE: ${{ github.event.pull_request.base.sha || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verify exact checkout identity
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Prepare evidence directory
+        run: echo "WEIBU_PREVIEW_OUT=$RUNNER_TEMP/weibu-preview-evidence" >> "$GITHUB_ENV"
+      - name: Install browser and Chinese fonts
+        run: |
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Verify seed has no personal records
+        run: |
+          PYTHONPATH=tests python -c 'import tempfile; from pathlib import Path; from preview_fixtures import copy_empty_seed; t=tempfile.TemporaryDirectory(); copy_empty_seed(Path(t.name)/"verified.sqlite"); t.cleanup()'
+      - name: Backend tests
+        id: backend
+        run: |
+          mkdir -p "$WEIBU_PREVIEW_OUT"
+          set -o pipefail
+          python -m unittest discover -s tests -v 2>&1 | tee "$WEIBU_PREVIEW_OUT/backend.txt"
+      - name: Real HTTP browser acceptance
+        run: python tests/preview_acceptance.py
+      - name: Compact phone browser acceptance
+        if: ${{ !cancelled() && steps.backend.outcome == 'success' }}
+        run: WEIBU_VIEWPORT=320x640 WEIBU_PREVIEW_OUT="$WEIBU_PREVIEW_OUT/compact" python tests/preview_acceptance.py
+      - name: Record acceptance summary
+        if: always()
+        run: |
+          echo "### Isolated browser acceptance" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: $GITHUB_SHA (event: $GITHUB_EVENT_NAME)" >> "$GITHUB_STEP_SUMMARY"
+          echo "PR head: $WEIBU_PR_HEAD; PR base: $WEIBU_PR_BASE" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f "$WEIBU_PREVIEW_OUT/result.json" ]; then
+            echo '~~~json' >> "$GITHUB_STEP_SUMMARY"
+            cat "$WEIBU_PREVIEW_OUT/result.json" >> "$GITHUB_STEP_SUMMARY"
+            echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Browser evidence missing; not an acceptance pass." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f "$WEIBU_PREVIEW_OUT/compact/result.json" ]; then
+            echo '### Compact phone (320×640)' >> "$GITHUB_STEP_SUMMARY"
+            echo '~~~json' >> "$GITHUB_STEP_SUMMARY"
+            cat "$WEIBU_PREVIEW_OUT/compact/result.json" >> "$GITHUB_STEP_SUMMARY"
+            echo '~~~' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weibu-preview-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/weibu-preview-evidence/
+          retention-days: 3
+          if-no-files-found: warn

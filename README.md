@@ -1,5 +1,9 @@
 # 微步首版交付候选 RC4（R31 修订 + SQLite v0.10）
 
+## 开发与验收入口
+
+AI 开发、测试与审查先读 [AGENTS.md](AGENTS.md)；运行、预览和交付见 [开发与验收规范](design/DEV_PREVIEW.md)，已知缺陷与回归见 [回归案例库](tests/REGRESSIONS.md)。用户批准前不合并主线。
+
 > RC4 新增模型连接与工具调用诊断、损坏配置的本地降级恢复。见 `design/RC4_模型连接诊断与配置恢复.md`，测试见 `tests/rc4-backend-report.txt` 和 `tests/rc4-browser-report.txt`。
 
 > RC3 在 RC2 基础上修订历史日程回查、个人方法自动供给及规划事实。优先阅读 `design/RC3_历史复盘与个性化修订说明.md`。原 RC2 说明保留；新测试见 `tests/rc3-backend-report.txt` 和 `tests/rc3-browser-report.txt`。
