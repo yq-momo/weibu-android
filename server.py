@@ -1,0 +1,74 @@
+"""Single-device loopback service; local API token, no public deployment."""
+import argparse,json,sqlite3,sys,os,secrets,threading,urllib.parse,hmac
+from pathlib import Path
+from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
+ROOT=Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT/'modules'))
+from gateway import GatewayBusiness, Model, init_db, run_chat
+from service import Conflict
+
+DIRECT={'capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
+class Handler(BaseHTTPRequestHandler):
+ def log_message(self,*args):pass # never log local token, prompt or key
+ def reply(self,status,body):
+  data=json.dumps(body,ensure_ascii=False).encode();self.send_response(status);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+ def authorized(self):return hmac.compare_digest(self.headers.get('X-Weibu-Session',''),self.server.token)
+ def do_GET(self):
+  u=urllib.parse.urlsplit(self.path)
+  if u.path=='/':
+   t=urllib.parse.parse_qs(u.query).get('session',[''])[0]
+   if not hmac.compare_digest(t,self.server.token):return self.reply(403,{'error':'local session required'})
+   text=self.server.html_path.read_text().replace('__WEIBU_SESSION__',self.server.token);data=text.encode();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
+  if not self.authorized():return self.reply(403,{'error':'local session required'})
+  if u.path=='/api/state':
+   b=GatewayBusiness(self.server.db)
+   try:self.reply(200,b.projection())
+   finally:b.c.close()
+  elif u.path=='/api/model-config':
+   with self.server.config_lock:
+    c=self.server.config;self.reply(200,{'configured':bool(self.server.model),'endpoint':c.get('endpoint',''),'model':c.get('model','')})
+  else:self.reply(404,{'error':'not found'})
+ def do_POST(self):
+  if not self.authorized() or self.headers.get('Origin') not in (None,'http://'+self.headers.get('Host','')) or not self.headers.get('Content-Type','').startswith('application/json'):return self.reply(403,{'error':'local authenticated JSON only'})
+  b=None
+  try:
+   n=int(self.headers.get('Content-Length','0'));assert 0<n<=200000;p=json.loads(self.rfile.read(n));assert isinstance(p,dict)
+   if self.path=='/api/model-config':
+    if set(p)!={'endpoint','model','key'}:raise ValueError('invalid config')
+    with self.server.config_lock:
+     if not p['key']:p['key']=self.server.config.get('key','') if p['endpoint']==self.server.config.get('endpoint') and p['model']==self.server.config.get('model') else ''
+     model=Model(**p);target=self.server.config_path
+     if target:
+      tmp=target.with_suffix('.tmp');fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
+      with os.fdopen(fd,'w') as f:json.dump(p,f)
+      os.replace(tmp,target)
+     self.server.config=p;self.server.model=model
+    return self.reply(200,{'ok':True,'configured':True})
+   if self.path=='/api/chat':
+    with self.server.config_lock:model=self.server.model
+    return self.reply(200,run_chat(self.server.db,p,model))
+   if self.path!='/api/command':return self.reply(404,{'error':'not found'})
+   k=p.pop('type');op=p.pop('opId');rev=p.pop('expectedRevision');b=GatewayBusiness(self.server.db)
+   if k=='setPlanningIntensity':k='setTargetIntensity';p={'intensity':{'low':'relaxed','medium':'balanced','high':'ambitious'}[p['intensity']]}
+   if k=='captureContext':r,_,_=b.save_input({**p,'expectedRevision':rev,'requestId':op})
+   else:
+    if k not in DIRECT:raise ValueError('command not enabled')
+    r=b.command(k,p,op,rev)
+   self.reply(200,{'ok':True,**r,'state':b.projection()})
+  except Conflict as e:self.reply(409,{'ok':False,'error':str(e)})
+  except (ValueError,KeyError,TypeError,AssertionError,sqlite3.IntegrityError):self.reply(400,{'ok':False,'error':'输入或业务提案未通过校验'})
+  except RuntimeError:self.reply(502,{'ok':False,'error':'AI 处理未完成，已接收的原话保留在数据库；请勿盲目重复提交'})
+  finally:
+   if b:b.c.close()
+def make_server(db,port=0,model=None,config_path=None,html_path=None):
+ init_db(db);s=ThreadingHTTPServer(('127.0.0.1',port),Handler);s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_path=Path(config_path) if config_path else None;s.config={};s.model=model;s.html_path=Path(html_path) if html_path else ROOT/'frontend/index.html'
+ if s.config_path and s.config_path.exists():
+  s.config=json.loads(s.config_path.read_text());s.model=Model(**s.config)
+ return s
+_android_server=None
+def start_local(db,config_path,html_path):
+ global _android_server
+ if _android_server is None:
+  _android_server=make_server(db,config_path=config_path,html_path=html_path);threading.Thread(target=_android_server.serve_forever,daemon=True).start()
+ s=_android_server;return 'http://127.0.0.1:%d/?session=%s'%(s.server_port,s.token)
+if __name__=='__main__':
+ p=argparse.ArgumentParser();p.add_argument('--db',required=True);p.add_argument('--port',type=int,default=8765);p.add_argument('--config');a=p.parse_args();s=make_server(a.db,a.port,config_path=a.config);print('http://127.0.0.1:%d/?session=%s'%(s.server_port,s.token),flush=True);s.serve_forever()

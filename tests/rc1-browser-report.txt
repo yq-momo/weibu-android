@@ -1,0 +1,6 @@
+DEBUG ['直接修改成功'] ['']
+PASS R31 edit → SQLite
+PASS R31 complete/refresh/undo
+PASS R31 intensity → SQLite; no AI jobs
+PASS R31 reload
+PASS R31 chat transport → actual gateway → SQLite (scripted model)

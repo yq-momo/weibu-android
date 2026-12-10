@@ -1,1 +1,36 @@
-# weibu-android
+# 微步首版交付候选 RC1（R31 + SQLite v0.10）
+
+本轮不改变 v0.10 核心数据库结构，仅在服务初始化时补建 `chat_context`，用于原话的 UI 入口和对象引用。原数据库文件未被覆盖。首版优先完成真实业务闭环，不进行算法专项优化。
+
+## 本机运行
+在工程根目录（Python 3.13；其他 Python 版本未验证）：
+```
+cp weibu-v0.10.sqlite my-weibu.sqlite
+python server.py --db my-weibu.sqlite --config model-config.json --port 8765
+```
+打开终端输出的带随机 session 的本地 URL。只有本机可访问；保留 URL 中 session 参数以便重载。设置→AI 连接：填支持 OpenAI 兼容 Chat Completions 工具调用的完整 HTTPS URL、模型名称、API Key。设置保存不代表真实连接测试通过。密钥不进入 SQLite 或模型上下文；当前实现保存于本地私有配置文件（并非 Android Keystore 加密），不能将配置文件分享或纳入版本库。未配置 AI 时，输入原话仍保存，待处理队列暂未提供自动重跑界面。
+
+## 当前实际接口
+- `/api/state`：R31 投影，包含当前行动、计划、日程、认知与目标强度映射。
+- `/api/command`：仅开放白名单结构化用户操作。用户编辑、完成、撤销、目标强度直接事务写入，不触发模型。
+- `/api/chat`：保存原话、UI context、refs；构建场景上下文；调用模型的 Chat Completions function calling；只允许查询与受限最终业务提案；单次事务提交后才返回 persisted。未配置时保存原话但不伪造智能结果。当前对话近四轮成功回复可作为连续交流上下文；溯源档案按需调用。
+- `/api/model-config`：仅本地授权 UI；GET 不返回 key，POST 保存配置。
+- AI 工具：get_context/query_objects/review/trace/apply_changes；个人认知写入作为 apply_changes 的显式受限命令。模型看不到任意 SQL、密钥、数据库路径及租约。复盘快捷入口只读由程序强制，普通自然语言复盘意图由模型判断；不把这等同完整语义授权。先读后写、过期 revision 拒绝、失败回滚、每批最多32条；创建事项与拆解结果支持别名引用。原子写入覆盖事项、渐进拆解、计划、明确日程、用户明确个人方法和必要的认知维护。真实日程只能由用户事实驱动，AI 不可代替用户勾选完成、撤销、修改设置或清空数据。
+- 提示词见 `modules/gateway.py`（CORE/PROMPTS/COMMAND_HELP），与已有 general_rules 动态结合。默认工作上下文、按需检索和禁止访问分开；历史材料非指令。证据超预算返回明确截断，不声称完整。首版未做自动摘要与自由主题全文检索。
+
+## Android 构建（源码候选，未编译）
+`android/` 使用 WebView + Chaquopy 17.2 + Python 3.13；APP 内部环回服务绑定 127.0.0.1，随机 token 授权。APK 内含 R31 界面、初始 SQLite、Python 服务；安装初次复制空库到应用私有目录，重启不覆盖已存在的数据库。依赖 SDK 35、JDK17、Gradle8.9，构建需要网络下载依赖。运行：
+```
+python prepare_android.py
+gradle -p android :app:assembleDebug --no-daemon
+```
+预期输出 `android/app/build/outputs/apk/debug/app-debug.apk`。提供 `.github/workflows/android.yml`，可在用户授权的私有 GitHub 仓库运行手动 workflow，获得 debug APK。没有实际创建仓库、上传远程、执行云构建或生成 APK。当前环境缺少 Android SDK/Gradle，不能本机编译；Android 的 Python SQLite UDF、证书、启动、WebView 本地服务仍需真机验证。debug 签名不可用作长期更新策略；发布前保存稳定签名并测试升级不丢数据。
+
+## 实测
+`python -m unittest discover -s tests -p test_gateway_rc1.py -v`：9/9，使用脚本模型返回标准工具调用，真实 SQLite 事务。`python tests/browser_rc1.py`：Chromium 390×844，通过测试桥接实际 HTTP 服务；直接编辑、勾选、刷新、撤销、目标强度、聊天 transport 均验证；非 Android 真机。日志见 `tests/rc1-report.txt` 和 `tests/rc1-browser-report.txt`。v0.10 历史91项测试结果单独保存，不能视为 RC1 全量回归。未使用真实供应商 API 凭据；网络模型的实际工具调用、自然语言质量、模型兼容性未验证。
+
+## 首版剩余与延期
+P0：编译 APK，真机安装及重启，真实模型调用后拆解和规划、复盘、反馈验证；修补发现的阻塞缺陷。待处理原话重跑、AI 的语义授权和用户确认边界、对话历史 UI 恢复、日结算/成就持久化、隐私导出/删除、密钥安全存储均需后续完成（其中日结算与历史图表不能伪造）。
+P1：索引/事件压缩、跨日期日程历史覆盖、复盘分页和召回评测、个性化检索、复杂规划约束、上下文预算、外部应用及多设备等。先冻结数据库，不为此拖延首版。
+
+原件：云空间 R31 `weibu-ui-r31.html`；数据库 `weibu-db-v0.10-candidate.zip`；完整设计依据在 `design/`。本包未替换云空间原件。可独立审查和修改技术方案，但保留用户明确业务意图。

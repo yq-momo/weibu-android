@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+model-config.json
+*.sqlite-wal
+*.sqlite-shm
+my-weibu.sqlite
+android/.gradle/
+android/app/build/
+local.properties
