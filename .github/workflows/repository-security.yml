@@ -1,0 +1,60 @@
+name: Weibu repository security
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main, 'integration/**', 'dev/integration/**']
+  schedule:
+    - cron: '27 3 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  current:
+    name: weibu-security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Test privacy guard
+        run: python3 -m unittest discover -s tests -p test_privacy_guard.py -v
+      - name: Check tracked files and clean SQLite seeds
+        run: python3 scripts/privacy_guard.py
+      - name: Scan current tracked text for secrets (no secret output)
+        if: always() && !cancelled()
+        run: |
+          set -eu
+          d=$(mktemp -d)
+          trap 'rm -rf "$d"' EXIT
+          git archive HEAD | tar -x -C "$d"
+          image=ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          docker pull "$image" >/dev/null
+          set +e
+          docker run --rm --network none --read-only --cap-drop ALL --user "$(id -u):$(id -g)" -v "$d:/repo:ro" "$image" dir --redact=100 --no-banner --exit-code 23 /repo >/dev/null 2>&1
+          result=$?
+          set -e
+          case "$result" in 0) echo 'Secret scan passed';; 23) echo 'Potential secret detected; investigate privately'; exit 1;; *) echo "Scanner execution failed: $result"; exit 1;; esac
+  history:
+    name: weibu-history-audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Inspect reachable Git history and database blobs
+        run: python3 scripts/privacy_guard.py --history
+      - name: Scan all fetched Git refs for secrets (no secret output)
+        if: always() && !cancelled()
+        run: |
+          set -eu
+          image=ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          docker pull "$image" >/dev/null
+          set +e
+          docker run --rm --network none --read-only --cap-drop ALL --user "$(id -u):$(id -g)" -v "$GITHUB_WORKSPACE:/repo:ro" "$image" git --log-opts="--all --full-history" --redact=100 --no-banner --exit-code 23 /repo >/dev/null 2>&1
+          result=$?
+          set -e
+          case "$result" in 0) echo 'History secret scan passed';; 23) echo 'Potential historical secret detected; investigate privately and rotate'; exit 1;; *) echo "Scanner execution failed: $result"; exit 1;; esac

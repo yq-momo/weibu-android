@@ -10,3 +10,37 @@ local.properties
 
 # Local QA evidence (never commit)
 preview-evidence/
+
+# Private runtime data, local credentials, signing and packaged artifacts
+.env
+.env.*
+!.env.example
+!.env.template
+!.env.sample
+*.jks
+*.keystore
+*.pem
+*.p12
+*.pfx
+*.key
+id_rsa
+id_ed25519
+key.properties
+keystore.properties
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-journal
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+!/weibu-v0.10.sqlite
+!/android/app/src/main/assets/weibu-seed.sqlite
+*.apk
+*.aab
+*.zip
+*.7z
+*.rar
