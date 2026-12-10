@@ -1,0 +1,286 @@
+name: Weibu Android release
+on:
+  workflow_run:
+    workflows: [Weibu browser acceptance (isolated)]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      main_sha:
+        description: Exact current main SHA; dispatch is verification and debug build only
+        required: true
+        type: string
+permissions: {}
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sha: ${{ steps.verify.outputs.sha }}
+      release: ${{ steps.verify.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verify exact latest main acceptance
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_MAIN_SHA: ${{ inputs.main_sha || '' }}
+        run: python tools/release/release_gate.py
+
+  manual-dry-run:
+    if: github.event_name == 'workflow_dispatch'
+    needs: gate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK packages
+        run: |
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - run: python prepare_android.py
+      - name: Build private debug candidate only
+        run: gradle -p android :app:assembleDebug --no-daemon
+      - name: Verify candidate package and debug signature
+        run: |
+          build_tools="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          "$build_tools/aapt" dump badging "$apk" | grep -F "package: name='com.weibu.local'"
+          "$build_tools/apksigner" verify --verbose "$apk"
+
+  publish:
+    if: github.event_name == 'workflow_run' && needs.gate.outputs.release == 'true'
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: weibu-android-production-release
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+    env:
+      RELEASE_SHA: ${{ needs.gate.outputs.sha }}
+      MANIFEST_URL: https://raw.githubusercontent.com/yq-momo/weibu-android/release-manifest/release-channel.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Recheck current main and latest acceptance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/release/release_gate.py
+      - name: Install Android SDK packages
+        run: |
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Recover the existing release signing key
+        id: signing
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.WEIBU_RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.WEIBU_RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.WEIBU_RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.WEIBU_RELEASE_KEY_PASSWORD }}
+          EXPECTED_CERT_SHA256: ${{ vars.WEIBU_RELEASE_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          test -n "$RELEASE_KEYSTORE_BASE64" && test -n "$RELEASE_STORE_PASSWORD"
+          test -n "$RELEASE_KEY_ALIAS" && test -n "$RELEASE_KEY_PASSWORD"
+          test -n "$EXPECTED_CERT_SHA256"
+          key="$RUNNER_TEMP/weibu-release-keystore.jks"
+          umask 077
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$key"
+          keytool -list -keystore "$key" -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null
+          echo "keystore=$key" >> "$GITHUB_OUTPUT"
+      - name: Allocate or reuse the exact SHA version tag
+        id: version
+        run: |
+          set -euo pipefail
+          python tools/release/release_version.py --sha "$RELEASE_SHA" --base-version-code 7 > "$RUNNER_TEMP/version-plan.txt"
+          cat "$RUNNER_TEMP/version-plan.txt" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/version-plan.txt"
+      - name: Prepare Android assets
+        run: python prepare_android.py
+      - name: Build stable-key signed release APK
+        env:
+          WEIBU_RELEASE_STORE_FILE: ${{ steps.signing.outputs.keystore }}
+          WEIBU_RELEASE_STORE_PASSWORD: ${{ secrets.WEIBU_RELEASE_STORE_PASSWORD }}
+          WEIBU_RELEASE_KEY_ALIAS: ${{ secrets.WEIBU_RELEASE_KEY_ALIAS }}
+          WEIBU_RELEASE_KEY_PASSWORD: ${{ secrets.WEIBU_RELEASE_KEY_PASSWORD }}
+        run: |
+          gradle -p android :app:assembleRelease --no-daemon \
+            -PweibuVersionCode=${{ steps.version.outputs.version_code }} \
+            -PweibuVersionName=0.1-rc${{ steps.version.outputs.version_code }}
+      - name: Verify package version and pinned signing certificate
+        env:
+          EXPECTED_CERT_SHA256: ${{ vars.WEIBU_RELEASE_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          build_tools="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          "$build_tools/aapt" dump badging "$apk" | grep -F "package: name='com.weibu.local' versionCode='${{ steps.version.outputs.version_code }}' versionName='0.1-rc${{ steps.version.outputs.version_code }}'"
+          cert=$("$build_tools/apksigner" verify --verbose --print-certs "$apk" | awk -F': ' '/certificate SHA-256 digest:/ {print toupper($NF)}')
+          expected=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          test -n "$cert" && test "$cert" = "$expected"
+          sha256sum "$apk" | tee "$RUNNER_TEMP/apk.sha256"
+      - name: Create or resume tag and draft release without replacing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          EXPECTED_CERT_SHA256: ${{ vars.WEIBU_RELEASE_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          python tools/release/release_gate.py
+          build_tools="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          asset="weibu-android-v${VERSION_CODE}.apk"
+          mv "$apk" "$RUNNER_TEMP/$asset"
+          if git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+            git fetch --no-tags origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+            test "$(git cat-file -t "$RELEASE_TAG")" = tag
+            test "$(git rev-parse "$RELEASE_TAG^{}")" = "$RELEASE_SHA"
+          else
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              tag -a "$RELEASE_TAG" "$RELEASE_SHA" -m "Weibu Android $RELEASE_TAG from $RELEASE_SHA"
+            git push origin "refs/tags/$RELEASE_TAG"
+          fi
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --draft --title "微步 0.1-rc${VERSION_CODE}" --generate-notes
+          fi
+          draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)
+          if gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fxq "$asset"; then
+            mkdir -p "$RUNNER_TEMP/existing-release"
+            gh release download "$RELEASE_TAG" --pattern "$asset" --dir "$RUNNER_TEMP/existing-release"
+            old_apk="$RUNNER_TEMP/existing-release/$asset"
+            "$build_tools/aapt" dump badging "$old_apk" | grep -F "package: name='com.weibu.local' versionCode='$VERSION_CODE'"
+            cert=$("$build_tools/apksigner" verify --verbose --print-certs "$old_apk" | awk -F': ' '/certificate SHA-256 digest:/ {print toupper($NF)}')
+            expected=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:lower:]' '[:upper:]')
+            test -n "$cert" && test "$cert" = "$expected"
+          else
+            test "$draft" = true
+            gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$asset"
+          fi
+          if [ "$draft" = true ]; then
+            GH_TOKEN="$GH_TOKEN" python tools/release/release_gate.py
+            gh release edit "$RELEASE_TAG" --draft=false
+          fi
+      - name: Build the fixed update manifest
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          code = int(os.environ['VERSION_CODE'])
+          tag = os.environ['RELEASE_TAG']
+          notes = subprocess.check_output(['git', 'show', '-s', '--format=%s', os.environ['RELEASE_SHA']], text=True).strip()
+          data = {
+              'schemaVersion': 1,
+              'applicationId': 'com.weibu.local',
+              'versionCode': code,
+              'versionName': f'0.1-rc{code}',
+              'notes': notes[:12000],
+              'downloadUrl': f'https://github.com/yq-momo/weibu-android/releases/download/{tag}/{tag}.apk',
+          }
+          with open(os.environ['RUNNER_TEMP'] + '/release-channel.json', 'w', encoding='utf-8') as f:
+              json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
+              f.write('\n')
+          PY
+      - name: Recheck main before advancing the update channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/release/release_gate.py
+      - name: Update only the isolated release-manifest branch
+        uses: actions/github-script@v7
+        env:
+          MANIFEST_FILE: ${{ runner.temp }}/release-channel.json
+          RELEASE_CODE: ${{ steps.version.outputs.version_code }}
+          RELEASE_SHA: ${{ needs.gate.outputs.sha }}
+        with:
+          script: |
+            const fs = require('fs');
+            const branch = 'release-manifest';
+            const path = 'release-channel.json';
+            const content = fs.readFileSync(process.env.MANIFEST_FILE, 'utf8');
+            const next = JSON.parse(content);
+            const {owner, repo} = context.repo;
+            const api = github.rest;
+            try {
+              await api.git.getRef({owner, repo, ref: `heads/${branch}`});
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            await api.git.createRef({owner, repo, ref: `refs/heads/${branch}`, sha: process.env.RELEASE_SHA});
+            }
+            let existing;
+            try {
+              existing = await api.repos.getContent({owner, repo, path, ref: branch});
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+            if (existing && !Array.isArray(existing.data)) {
+              const old = JSON.parse(Buffer.from(existing.data.content, 'base64').toString('utf8'));
+              if (Number.isInteger(old.versionCode) && old.versionCode > next.versionCode) {
+                throw new Error('Refusing to replace a newer channel manifest');
+              }
+              if (old.versionCode === next.versionCode) {
+                if (JSON.stringify(old) !== JSON.stringify(next)) throw new Error('Version code already maps to different manifest content');
+                core.info('Manifest already points to this exact release; no-op');
+                return;
+              }
+            }
+            await api.repos.createOrUpdateFileContents({
+              owner, repo, path, branch,
+              message: `Publish Weibu Android ${next.versionName} manifest`,
+              content: Buffer.from(content, 'utf8').toString('base64'),
+              ...(existing && !Array.isArray(existing.data) ? {sha: existing.data.sha} : {}),
+            });
+      - name: Verify fixed manifest returns exact JSON with HTTPS 200 and no redirect
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.error, urllib.request
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs): return None
+          opener = urllib.request.build_opener(NoRedirect())
+          expected = open(os.environ['RUNNER_TEMP'] + '/release-channel.json', 'rb').read()
+          for attempt in range(8):
+              try:
+                  req = urllib.request.Request(os.environ['MANIFEST_URL'], headers={'Cache-Control': 'no-cache', 'Accept': 'application/json'})
+                  with opener.open(req, timeout=10) as response:
+                      actual = response.read(65537)
+                      if response.status != 200 or actual != expected: raise RuntimeError('manifest response mismatch')
+                  parsed = json.loads(actual)
+                  assert parsed['applicationId'] == 'com.weibu.local' and parsed['schemaVersion'] == 1
+                  break
+              except (urllib.error.URLError, RuntimeError):
+                  if attempt == 7: raise
+                  time.sleep(3)
+          PY

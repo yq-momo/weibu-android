@@ -1,0 +1,46 @@
+name: Weibu release infrastructure dry-run
+on:
+  push:
+    branches: [dev/android-release-infra-20261210]
+    paths:
+      - release-draft/**
+      - android/**
+      - prepare_android.py
+  workflow_dispatch:
+permissions: {}
+jobs:
+  dry-run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check draft workflow YAML syntax
+        run: ruby -e 'require "yaml"; YAML.load_file("release-draft/.github/workflows/release-android.yml"); YAML.load_file("release-draft/.github/workflows/release-draft-dry-run.yml")'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Offline release policy regressions
+        run: python -m unittest discover -s release-draft/tests -v
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK packages
+        run: |
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+      - run: python prepare_android.py
+      - name: Build debug APK for this candidate only
+        run: gradle -p android :app:assembleDebug --no-daemon
+      - name: Verify candidate package and debug signature
+        run: |
+          build_tools="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          "$build_tools/aapt" dump badging "$apk" | grep -F "package: name='com.weibu.local'"
+          "$build_tools/apksigner" verify --verbose "$apk"
