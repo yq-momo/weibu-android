@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as td:
    page.goto('about:blank');page.set_content(html,wait_until='load')
    page.wait_for_function('!!businessSnapshot')
    page.get_by_role('button',name='生长',exact=True).click()
-   btn=page.locator('#collaborationReflection');assert not btn.is_visible();page.screenshot(path=str(shots/'01-growth.png'),animations='disabled');page.locator('.growth-understand summary').click();btn.wait_for();assert page.locator('#growthDefine').inner_text().strip().startswith('补充与纠正');assert btn.inner_text().strip().startswith('微步自省');
+   btn=page.locator('#collaborationReflection');assert not btn.is_visible();page.screenshot(path=str(shots/'01-growth.png'),animations='disabled');page.locator('.growth-understand summary').click();btn.wait_for();assert page.locator('#growthDefine').inner_text().strip()=='补充与纠正';assert btn.inner_text().strip()=='微步自省';
    for width in (320,390):
     page.set_viewport_size({'width':width,'height':844});a=page.locator('#growthDefine').bounding_box();z=btn.bounding_box();assert abs(a['y']-z['y'])<1 and a['x']+a['width']<z['x'] and z['x']+z['width']<=width and min(a['height'],z['height'])>=44,(a,z)
    print('PASS both actions on one row at 320/390px');page.screenshot(path=str(shots/'02-expanded.png'),animations='disabled');assert page.locator('.growth-understand').get_attribute('open') is not None
