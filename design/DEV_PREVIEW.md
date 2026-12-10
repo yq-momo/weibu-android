@@ -21,10 +21,10 @@ WEIBU_PREVIEW_OUT=/tmp/weibu-preview-evidence python tests/preview_acceptance.py
 
 ## 手机交互预览：私有 Codespaces（需要一次实际开通与验收）
 1. 从 dev/preview-ci 创建个人 Codespace，使用本分支 .devcontainer/devcontainer.json（Python 3.13、自动转发 8765），选最小机器，确认剩余额度和预算；不添加任何个人秘密或模型 key。
-2. 终端运行 `python tests/private_preview_server.py`。仅从原始空种子库复制并创建虚构事项，不接受外部数据库路径；拒绝非空历史表和非默认 app_state；CI 也在执行任何业务测试前进行同样的检查。停进程后清除测试库。
+2. 终端运行 `python tools/preview_sync.py`（默认 main）；首次基础设施尚未合入 main 时明确指定 `--ref dev/preview-ci`。仅运行远程分支当前 SHA 对应的成功 push CI；未通过或无法核验则拒绝首次启动。使用 `--watch` 每120秒检查，只有新 SHA 通过 CI 才更新；更新会清空本次测试数据，不适合正在进行长场景验收。默认不自动重启，验收完重新运行命令即可同步。可用 `--fixture empty|typical|full` 切换夹具。
 3. 在 Ports 面板转发 8765，确认 Visibility=Private、Protocol=HTTP（GitHub 外部 URL 为 HTTPS）。不改 Public/Org。
-4. 使用终端输出的完整私有 URL（包含短期测试 session）在手机浏览器登录同一 GitHub 账户并打开。先验今日，再编辑、完成、刷新、撤销、规划、生长。核对网络 POST 成功；异源 POST、模型配置/模型测试和更新检查必须被拒绝。
-5. 关闭后 Ctrl-C，停止 Codespace 以免累计计算费用。下次重开服务重新生成虚构数据和 session。
+4. 收藏终端输出的私有 /preview 地址（包含本 Codespace 独有的长期随机测试 session，不要分享）。同一 Codespace 重启、切换候选与同步后地址不变；入口展示运行 SHA、远程 SHA、验收运行号及状态，再点击进入真实微步。先验今日，再编辑、完成、刷新、撤销、规划、生长。核对网络 POST 成功；异源 POST、模型配置/模型测试和更新检查必须被拒绝。
+5. 关闭后 Ctrl-C，停止 Codespace 以免累计计算费用。下次重开服务重新生成虚构数据，保留同一 Codespace 私有入口 token。删除 Codespace 或更换实例后地址变化。
 6. 尚未实测 Codespaces 转发；如果反代改变 Origin 造成失败，核对实际 Host/Origin 与官方转发域名，不得直接取消校验或公开服务。
 
 ## 普通 Chat 的开发交付标准
@@ -40,3 +40,10 @@ WEIBU_PREVIEW_OUT=/tmp/weibu-preview-evidence python tests/preview_acceptance.py
 
 ## 已验证的首轮结果
 运行 48541422042 / commit 467cce7：55项后端测试通过；6项真实 HTTP 浏览器检查通过；7张 PNG、WebM 和 Trace ZIP 已上传并由普通 Chat 下载解包核对。后续修改必须使用新运行证据，不可引用首轮代替。
+
+## 版本选择与更新边界
+- 默认跟随 main，不把未合并候选当主线；显式 --ref 才运行指定开发分支。必须由可信开发者审查该分支，CI 绿色不是安全审查。预览不继承模型或 GitHub token 环境变量，但 Codespace 本身不是不可信代码沙箱。
+- 检查 GitHub Actions API 的 workflow path、push 事件、分支、精确 SHA 和最新运行结论；新版本待验/失败时，watch 模式保留当前已验版本并标出远程状态。不伪称最新。
+- 使用 detached worktree，不污染开发工作区。不自动 push、发布或修改 GitHub 设置。Codespaces 真正开通、gh API 权限、手机登录和跨重启访问仍需 Work 实测。
+- 两种移动端尺寸（390×844 / 320×640）运行核心验收；浏览器不替代 Android 真机。
+- [回归案例库](../tests/REGRESSIONS.md) 管理新增问题；测试夹具模块独立于 APK，并验证 Android 准备流程拷贝原始空种子。
