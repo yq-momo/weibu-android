@@ -27,3 +27,5 @@ CodeQL：代码漏洞扫描；Dependabot：Gradle 和 Actions 依赖版本更新
 
 ## 首轮实测记录
 - 2026-12-10，提交 80ae6632eea34dd21b4a8debc515ec26fe78c4f9：历史审计 91 个可达提交、291 个唯一 blob/path 组合、1 个种子数据库 blob；当前 128 个唯一 blob/path 组合；密钥扫描均通过，新增隐私单测 2/2 通过。[运行证据](https://github.com/yq-momo/weibu-android/actions/runs/48575249803)。该结论仅适用于此次扫描范围，不意味着真实个人信息、所有密钥或历史日志均无风险。
+
+- Scorecard 首轮在候选分支启动后，工具明确拒绝非默认分支（Only the default branch main is supported）。工作流已改为只在 main push、默认分支定时运行，待正式主线合入后验证；不降低检查权限、不伪造通过。手动运行也只能选 main。[诊断记录](https://github.com/yq-momo/weibu-android/actions/runs/48575573773)

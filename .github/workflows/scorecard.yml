@@ -1,7 +1,7 @@
 name: Weibu OpenSSF Scorecard
 on:
   push:
-    branches: [main, dev/opensource-security]
+    branches: [main]
   schedule:
     - cron: '47 3 * * 1'
   workflow_dispatch:
