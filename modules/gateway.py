@@ -22,13 +22,13 @@ FIELDS={
  'day':('day_plans','day precision notes capacity_minutes baseline_minutes'),
 }
 UI_REFS={'group':'item','pool':'action','action':'action','event':'calendar','schedule':'calendar','preference':'knowledge','date':'day','period':'period','item':'item','calendar':'calendar','knowledge':'knowledge'}
-CONFIRM_REQUIRED={'finishItem','reopenItem','createCalendar','editCalendar','cancelCalendar','setMethod','setKnowledge','retireKnowledge'}
-WRITE={'createItem','decompose','setItemScope','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','editAction','createCalendar','editCalendar','cancelCalendar','setMethod','setKnowledge','retireKnowledge','setDirection','waitForFeedback','finishItem','reopenItem'}
+CONFIRM_REQUIRED={'deleteAction','replaceActions','deleteItem','finishItem','reopenItem','createCalendar','editCalendar','cancelCalendar','setMethod','setKnowledge','retireKnowledge'}
+WRITE={'deleteAction','replaceActions','deleteItem','createItem','decompose','setItemScope','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','editAction','createCalendar','editCalendar','cancelCalendar','setMethod','setKnowledge','retireKnowledge','setDirection','waitForFeedback','finishItem','reopenItem'}
 # User-controlled write policy. Sensitive commands retain the RC2 confirmation floor.
 PERMISSION_GROUPS={
  'intake':('任务录入与拆解',{'createItem','decompose'}),
  'planning':('计划安排与调整',{'schedule','unschedule','moveUnit','reorderPlan','setDirection'}),
- 'actions':('修改与暂缓事项',{'editAction','setItemScope','suspend','resume','waitForFeedback','finishItem','reopenItem'}),
+ 'actions':('修改与暂缓事项',{'deleteAction','replaceActions','deleteItem','editAction','setItemScope','suspend','resume','waitForFeedback','finishItem','reopenItem'}),
  'calendar':('现实日程',{'createCalendar','editCalendar','cancelCalendar'}),
  'knowledge':('长期个人认知',{'setMethod','setKnowledge','retireKnowledge'})}
 DEFAULT_PERMISSIONS={k:('confirm' if k in ('calendar','knowledge') else 'auto') for k in PERMISSION_GROUPS}
@@ -42,7 +42,7 @@ def validate_permissions(policy):
   if v not in allowed:raise ValueError('invalid permission mode')
  return policy
 
-COMMAND_HELP='''commands: [{"type":名称,"payload":对象,"as":可选别名}]. createItem(title,outcome?,dueAt?,status=active/suspended,methodScope?,holdReason?,holdKind?) 可as绑定itemId; decompose(itemId,actions:[{title,minutes?,note?,completionCriterion?}],methodRefs?:[{id,version}])（methodRefs 仅列实际采用且已读取的适用方法）; finishItem(itemId) 仅明确达成、没有未完成行动的活跃事项，由用户确认；reopenItem(itemId) 仅用户明确要求重新开启已结束事项，由用户确认；waitForFeedback(itemId,question) 仅活跃且没有未完成行动、确实需要关键反馈时使用 可as绑定行动列表，schedule(actionIds:[真实ID或别名:序号(从0开始)],day,baseline?,protection=core/normal/flexible); unschedule(unitId); moveUnit(unitId,day,baseline?); reorderPlan(day,unitIds,baselineCount); suspend(itemId,holdReason?,holdKind?); resume(itemId); editAction(actionId,title?,minutes?,note?,completionCriterion?); setItemScope(itemId,scope); createCalendar(title,startsAt,endsAt,timezone,source=user_stated); editCalendar(calendarId,title?,startsAt?,endsAt?,timezone?); cancelCalendar(calendarId); setDirection(day,itemId,text); setMethod(scope,key,content) 仅用户明确长期方法; setKnowledge(content,kind=rule/observation/context,scope?,knowledgeId?,validUntil?) 仅用户明确认知或有期限状态；retireKnowledge(knowledgeId) 仅用户明确纠正。涉及现实日程、个人知识或结束/重启事项的提案由程序暂存，用户确认才写入；不要声称已确认。每次提交最多32条。禁止完成、撤销、清空、改设置、改规则。'''
+COMMAND_HELP='''deleteAction(actionId) 删除未完成行动；deleteItem(itemId) 删除误建且无完成记录的事项；replaceActions(itemId,actionIds:[旧行动ID],actions:[{title,minutes?,note?,completionCriterion?}],outcome?) 在同一事务删除旧行动并生成新行动，受影响计划退回待安排，不伪造完成。三者均需用户确认。用户要求一次完成时尊重粒度，不拆成多条。用户未要求排期时不擅自排期或反复询问；保留原始要求用词。产品反馈不是个人待办或个人知识。commands: [{"type":名称,"payload":对象,"as":可选别名}]. createItem(title,outcome?,dueAt?,status=active/suspended,methodScope?,holdReason?,holdKind?) 可as绑定itemId; decompose(itemId,actions:[{title,minutes?,note?,completionCriterion?}],methodRefs?:[{id,version}])（methodRefs 仅列实际采用且已读取的适用方法）; finishItem(itemId) 仅明确达成、没有未完成行动的活跃事项，由用户确认；reopenItem(itemId) 仅用户明确要求重新开启已结束事项，由用户确认；waitForFeedback(itemId,question) 仅活跃且没有未完成行动、确实需要关键反馈时使用 可as绑定行动列表，schedule(actionIds:[真实ID或别名:序号(从0开始)],day,baseline?,protection=core/normal/flexible); unschedule(unitId); moveUnit(unitId,day,baseline?); reorderPlan(day,unitIds,baselineCount); suspend(itemId,holdReason?,holdKind?); resume(itemId); editAction(actionId,title?,minutes?,note?,completionCriterion?); setItemScope(itemId,scope); createCalendar(title,startsAt,endsAt,timezone,source=user_stated); editCalendar(calendarId,title?,startsAt?,endsAt?,timezone?); cancelCalendar(calendarId); setDirection(day,itemId,text); setMethod(scope,key,content) 仅用户明确长期方法; setKnowledge(content,kind=rule/observation/context,scope?,knowledgeId?,validUntil?) 仅用户明确认知或有期限状态；retireKnowledge(knowledgeId) 仅用户明确纠正。涉及现实日程、个人知识或结束/重启事项的提案由程序暂存，用户确认才写入；不要声称已确认。每次提交最多32条。禁止完成、撤销、清空、改设置、改规则。'''
 
 def tool(name,desc,props,required=()):return {'type':'function','function':{'name':name,'description':desc,'parameters':{'type':'object','properties':props,'required':list(required),'additionalProperties':False}}}
 S={'type':'string'}; I={'type':'integer'}
@@ -235,6 +235,11 @@ class GatewayBusiness(TrackedBusiness):
     before={a:v for a,v in dict(self.one('calendar_events',p['calendarId'])).items() if a in ('title','starts_at','ends_at','timezone','status')}
    elif k in ('setKnowledge','retireKnowledge') and p.get('knowledgeId'):
     before={a:v for a,v in dict(self.one('personal_knowledge',p['knowledgeId'])).items() if a in ('content','scope','certainty','kind','valid_until','method_key')}
+   elif k in ('deleteAction','replaceActions','deleteItem'):
+    ids=[p['actionId']] if k=='deleteAction' else p.get('actionIds',[]) if k=='replaceActions' else [r['id'] for r in self.rows("SELECT id FROM actions WHERE item_id=? AND status='pending'",(p['itemId'],))]
+    before={'actions':[self.one('actions',i) for i in ids]}
+    if k!='deleteAction':before['item']=self.one('items',p['itemId'])
+    before['affectedUnits']= [r for i in ids for r in self.rows("SELECT u.id,u.day,u.title FROM plan_units u JOIN plan_unit_actions m ON m.unit_id=u.id WHERE m.action_id=? AND m.active=1 AND u.status='scheduled'",(i,))]
    elif k in ('editAction',):
     rows=self.rows('SELECT title,completion_criterion,estimated_minutes,note,status FROM actions WHERE id=?',(p['actionId'],));before=rows[0] if rows else None
    elif k in ('suspend','resume','setItemScope','waitForFeedback'):
@@ -346,8 +351,9 @@ class GatewayBusiness(TrackedBusiness):
       dec=self._audit_ids[-1]
       self.c.executemany('INSERT OR IGNORE INTO decision_method_uses(decision_id,knowledge_id,version) VALUES(?,?,?)',[(dec,m['id'],m['version']) for m in used])
      results.append(r)
+    if not commands and '本次未修改业务数据' not in reply:reply+='\n（系统回执：本次未修改业务数据。）'
     if approval_revision is not None:self.c.execute("UPDATE chat_approvals SET status='applied',resolved_at=? WHERE job_id=?",(t,j['id']))
-    self.c.execute('INSERT INTO input_links(input_id,decision_id) VALUES(?,?)',(j['input_id'],parent));self.c.execute('UPDATE raw_inputs SET processed_at=?,related_decision_id=? WHERE id=?',(t,parent,j['input_id']));self.c.execute("UPDATE ai_jobs SET status='succeeded',decision_id=?,reply=?,lease_token=NULL,lease_until=NULL,last_error=NULL,updated_at=? WHERE id=?",(parent,reply,t,j['id']));self.c.execute('UPDATE app_state SET revision=revision+1 WHERE id=1');return {'text':reply,'persisted':True,'revision':base+1,'results':results,'jobId':j['id'],'jobStatus':'succeeded',**({'status':'applied'} if approval_revision is not None else {})}
+    self.c.execute('INSERT INTO input_links(input_id,decision_id) VALUES(?,?)',(j['input_id'],parent));self.c.execute('UPDATE raw_inputs SET processed_at=?,related_decision_id=? WHERE id=?',(t,parent,j['input_id']));self.c.execute("UPDATE ai_jobs SET status='succeeded',decision_id=?,reply=?,lease_token=NULL,lease_until=NULL,last_error=NULL,updated_at=? WHERE id=?",(parent,reply,t,j['id']));self.c.execute('UPDATE app_state SET revision=revision+1 WHERE id=1');return {'text':reply,'persisted':True,'revision':base+1,'results':results,'committedCommandCount':len(commands),'jobId':j['id'],'jobStatus':'succeeded',**({'status':'applied'} if approval_revision is not None else {})}
    finally:self.actor='user';self.parent=None
 
 def init_db(path):

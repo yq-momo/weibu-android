@@ -1,5 +1,5 @@
 """Single-device loopback service; local API token, no public deployment."""
-import argparse,json,sqlite3,sys,os,secrets,threading,urllib.parse,hmac
+import argparse,json,sqlite3,sys,os,secrets,threading,urllib.parse,hmac,re,hashlib
 from pathlib import Path
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 ROOT=Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT/'modules'))
@@ -7,7 +7,7 @@ from gateway import GatewayBusiness, Model, init_db, run_chat, process_chat_job
 from service import Conflict
 from release_info import VERSION_NAME, VERSION_CODE, init_feedback, record_feedback, feedback_rows, export_feedback, channel_from_file, check_update
 
-DIRECT={'capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
+DIRECT={'deleteAction','replaceActions','deleteItem','capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
 class Handler(BaseHTTPRequestHandler):
  def log_message(self,*args):pass # never log local token, prompt or key
  def reply(self,status,body):
@@ -79,6 +79,16 @@ class Handler(BaseHTTPRequestHandler):
     if set(p)!={'id','accept','expectedRevision'}:raise ValueError('invalid approval')
     b=GatewayBusiness(self.server.db);return self.reply(200,b.resolve_approval(p['id'],p['accept'],p['expectedRevision']))
    if self.path=='/api/chat':
+    # Explicit product feedback is an independent local data domain, not an AI task.
+    text=p.get('text');ctx=p.get('context') or {};entry=ctx.get('entry') or {} if isinstance(ctx,dict) else {}
+    if isinstance(text,str) and (re.match(r'^\s*(?:关于微步[，,]\s*我想反馈|关于微步[，,]\s*反馈|微步使用建议|微步产品反馈)\s*[：:]?',text) or isinstance(entry,dict) and entry.get('type')=='product_feedback'):
+     # Keep exact original wording, including prefix; stable request ID makes retry safe.
+     if not text.strip() or len(text)>16000:raise ValueError('invalid feedback text')
+     request_id=p.get('requestId') or secrets.token_urlsafe(24)
+     if not isinstance(request_id,str) or len(request_id)>200:raise ValueError('invalid feedback request ID')
+     ident='chat-'+hashlib.sha256(request_id.encode()).hexdigest()
+     record=record_feedback(self.server.db,{'id':ident,'text':text},self.server.version)
+     return self.reply(200,{'text':'已保存为微步使用建议，可在设置中查看和导出。未创建待办或个人认知。','persisted':True,'productFeedback':record,'committedCommandCount':0,'pending':False,'approvalRequired':False})
     with self.server.config_lock:model=self.server.model
     return self.reply(200,run_chat(self.server.db,p,model))
    if self.path!='/api/command':return self.reply(404,{'error':'not found'})

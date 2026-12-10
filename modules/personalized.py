@@ -6,7 +6,7 @@ from service import Conflict, now, uid, dump, required_text
 import datetime as dt, json, hashlib
 from zoneinfo import ZoneInfo
 
-NEW={'decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setMethod','setItemScope','recordFeedback'}
+NEW={'decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setMethod','setItemScope','recordFeedback','deleteAction','replaceActions','deleteItem'}
 AI_ALLOWED=NEW-{'setMethod','recordFeedback'}
 COMMANDS=sorted(DIRECT|NEW|{'capture'})
 
@@ -73,7 +73,48 @@ class ActionBusiness(Business):
         if u['status']!='scheduled' or not any(x['status']=='pending' for x in u['members']) or (u['day']>=self.today() and any(x['status']!='pending' for x in u['members'])):raise ValueError('partly/completed unit needs explicit repair; preserve execution')
         if self.actor=='ai' and u['protection']=='core':raise ValueError('AI cannot replace protected unit')
         self.c.execute("UPDATE plan_units SET status='returned',closed_at=?,close_reason='plan adjustment' WHERE id=?",(t,i));self.touch(u['day'],t);return u
+    def remove_pending(self,ids,t):
+        """Retire actions and close affected plans; never fabricate completion."""
+        if not isinstance(ids,list) or not ids or len(ids)>100 or not all(isinstance(x,str) for x in ids) or len(set(ids))!=len(ids):raise ValueError('invalid action IDs')
+        actions=[self.one('actions',i) for i in ids]
+        if any(a['status']!='pending' for a in actions):raise ValueError('only pending actions can be deleted; undo completion explicitly first')
+        marks=','.join('?' for _ in ids)
+        units=self.rows(f"SELECT DISTINCT u.id FROM plan_units u JOIN plan_unit_actions m ON m.unit_id=u.id WHERE m.action_id IN ({marks}) AND m.active=1 AND u.status='scheduled'",ids)
+        returned=[]
+        for u in units:
+            old=self.unit(u['id'])
+            # Do not destroy credit or modify a protected/partially completed unit.
+            if any(m['status']!='pending' for m in old['members']):raise ValueError('partially completed unit requires explicit adjustment')
+            self.return_unit(u['id'],t);returned.append(u['id'])
+        self.c.executemany("UPDATE actions SET status='deleted',updated_at=? WHERE id=?",[(t,i) for i in ids])
+        return actions,returned
     def _direct(self,k,p,t,base):
+        if k in ('deleteAction','replaceActions','deleteItem'):
+            if k=='deleteAction':
+                check_fields(p,['actionId']);ids=[p['actionId']];item_id=self.one('actions',ids[0])['item_id']
+            else:
+                check_fields(p,['itemId']+(['actionIds','actions'] if k=='replaceActions' else []),['outcome'] if k=='replaceActions' else [])
+                item_id=p['itemId'];item=self.one('items',item_id)
+                if item['status'] not in ('active','suspended'):raise ValueError('item is not editable')
+                if k=='deleteItem':
+                    if self.c.execute("SELECT 1 FROM actions WHERE item_id=? AND status='completed'",(item_id,)).fetchone():raise ValueError('item has completion history; preserve it')
+                    ids=[x['id'] for x in self.rows("SELECT id FROM actions WHERE item_id=? AND status='pending'",(item_id,))]
+                else:
+                    if item['status']!='active':raise ValueError('activate item first')
+                    ids=p['actionIds']
+                    if not isinstance(ids,list) or not ids or any(self.one('actions',a)['item_id']!=item_id for a in ids):raise ValueError('replacement actions must belong to the same item')
+            old,returned=self.remove_pending(ids,t) if ids else ([],[])
+            refs=[{'type':'item','id':item_id}]+[{'type':'action','id':a['id']} for a in old]+[{'type':'unit','id':u} for u in returned]
+            out={'itemId':item_id,'deletedActionIds':ids,'returnedUnitIds':returned}
+            if k=='deleteItem':
+                self.c.execute("UPDATE day_directions SET status='superseded',updated_at=? WHERE item_id=? AND status='active'",(t,item_id))
+                self.c.execute("UPDATE items SET status='deleted',updated_at=? WHERE id=?",(t,item_id));out['deletedItemId']=item_id
+            if k=='replaceActions':
+                if 'outcome' in p:
+                    if p['outcome'] is not None and not isinstance(p['outcome'],str):raise ValueError('invalid outcome')
+                    self.c.execute('UPDATE items SET outcome=?,updated_at=? WHERE id=?',(p['outcome'],t,item_id))
+                result=self._direct('decompose',{'itemId':item_id,'actions':p['actions']},t,base);out['actionIds']=result['actionIds'];refs.extend({'type':'action','id':i} for i in result['actionIds'])
+            self.audit(k,t,base,refs,None,None);return out
         if k=='createItem':
             check_fields(p,['title'],['outcome','dueAt','status','holdReason','holdKind','methodScope']);status=p.get('status','active')
             if status not in ('active','suspended'):raise ValueError('invalid initial status')
