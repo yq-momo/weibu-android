@@ -48,6 +48,12 @@ jobs:
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           "$build_tools/aapt" dump badging "$apk" | grep -F "package: name='com.weibu.local'"
           "$build_tools/apksigner" verify --verbose "$apk"
+          python - <<'PY'
+          import json, zipfile
+          with zipfile.ZipFile('android/app/build/outputs/apk/debug/app-debug.apk') as apk:
+              channel = json.loads(apk.read('assets/release-channel.json'))
+          assert channel['manifestUrl'] == 'https://raw.githubusercontent.com/yq-momo/weibu-android/release-manifest/release-channel.json'
+          PY
       - name: Compare ARM64-only debug build
         run: |
           set -euo pipefail
