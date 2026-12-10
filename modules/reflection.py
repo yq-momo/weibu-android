@@ -3,7 +3,8 @@ import datetime as dt, threading
 from gateway import GatewayBusiness, process_chat_job
 from service import now, uid
 
-PROMPT='请回顾最近七天我们的真实协作记录，重点反思你自己的理解、拆解、规划和交流方式：哪些做得不够好，依据是什么，下一步准备怎样调整。不要评价我是否足够努力，不凭空推断偏好；证据不足就说明，没有值得调整的地方就直说。先与你交流，未经我确认不要修改任何认知、协作规则或任务。'
+from reflection_skill import DISPLAY_TEXT, MODE
+PROMPT=DISPLAY_TEXT
 WHERE="json_extract(c.context_json,'$.entry.type')='collaborationReflection'"
 JOIN='ai_jobs j JOIN chat_context c ON c.input_id=j.input_id JOIN raw_inputs r ON r.id=j.input_id'
 
@@ -48,7 +49,7 @@ class Reflections:
     for _ in range(2):
      from service import Conflict
      try:
-      out,_,_=b.save_input({'text':PROMPT,'expectedRevision':b.rev(),'requestId':'reflection-'+uid(),'refs':[],'context':{'source':'business','page':'growth','entry':{'type':'collaborationReflection','trigger':'manual' if manual else 'auto'}}});break
+      out,_,_=b.save_input({'text':PROMPT,'expectedRevision':b.rev(),'requestId':'reflection-'+uid(),'refs':[],'context':{'source':'business','page':'growth','entry':{'type':MODE,'trigger':'manual' if manual else 'auto'}}});break
      except Conflict:
       if _==1:raise
     if model:self.launch(out['jobId'],model)
