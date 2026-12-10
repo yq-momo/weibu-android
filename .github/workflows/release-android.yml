@@ -208,11 +208,21 @@ jobs:
           set -euo pipefail
           apk="$RUNNER_TEMP/public-weibu-android.apk"
           for release_path in "download/$RELEASE_TAG" latest/download; do
-            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
-              --retry 6 --retry-all-errors --retry-max-time 60 --max-time 90 \
-              "https://github.com/$GITHUB_REPOSITORY/releases/$release_path/weibu-android.apk" \
-              --output "$apk"
-            printf '%s  %s\n' "$APK_SHA256" "$apk" | sha256sum --check --status
+            url="https://github.com/$GITHUB_REPOSITORY/releases/$release_path/weibu-android.apk"
+            verified=false
+            for attempt in 1 2 3 4 5 6; do
+              if curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+                --header 'Cache-Control: no-cache' --connect-timeout 10 --max-time 45 \
+                --output "$apk" "$url" && printf '%s  %s\n' "$APK_SHA256" "$apk" | sha256sum --check --status; then
+                verified=true
+                break
+              fi
+              if [ "$attempt" -lt 6 ]; then sleep 5; fi
+            done
+            if [ "$verified" != true ]; then
+              printf 'Public APK did not match the release asset at %s\n' "$url" >&2
+              exit 1
+            fi
           done
       - name: Build the fixed update manifest
         env:
