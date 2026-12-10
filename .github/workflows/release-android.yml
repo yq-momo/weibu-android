@@ -3,6 +3,7 @@ on:
   workflow_run:
     workflows: [Weibu browser acceptance (isolated)]
     types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       main_sha:
@@ -152,6 +153,7 @@ jobs:
           test -n "$cert" && test "$cert" = "$expected"
           sha256sum "$apk" | tee "$RUNNER_TEMP/apk.sha256"
       - name: Create or resume tag and draft release without replacing assets
+        id: release-asset
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
@@ -162,8 +164,9 @@ jobs:
           python tools/release/release_gate.py
           build_tools="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
           apk=android/app/build/outputs/apk/release/app-release.apk
-          asset="weibu-android-v${VERSION_CODE}.apk"
+          asset="weibu-android.apk"
           mv "$apk" "$RUNNER_TEMP/$asset"
+          published_apk="$RUNNER_TEMP/$asset"
           if git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG" >/dev/null 2>&1; then
             git fetch --no-tags origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
             test "$(git cat-file -t "$RELEASE_TAG")" = tag
@@ -186,14 +189,31 @@ jobs:
             cert=$("$build_tools/apksigner" verify --verbose --print-certs "$old_apk" | awk -F': ' '/certificate SHA-256 digest:/ {print toupper($NF)}')
             expected=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:lower:]' '[:upper:]')
             test -n "$cert" && test "$cert" = "$expected"
+            published_apk="$old_apk"
           else
             test "$draft" = true
             gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$asset"
           fi
-          if [ "$draft" = true ]; then
-            GH_TOKEN="$GH_TOKEN" python tools/release/release_gate.py
-            gh release edit "$RELEASE_TAG" --draft=false
+          if [ "$draft" = true ] || [ "$(gh release view --json tagName --jq .tagName || true)" != "$RELEASE_TAG" ]; then
+            python tools/release/release_gate.py
+            gh release edit "$RELEASE_TAG" --draft=false --latest
           fi
+          digest=$(sha256sum "$published_apk" | cut -d ' ' -f 1)
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
+      - name: Verify anonymous downloads before advancing the update channel
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          APK_SHA256: ${{ steps.release-asset.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/public-weibu-android.apk"
+          for release_path in "download/$RELEASE_TAG" latest/download; do
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              --retry 6 --retry-all-errors --retry-max-time 60 --max-time 90 \
+              "https://github.com/$GITHUB_REPOSITORY/releases/$release_path/weibu-android.apk" \
+              --output "$apk"
+            printf '%s  %s\n' "$APK_SHA256" "$apk" | sha256sum --check --status
+          done
       - name: Build the fixed update manifest
         env:
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
@@ -210,7 +230,7 @@ jobs:
               'versionCode': code,
               'versionName': f'0.1-rc{code}',
               'notes': notes[:12000],
-              'downloadUrl': f'https://github.com/yq-momo/weibu-android/releases/download/{tag}/{tag}.apk',
+              'downloadUrl': f'https://github.com/yq-momo/weibu-android/releases/download/{tag}/weibu-android.apk',
           }
           with open(os.environ['RUNNER_TEMP'] + '/release-channel.json', 'w', encoding='utf-8') as f:
               json.dump(data, f, ensure_ascii=False, separators=(',', ':'))

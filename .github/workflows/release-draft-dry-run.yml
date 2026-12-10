@@ -85,3 +85,68 @@ jobs:
           print(f'Universal: {u.stat().st_size} bytes; ARM64: {a.stat().st_size} bytes')
           assert a.stat().st_size < u.stat().st_size
           PY
+      - name: Restore production ABI filters for signed release smoke
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          path = Path('android/app/build.gradle')
+          text = path.read_text()
+          arm64_only = "abiFilters 'arm64-v8a'"
+          universal = "abiFilters 'arm64-v8a', 'x86_64'"
+          assert text.count(arm64_only) == 1
+          path.write_text(text.replace(arm64_only, universal))
+          PY
+      - name: Generate an ephemeral candidate signing key
+        env:
+          WEIBU_RELEASE_STORE_FILE: ${{ runner.temp }}/weibu-candidate-smoke.p12
+          WEIBU_RELEASE_STORE_PASSWORD: weibu-candidate-smoke-password
+          WEIBU_RELEASE_KEY_ALIAS: weibu-candidate-smoke
+          WEIBU_RELEASE_KEY_PASSWORD: weibu-candidate-smoke-password
+        run: |
+          set -euo pipefail
+          umask 077
+          keytool -genkeypair -noprompt \
+            -keystore "$WEIBU_RELEASE_STORE_FILE" \
+            -storetype PKCS12 \
+            -storepass "$WEIBU_RELEASE_STORE_PASSWORD" \
+            -keypass "$WEIBU_RELEASE_KEY_PASSWORD" \
+            -alias "$WEIBU_RELEASE_KEY_ALIAS" \
+            -keyalg RSA -keysize 2048 -validity 2 \
+            -dname 'CN=Weibu Candidate Smoke, OU=CI, O=Weibu, L=Test, ST=Test, C=US'
+      - name: Build signed release candidates with monotonic versions
+        env:
+          WEIBU_RELEASE_STORE_FILE: ${{ runner.temp }}/weibu-candidate-smoke.p12
+          WEIBU_RELEASE_STORE_PASSWORD: weibu-candidate-smoke-password
+          WEIBU_RELEASE_KEY_ALIAS: weibu-candidate-smoke
+          WEIBU_RELEASE_KEY_PASSWORD: weibu-candidate-smoke-password
+        run: |
+          set -euo pipefail
+          build_tools="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
+          for version_code in 8 9; do
+            version_name="0.1-rc${version_code}"
+            gradle -p android :app:assembleRelease --no-daemon \
+              "-PweibuVersionCode=${version_code}" \
+              "-PweibuVersionName=${version_name}"
+            apk=android/app/build/outputs/apk/release/app-release.apk
+            "$build_tools/aapt" dump badging "$apk" | grep -F "package: name='com.weibu.local' versionCode='${version_code}' versionName='${version_name}'"
+            "$build_tools/apksigner" verify --verbose "$apk"
+            apk_cert=$("$build_tools/apksigner" verify --verbose --print-certs "$apk" | awk -F': ' '/certificate SHA-256 digest:/ {print toupper($NF)}')
+            key_cert=$(keytool -exportcert \
+              -keystore "$WEIBU_RELEASE_STORE_FILE" -storetype PKCS12 \
+              -storepass "$WEIBU_RELEASE_STORE_PASSWORD" \
+              -alias "$WEIBU_RELEASE_KEY_ALIAS" | sha256sum | awk '{print toupper($1)}')
+            test -n "$apk_cert" && test "$apk_cert" = "$key_cert"
+            python - "$apk" <<'PY'
+          from pathlib import Path
+          import sys, zipfile
+
+          source = Path('release-channel.json').read_bytes()
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              assert apk.read('assets/release-channel.json') == source
+              native_libs = apk.namelist()
+              assert any(name.startswith('lib/arm64-v8a/') for name in native_libs)
+              assert any(name.startswith('lib/x86_64/') for name in native_libs)
+          PY
+            echo "Verified signed versionCode ${version_code} with the ephemeral certificate"
+          done
