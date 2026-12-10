@@ -1,0 +1,38 @@
+# 微步开发预览与验收（独立 RC7 基线）
+
+## 使用入口
+- 独立分支 dev/preview-ci；不改变 Android 构建、签名、正式发布、main。
+- 推送本分支中的前端/服务/测试变动自动运行 .github/workflows/preview-ci.yml；后续经审查再将工作流和脚本带入其他开发分支，显式扩展分支过滤。不要为触发测试而合并 main。
+- GitHub Actions 结果必须核对 head SHA、conclusion、实际测试和产物；绿色之外不能写“通过”。新推送取消本分支旧运行，故禁止引用旧截图作为新版本证据。
+- 浏览器验收使用真实 HTTP、独立临时 SQLite、无真实模型；不是 Android WebView 或实际供应商模型验收。
+- 产物为私有 Actions artifact（3天）：页面 PNG、WebM、Trace ZIP、result.json、后端日志。失败也尝试收集，若浏览器尚未启动则没有截图或录像；报告必须区分。
+- 不将 Trace 或测试库发布到公开仓库。Trace 内可能含已失效的测试 session、请求和页面内容。不要将真实 API key 或个人数据用于此流水线。
+
+## 本地运行
+Python 3.13：
+```sh
+python -m pip install playwright==1.57.0
+python -m playwright install --with-deps chromium
+python -m unittest discover -s tests -v
+WEIBU_PREVIEW_OUT=/tmp/weibu-preview-evidence python tests/preview_acceptance.py
+```
+本地 Chromium 管理策略若禁止访问环回地址，改由 GitHub Actions；已有桥接测试仅作辅助，不能冒充真实 HTTP 浏览器通行。
+
+## 手机交互预览：私有 Codespaces（需要一次实际开通与验收）
+1. 从 dev/preview-ci 创建个人 Codespace，选最小机器，确认剩余额度和预算；不添加任何个人秘密或模型 key。
+2. 终端运行 `python tests/private_preview_server.py`。仅从原始空种子库复制并创建虚构事项，不接受外部数据库路径；拒绝非空历史表，停进程后清除测试库。
+3. 在 Ports 面板转发 8765，确认 Visibility=Private、Protocol=HTTP（GitHub 外部 URL 为 HTTPS）。不改 Public/Org。
+4. 使用终端输出的完整私有 URL（包含短期测试 session）在手机浏览器登录同一 GitHub 账户并打开。先验今日，再编辑、完成、刷新、撤销、规划、生长。核对网络 POST 成功；异源 POST、模型配置/模型测试和更新检查必须被拒绝。
+5. 关闭后 Ctrl-C，停止 Codespace 以免累计计算费用。下次重开服务重新生成虚构数据和 session。
+6. 尚未实测 Codespaces 转发；如果反代改变 Origin 造成失败，核对实际 Host/Origin 与官方转发域名，不得直接取消校验或公开服务。
+
+## 普通 Chat 的开发交付标准
+提交 SHA、运行链接、测试结论、通过/失败项目、截图/录像/trace 可用性、尚需验证的 Android 真机行为；若能下载并检查 artifact，直接展示真实截图。下载/解包不可用则给真实运行链接，不捏造预览。禁止将 Web 浏览器结果等同于 Android 输入法、权限、文件选择器、安装升级或真模型效果。
+
+## 成本
+优先使用私有仓库既有 Actions 配额（账户实际余额待核对），固定 Ubuntu 24.04 + Chromium，12分钟超时、并发取消、3天产物保留。手机预览按需运行，勿把 Actions runner 当长期主机。GitHub Free 个人计划 Codespaces 120 core-hours/月，2核折合60小时，实际剩余和超额预算需要账户端核对。
+官方文档：
+- https://playwright.dev/python/docs/ci-intro
+- https://playwright.dev/python/docs/trace-viewer
+- https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace
+- https://docs.github.com/en/billing/reference/product-usage-included
