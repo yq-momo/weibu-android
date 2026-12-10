@@ -1,0 +1,22 @@
+PASS real DB: remote parent deadline hidden in list, preserved in detail
+PASS real DB: hard item deadline labeled at correct scope; missing duration not invented
+PASS real DB: fixed calendar event separate from six action checkmarks
+PASS real DB: optional fields and legacy long text
+PASS real DB: expanded detail edit writes through existing business command
+PASS fixture: distinct action/phase/item dates, near/far display, priority
+PASS fixture: location and essential conditions are visible when relevant; fixed event location
+PASS fixture: full context recoverable, 320px no horizontal page overflow
+PASS fixture isolation: unsupported fields never written to real database
+PASS 3 scripted natural-language inputs -> actual chat transport, commands, SQLite, UI; calendar explicitly confirmed
+PASS today renders distinct title, completion criterion and duration
+PASS day and matrix share task semantics; full criterion recoverable
+PASS compact pool retains exact full title, completion criterion and duration
+PASS growth settings remains tappable; API help and exact labels available
+PASS entering chat lands at latest messages immediately
+PASS simulated keyboard resize preserves visible composer/send and draft
+PASS real schedule proposal shows date/title/duration and explicit confirmation; rejection works
+PASS narrow 320px simulated keyboard viewport keeps input visible
+----------------------------------------------------------------------
+Ran 55 tests in 6.910s
+
+OK
