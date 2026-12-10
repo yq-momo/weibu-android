@@ -44,3 +44,9 @@ P1：索引/事件压缩、跨日期日程历史覆盖、复盘分页和召回�
 
 ## RC5 修订
 RC5 基于 RC4，新增事项持续推进候选、等待反馈、事项结束/重开确认、个人方法采用版本记录、重复行动保护、显式容量检查、逾期行动恢复及生长/成就历史投影。详见 `design/RC5_持续推进与生长结算.md`，测试见 `tests/rc5-backend-report.txt`、`tests/rc5-browser-report.txt`、`tests/rc5-sync-report.txt`。种子数据库保持原样，Android 镜像同步。真实模型与 Android 安装/升级尚未验证。
+
+## RC6 修订
+精简设置，增加五类 AI 写入权限与事务内约束，保留既有敏感写入确认底线。详见 `design/RC6_AI权限与设置精简.md`，49项后端与25项浏览器检查记录见 `tests/rc6-*.txt`。版本升级、备份/导出、真实 Android 和真实模型验证未在本轮执行。
+
+## RC7 修订
+新增独立产品反馈存储与 Markdown 导出、设置中的版本检查与更新入口，Android 实际安装版本读取和系统文件选择器保存。发布渠道默认未配置，待发布负责人填写 `release-channel.json`。详细发布协议、升级签名要求和测试边界见 `design/RC7_产品反馈与版本更新.md`；实测见 `tests/rc7-backend-report.txt`、`tests/rc7-browser-report.txt`。此包不含真实发布 URL、API 密钥或个人数据，不包含完整数据库备份恢复功能。

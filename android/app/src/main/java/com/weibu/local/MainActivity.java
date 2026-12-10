@@ -1,5 +1,9 @@
 package com.weibu.local;
 import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.widget.Toast;
+import java.nio.charset.StandardCharsets;
 import android.os.Bundle;
 import android.webkit.*;
 import android.net.Uri;
@@ -12,6 +16,8 @@ import java.io.*;
 
 public class MainActivity extends Activity {
  private WebView web;
+ private static final int EXPORT_FEEDBACK=701;
+ private byte[] pendingExport;
  private void copy(String name, File dst, boolean replace) throws IOException {
   if(dst.exists()&&!replace)return;
   File temp=new File(dst.getParentFile(),dst.getName()+".tmp");
@@ -22,15 +28,35 @@ public class MainActivity extends Activity {
   TextView loading=new TextView(this);loading.setText("微步正在打开本地数据…");loading.setGravity(17);loading.setTextColor(Color.rgb(48,72,58));setContentView(loading);
   new Thread(()->{try{
     File home=getFilesDir(), db=new File(home,"weibu.sqlite"), html=new File(home,"index.html"), config=new File(home,"model-config.json");
-    copy("weibu-seed.sqlite",db,false);copy("index.html",html,true);
+    copy("weibu-seed.sqlite",db,false);copy("index.html",html,true);File channel=new File(home,"release-channel.json");copy("release-channel.json",channel,true);
+    PackageInfo installed=getPackageManager().getPackageInfo(getPackageName(),0);
     synchronized(Python.class){if(!Python.isStarted())Python.start(new AndroidPlatform(getApplicationContext()));}
-    String url=Python.getInstance().getModule("server").callAttr("start_local",db.getAbsolutePath(),config.getAbsolutePath(),html.getAbsolutePath()).toString();
+    String url=Python.getInstance().getModule("server").callAttr("start_local",db.getAbsolutePath(),config.getAbsolutePath(),html.getAbsolutePath(),installed.versionName,installed.versionCode,channel.getAbsolutePath()).toString();
     runOnUiThread(()->{if(!isFinishing())showWeb(url);});
   }catch(Exception e){runOnUiThread(()->loading.setText("本地服务启动失败，请检查安装版本或重新打开。"));}}).start();
  }
  private void showWeb(String url){Uri origin=Uri.parse(url);web=new WebView(this);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportMultipleWindows(false);s.setJavaScriptCanOpenWindowsAutomatically(false);WebView.setWebContentsDebuggingEnabled(false);
-  web.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){Uri u=request.getUrl();return !"http".equals(u.getScheme())||!"127.0.0.1".equals(u.getHost())||u.getPort()!=origin.getPort();}});
+  web.addJavascriptInterface(new FeedbackFiles(),"WeibuFiles");
+  web.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){Uri u=request.getUrl();
+   if("http".equals(u.getScheme())&&"127.0.0.1".equals(u.getHost())&&u.getPort()==origin.getPort())return false;
+   if(request.isForMainFrame()&&request.hasGesture()&&"https".equals(u.getScheme())&&u.getHost()!=null){try{startActivity(new Intent(Intent.ACTION_VIEW,u).addCategory(Intent.CATEGORY_BROWSABLE));}catch(Exception e){toast("无法打开外部浏览器");}}
+   return true;}});
   setContentView(web);web.loadUrl(url);
+ }
+ private void toast(String message){Toast.makeText(this,message,Toast.LENGTH_SHORT).show();}
+ public final class FeedbackFiles {
+  @JavascriptInterface public void saveFeedback(String name,String text){runOnUiThread(()->{
+   if(pendingExport!=null){toast("已有导出正在处理");return;}
+   if(name==null||!name.matches("weibu-feedback-[0-9]{8}\\.md")||text==null||text.length()>8000000){toast("导出内容超出限制");return;}
+   byte[] data=text.getBytes(StandardCharsets.UTF_8);if(data.length>8000000){toast("导出内容超出限制");return;}
+   pendingExport=data;Intent pick=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/markdown").putExtra(Intent.EXTRA_TITLE,name);
+   try{startActivityForResult(pick,EXPORT_FEEDBACK);}catch(Exception e){pendingExport=null;toast("无法打开文件选择器");}
+  });}
+ }
+ @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){super.onActivityResult(requestCode,resultCode,data);if(requestCode!=EXPORT_FEEDBACK)return;byte[] content=pendingExport;pendingExport=null;
+  if(resultCode!=RESULT_OK||data==null||data.getData()==null){toast("已取消导出");return;}
+  if(content==null){toast("导出内容已失效，请重新导出");return;}
+  Uri destination=data.getData();new Thread(()->{try(OutputStream out=getContentResolver().openOutputStream(destination,"wt")){if(out==null)throw new IOException("no stream");out.write(content);out.flush();}catch(Exception e){runOnUiThread(()->toast("文件写入失败，请重新导出"));return;}runOnUiThread(()->toast("建议文件已保存"));}).start();
  }
  @Override protected void onDestroy(){if(web!=null){web.destroy();web=null;}super.onDestroy();}
 }

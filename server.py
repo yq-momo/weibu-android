@@ -5,6 +5,7 @@ from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 ROOT=Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT/'modules'))
 from gateway import GatewayBusiness, Model, init_db, run_chat, process_chat_job
 from service import Conflict
+from release_info import VERSION_NAME, VERSION_CODE, init_feedback, record_feedback, feedback_rows, export_feedback, channel_from_file, check_update
 
 DIRECT={'capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
 class Handler(BaseHTTPRequestHandler):
@@ -31,6 +32,13 @@ class Handler(BaseHTTPRequestHandler):
    b=GatewayBusiness(self.server.db)
    try:self.reply(200,{'approvals':b.pending_approvals()})
    finally:b.c.close()
+  elif u.path=='/api/ai-permissions':
+   b=GatewayBusiness(self.server.db)
+   try:self.reply(200,b.permission_state())
+   finally:b.c.close()
+  elif u.path=='/api/product-feedback':self.reply(200,{'records':feedback_rows(self.server.db)})
+  elif u.path=='/api/product-feedback-export':self.reply(200,export_feedback(self.server.db))
+  elif u.path=='/api/version':self.reply(200,{**self.server.version,'channelConfigured':bool(self.server.release_channel)})
   elif u.path=='/api/model-config':
    with self.server.config_lock:
     c=self.server.config;self.reply(200,{'configured':bool(self.server.model),'endpoint':c.get('endpoint',''),'model':c.get('model',''),'configError':self.server.config_error})
@@ -40,6 +48,13 @@ class Handler(BaseHTTPRequestHandler):
   b=None
   try:
    n=int(self.headers.get('Content-Length','0'));assert 0<n<=200000;p=json.loads(self.rfile.read(n));assert isinstance(p,dict)
+   if self.path=='/api/product-feedback':return self.reply(200,{'ok':True,'record':record_feedback(self.server.db,p,self.server.version)})
+   if self.path=='/api/version-check':
+    if p:raise ValueError('invalid version request')
+    return self.reply(200,check_update(self.server.version,self.server.release_channel))
+   if self.path=='/api/ai-permissions':
+    if set(p)!={'permissions','expectedRevision'}:raise ValueError('invalid permission update')
+    b=GatewayBusiness(self.server.db);return self.reply(200,{'ok':True,**b.set_permissions(p['permissions'],p['expectedRevision'])})
    if self.path in ('/api/model-config','/api/model-test'):
     if set(p)!={'endpoint','model','key'} or not all(isinstance(v,str) for v in p.values()):raise ValueError('invalid config')
     with self.server.config_lock:
@@ -79,8 +94,9 @@ class Handler(BaseHTTPRequestHandler):
   except RuntimeError:self.reply(502,{'ok':False,'error':'AI 处理未完成，已接收的原话保留在数据库；请勿盲目重复提交'})
   finally:
    if b:b.c.close()
-def make_server(db,port=0,model=None,config_path=None,html_path=None):
- init_db(db);s=ThreadingHTTPServer(('127.0.0.1',port),Handler);s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_path=Path(config_path) if config_path else None;s.config={};s.config_error=False;s.model=model;s.html_path=Path(html_path) if html_path else ROOT/'frontend/index.html'
+def make_server(db,port=0,model=None,config_path=None,html_path=None,version_name=VERSION_NAME,version_code=VERSION_CODE,release_channel=None):
+ init_db(db);init_feedback(db);s=ThreadingHTTPServer(('127.0.0.1',port),Handler);s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_path=Path(config_path) if config_path else None;s.config={};s.config_error=False;s.model=model;s.html_path=Path(html_path) if html_path else ROOT/'frontend/index.html'
+ s.version={'versionName':version_name,'versionCode':int(version_code)};s.release_channel=channel_from_file(ROOT/'release-channel.json') if release_channel is None else release_channel
  if s.config_path and s.config_path.exists():
   try:
    c=json.loads(s.config_path.read_text());m=Model(**c);s.config=c;s.model=m
@@ -89,10 +105,10 @@ def make_server(db,port=0,model=None,config_path=None,html_path=None):
    s.config={};s.model=None;s.config_error=True
  return s
 _android_server=None
-def start_local(db,config_path,html_path):
+def start_local(db,config_path,html_path,version_name=VERSION_NAME,version_code=VERSION_CODE,channel_path=None):
  global _android_server
  if _android_server is None:
-  _android_server=make_server(db,config_path=config_path,html_path=html_path);threading.Thread(target=_android_server.serve_forever,daemon=True).start()
+  _android_server=make_server(db,config_path=config_path,html_path=html_path,version_name=version_name,version_code=version_code,release_channel=channel_from_file(channel_path) if channel_path else '');threading.Thread(target=_android_server.serve_forever,daemon=True).start()
  s=_android_server;return 'http://127.0.0.1:%d/?session=%s'%(s.server_port,s.token)
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('--db',required=True);p.add_argument('--port',type=int,default=8765);p.add_argument('--config');a=p.parse_args();s=make_server(a.db,a.port,config_path=a.config);print('http://127.0.0.1:%d/?session=%s'%(s.server_port,s.token),flush=True);s.serve_forever()

@@ -1,0 +1,5 @@
+PASS settings feedback saved; no HTML execution
+PASS real Chromium Markdown download excludes unrelated tasks
+PASS feedback quick entry survives reload and writes independently
+PASS no configured release channel is not falsely reported current
+PASS configured update check renders actual candidate link and notes (mock release)

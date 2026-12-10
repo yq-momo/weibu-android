@@ -1,0 +1,12 @@
+PASS modules/gateway.py == android/app/src/main/python/gateway.py
+PASS modules/personalized.py == android/app/src/main/python/personalized.py
+PASS modules/action_domain.py == android/app/src/main/python/action_domain.py
+PASS modules/review.py == android/app/src/main/python/review.py
+PASS modules/business.py == android/app/src/main/python/business.py
+PASS modules/change_tracking.py == android/app/src/main/python/change_tracking.py
+PASS modules/service.py == android/app/src/main/python/service.py
+PASS modules/growth.py == android/app/src/main/python/growth.py
+PASS server.py == android/app/src/main/python/server.py
+PASS frontend/index.html == android/app/src/main/assets/index.html
+PASS weibu-v0.10.sqlite == android/app/src/main/assets/weibu-seed.sqlite
+PASS seed database unchanged vs RC5
