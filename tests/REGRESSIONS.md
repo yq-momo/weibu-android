@@ -22,3 +22,10 @@
 - 修复提交及复验结果：
 
 测试数据只存在于 tests/ 或临时工作区。不要将测试数据库复制到 APK 正式资产。
+
+## RC8 整合专项
+- FIFO、双向持久化、取消、未读和环回断连：tests/browser_chat_queue.py 与 tests/test_adversarial_recovery.py
+- 崩溃恢复、回执丢失、并发操作：tests/adversarial_crash.py 与 tests/adversarial_recovery.py
+- UI、情境化待办、排期和确认：tests/browser_ui_rc8.py、tests/browser_adaptive_actions_rc8.py、tests/browser_adaptive_intake_rc8.py、tests/browser_experience_rc8.py
+- 自省只读、七天触发与历史：tests/test_reflection_skill.py、tests/browser_reflection_rc8.py
+- CI 必须验证整合提交而非沿用各分支的历史通过记录。

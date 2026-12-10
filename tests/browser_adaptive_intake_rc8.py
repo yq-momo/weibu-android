@@ -18,12 +18,11 @@ def main():
   server=make_server(db,model=model);threading.Thread(target=server.serve_forever,daemon=True).start()
   try:
    with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1);page.set_default_timeout(8500);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox']);page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1);page.set_default_timeout(8500);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     def forward(path,method,body):
      c=http.client.HTTPConnection('127.0.0.1',server.server_port,timeout=15);c.request(method,path,body=body.encode() if body else None,headers={'Content-Type':'application/json','X-Weibu-Session':server.token});r=c.getresponse();v={'status':r.status,'body':r.read().decode()};c.close();return v
     page.expose_function('testHttp',forward)
-    html=(ROOT/'frontend/index.html').read_text().replace('__WEIBU_SESSION__',server.token).replace('<head>','<head><script>window.fetch=async(input,opts={})=>{const path=typeof input==="string"?input:input.pathname;const r=await window.testHttp(path,opts.method||"GET",opts.body||null);return new Response(r.body,{status:r.status,headers:{"Content-Type":"application/json"}})};</script>',1).replace('new URL(typeof input===\'string\'?input:input.url??String(input),location.href)','new URL(typeof input===\'string\'?input:input.url??String(input),"http://127.0.0.1")').replace("new URL(endpoint,location.href)","new URL(endpoint,'http://127.0.0.1')").replace('fetch(url,{method:', 'fetch(url.pathname,{method:')
-    page.goto('about:blank');page.set_content(html,wait_until='load');page.locator('.todo-list').wait_for();page.locator('#fab').click()
+    page.goto(f'http://127.0.0.1:{server.server_port}/?session={server.token}',wait_until='load');page.locator('.todo-list').wait_for();page.locator('#fab').click()
     for index,(utterance,_) in enumerate(cases):
      page.locator('#input').fill(utterance);page.locator('#send').click()
      if index==2:

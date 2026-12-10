@@ -44,7 +44,7 @@ class PreviewHandler(Handler):
         # The original handler assumes loopback HTTP; translate only after checking.
         if self.headers.get('Origin') != self.server.preview_origin:
             return self.reply(403,{'error':'preview origin required'})
-        if self.path not in ('/api/command','/api/chat','/api/chat-jobs','/api/approvals','/api/ai-permissions','/api/product-feedback'):
+        if self.path not in ('/api/command','/api/chat','/api/chat-submit','/api/chat-cancel-outbox','/api/chat-seen','/api/chat-jobs','/api/approvals','/api/ai-permissions','/api/product-feedback','/api/reflections'):
             return self.reply(403,{'error':'disabled in disposable preview'})
         self.headers.replace_header('Origin','http://'+self.headers.get('Host',''))
         return super().do_POST()

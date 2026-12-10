@@ -21,7 +21,7 @@ def main():
   server=make_server(db);threading.Thread(target=server.serve_forever,daemon=True).start();out=Path(os.environ.get('WEIBU_SCREENSHOTS',td));out.mkdir(parents=True,exist_ok=True)
   try:
    with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1);page.set_default_timeout(6500);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox']);page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1);page.set_default_timeout(6500);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     def forward(path,method,body):
      c=http.client.HTTPConnection('127.0.0.1',server.server_port,timeout=15);c.request(method,path,body=body.encode() if body else None,headers={'Content-Type':'application/json','X-Weibu-Session':server.token});r=c.getresponse();v={'status':r.status,'body':r.read().decode()};c.close();return v
     page.expose_function('testHttp',forward)
