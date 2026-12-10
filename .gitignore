@@ -7,3 +7,6 @@ my-weibu.sqlite
 android/.gradle/
 android/app/build/
 local.properties
+
+# Local QA evidence (never commit)
+preview-evidence/

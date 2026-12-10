@@ -3,7 +3,8 @@ import sys, unittest, tempfile, sqlite3, threading, json, http.client, shutil
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT),str(ROOT/'modules'),str(ROOT/'tests')]
-from private_preview_server import copy_empty_seed, seed, PreviewHandler
+from private_preview_server import seed, PreviewHandler
+from preview_fixtures import copy_empty_seed, build_fixture
 from server import make_server
 class PreviewTests(unittest.TestCase):
     def setUp(self):
@@ -55,3 +56,27 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(json.loads(req('/api/state')[1])['planningSettings']['intensity'],'low')
         self.assertIsNone(s.model)
         self.assertIsNone(s.config_path)
+        self.assertEqual(req('/preview')[0],403)
+        self.assertEqual(req('/preview?session='+s.token,token=False)[0],200)
+        self.assertEqual(req('/api/preview-info',token=False)[0],403)
+        self.assertEqual(req('/api/preview-info')[0],200)
+    def test_reusable_fixture_scenarios(self):
+        for scenario,count in [('empty',0),('typical',1),('full',8)]:
+            target=Path(self.tmp.name)/(scenario+'.sqlite')
+            ids=build_fixture(target,scenario)['action_ids']
+            self.assertEqual(len(ids),count)
+            with sqlite3.connect(target) as c:
+                self.assertEqual(c.execute('SELECT count(*) FROM actions').fetchone()[0],count)
+
+    def test_android_packaging_uses_clean_seed(self):
+        import subprocess
+        target=Path(self.tmp.name)/'package'
+        target.mkdir()
+        for p in ('prepare_android.py','server.py','weibu-v0.10.sqlite','release-channel.json'):
+            shutil.copyfile(ROOT/p,target/p)
+        for p in ('modules','frontend'):
+            shutil.copytree(ROOT/p,target/p)
+        subprocess.run([sys.executable,str(target/'prepare_android.py')],check=True)
+        asset=target/'android/app/src/main/assets/weibu-seed.sqlite'
+        self.assertEqual(asset.read_bytes(),(ROOT/'weibu-v0.10.sqlite').read_bytes())
+        copy_empty_seed(Path(self.tmp.name)/'checked-asset.sqlite',asset)

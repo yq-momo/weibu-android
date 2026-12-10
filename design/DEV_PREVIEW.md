@@ -2,7 +2,8 @@
 
 ## 使用入口
 - 独立分支 dev/preview-ci；不改变 Android 构建、签名、正式发布、main。
-- 推送本分支中的前端/服务/测试变动自动运行 .github/workflows/preview-ci.yml；后续经审查再将工作流和脚本带入其他开发分支，显式扩展分支过滤。仅存在于非默认分支时，不依赖 workflow_dispatch；push 是已验证触发方式。不要为触发测试而合并 main。
+- 工作流适用于包含验收代码的 main、dev/**、fix/** 推送；PR 到 main、dev/rc7-baseline、dev/integration/** 时验证 GitHub 的模拟合并 SHA。合并后 main 再验。无 paths 过滤，避免必需检查因路径过滤而缺失。尚未合入主线的分支不会凭空获得工作流；不为触发测试而合并 main。
+- main 是正式主线；其他分支是候选。记录 checkout SHA、事件类型、PR head/base SHA。先验证、后发布。未来若账户套餐支持，在用户批准后将 weibu-quality 设为必需检查并禁止直接推送，当前没有修改分支保护。
 - GitHub Actions 结果必须核对 head SHA、conclusion、实际测试和产物；绿色之外不能写“通过”。新推送取消本分支旧运行，故禁止引用旧截图作为新版本证据。
 - 浏览器验收使用真实 HTTP、独立临时 SQLite、无真实模型；不是 Android WebView 或实际供应商模型验收。
 - 产物为私有 Actions artifact（3天）：页面 PNG、WebM、Trace ZIP、result.json、后端日志。失败也尝试收集，若浏览器尚未启动则没有截图或录像；报告必须区分。

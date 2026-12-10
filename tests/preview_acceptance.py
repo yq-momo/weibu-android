@@ -6,23 +6,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT/'modules')]
 from gateway import GatewayBusiness, init_db
 from server import make_server
-from private_preview_server import copy_empty_seed
+from preview_fixtures import build_fixture
 
 OUT = Path(os.environ.get('WEIBU_PREVIEW_OUT', str(ROOT/'preview-evidence'))).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
-report = {'commit': os.environ.get('GITHUB_SHA', 'local'), 'mode': 'real HTTP + disposable SQLite; AI unconfigured', 'checks': [], 'errors': []}
+WIDTH,HEIGHT=map(int,os.environ.get('WEIBU_VIEWPORT','390x844').split('x'))
+report = {'commit': os.environ.get('GITHUB_SHA', 'local'), 'viewport': [WIDTH,HEIGHT], 'event': os.environ.get('GITHUB_EVENT_NAME','local'), 'pr_head': os.environ.get('WEIBU_PR_HEAD',''), 'pr_base': os.environ.get('WEIBU_PR_BASE',''), 'mode': 'real HTTP + disposable SQLite; AI unconfigured', 'checks': [], 'errors': []}
 
 def run(db):
-    copy_empty_seed(db)
-    init_db(db)
-    b = GatewayBusiness(db)
-    try:
-        i = b.command('createItem', {'title':'预览测试事项'}, 'preview-i', b.rev())['itemId']
-        a = b.command('createAction', {'itemId':i,'title':'预览测试行动','minutes':25}, 'preview-a', b.rev())['actionId']
-        b.command('schedule', {'day':b.today(),'actionIds':[a],'baseline':True}, 'preview-s', b.rev())
-        b.command('createItem', {'title':'预览待定事项','status':'suspended'}, 'preview-hold', b.rev())
-    finally:
-        b.c.close()
+    a = build_fixture(db,'typical')['action_ids'][0]
     server = make_server(db, model=None, config_path=None, release_channel='')
     origin = f'http://127.0.0.1:{server.server_port}'
     url = origin+'/?session='+server.token
@@ -32,9 +24,9 @@ def run(db):
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
             try:
-                context = browser.new_context(viewport={'width':390,'height':844}, device_scale_factor=2,
+                context = browser.new_context(viewport={'width':WIDTH,'height':HEIGHT}, device_scale_factor=2,
                     is_mobile=True, has_touch=True, locale='zh-CN', timezone_id='Asia/Shanghai',
-                    record_video_dir=str(OUT/'video'), record_video_size={'width':390,'height':844})
+                    record_video_dir=str(OUT/'video'), record_video_size={'width':WIDTH,'height':HEIGHT})
                 context.route('**/*', lambda route: route.continue_() if route.request.url.startswith(origin+'/') else route.abort())
                 context.tracing.start(screenshots=True, snapshots=True, sources=False)
                 page = context.new_page()
@@ -51,6 +43,7 @@ def run(db):
                     response = page.goto(url, wait_until='load')
                     assert response and response.ok, 'HTTP navigation failed'
                     expect(edit).to_be_visible()
+                    assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'), 'horizontal overflow'
                     snap('01-today')
                     check('real HTTP initial projection')
                     edit.dblclick()
