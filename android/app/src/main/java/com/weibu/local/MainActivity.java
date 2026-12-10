@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
  }
  private void showWeb(String url){Uri origin=Uri.parse(url);web=new WebView(this);WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setSupportMultipleWindows(false);s.setJavaScriptCanOpenWindowsAutomatically(false);WebView.setWebContentsDebuggingEnabled(false);
   web.addJavascriptInterface(new FeedbackFiles(),"WeibuFiles");
+  web.addJavascriptInterface(new PendingChat(),"WeibuPendingChat");
   web.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){Uri u=request.getUrl();
    if("http".equals(u.getScheme())&&"127.0.0.1".equals(u.getHost())&&u.getPort()==origin.getPort())return false;
    if(request.isForMainFrame()&&request.hasGesture()&&"https".equals(u.getScheme())&&u.getHost()!=null){try{startActivity(new Intent(Intent.ACTION_VIEW,u).addCategory(Intent.CATEGORY_BROWSABLE));}catch(Exception e){toast("无法打开外部浏览器");}}
@@ -44,6 +45,17 @@ public class MainActivity extends Activity {
   setContentView(web);web.loadUrl(url);
  }
  private void toast(String message){Toast.makeText(this,message,Toast.LENGTH_SHORT).show();}
+ public final class PendingChat {
+  private android.content.SharedPreferences prefs(){return getSharedPreferences("pending_chat_v1",MODE_PRIVATE);}
+  private boolean valid(String id){return id!=null&&id.matches("[A-Za-z0-9_-]{1,200}");}
+  @JavascriptInterface public synchronized boolean put(String id,String value){
+   if(!valid(id)||value==null||value.length()>200000)return false;
+   android.content.SharedPreferences p=prefs();if(!p.contains(id)&&p.getAll().size()>=100)return false;
+   return p.edit().putString(id,value).commit();
+  }
+  @JavascriptInterface public synchronized boolean remove(String id){return valid(id)&&prefs().edit().remove(id).commit();}
+  @JavascriptInterface public synchronized String list(){org.json.JSONArray a=new org.json.JSONArray();for(Object v:prefs().getAll().values())if(v instanceof String)a.put(v);return a.toString();}
+ }
  public final class FeedbackFiles {
   @JavascriptInterface public void saveFeedback(String name,String text){runOnUiThread(()->{
    if(pendingExport!=null){toast("已有导出正在处理");return;}
