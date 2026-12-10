@@ -28,6 +28,7 @@ class ReleaseFeedbackTests(unittest.TestCase):
    self.assertEqual(e.exception.code,400)
   self.assertEqual(len(feedback_rows(self.db)),1)
  def test_unconfigured_and_actual_version(self):
+  self.s.release_channel=''
   self.assertEqual(self.req('/api/version'),{'versionName':'0.1-rc7','versionCode':7,'channelConfigured':False})
   with patch('release_info.urllib.request.build_opener',side_effect=AssertionError('no network')):self.assertEqual(self.req('/api/version-check',{})['status'],'not_configured')
  def manifest(self,**changes):return {'schemaVersion':1,'applicationId':PACKAGE,'versionCode':8,'versionName':'0.1-rc8','notes':'修复','downloadUrl':'https://example.test/release',**changes}

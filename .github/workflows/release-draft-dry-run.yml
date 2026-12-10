@@ -3,7 +3,11 @@ on:
   push:
     branches: [dev/android-release-infra-20261210]
     paths:
-      - release-draft/**
+      - .github/workflows/release-android.yml
+      - .github/workflows/release-draft-dry-run.yml
+      - tools/release/**
+      - tests/test_release*.py
+      - release-channel.json
       - android/**
       - prepare_android.py
   workflow_dispatch:
@@ -19,12 +23,12 @@ jobs:
         with:
           persist-credentials: false
       - name: Check draft workflow YAML syntax
-        run: ruby -e 'require "yaml"; YAML.load_file("release-draft/.github/workflows/release-android.yml"); YAML.load_file("release-draft/.github/workflows/release-draft-dry-run.yml")'
+        run: ruby -e 'require "yaml"; YAML.load_file(".github/workflows/release-android.yml"); YAML.load_file(".github/workflows/release-draft-dry-run.yml")'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
       - name: Offline release policy regressions
-        run: python -m unittest discover -s release-draft/tests -v
+        run: python -m unittest discover -s tests -p 'test_release*.py' -v
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

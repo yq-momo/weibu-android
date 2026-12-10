@@ -84,7 +84,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.gate.outputs.sha }}
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -169,9 +169,10 @@ jobs:
             test "$(git cat-file -t "$RELEASE_TAG")" = tag
             test "$(git rev-parse "$RELEASE_TAG^{}")" = "$RELEASE_SHA"
           else
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              tag -a "$RELEASE_TAG" "$RELEASE_SHA" -m "Weibu Android $RELEASE_TAG from $RELEASE_SHA"
-            git push origin "refs/tags/$RELEASE_TAG"
+            tag_object=$(gh api "repos/$GITHUB_REPOSITORY/git/tags" \
+              -f tag="$RELEASE_TAG" -f message="Weibu Android $RELEASE_TAG from $RELEASE_SHA" \
+              -f object="$RELEASE_SHA" -f type=commit --jq .sha)
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$RELEASE_TAG" -f sha="$tag_object" >/dev/null
           fi
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release create "$RELEASE_TAG" --draft --title "微步 0.1-rc${VERSION_CODE}" --generate-notes
