@@ -1,7 +1,6 @@
 """Reusable synthetic fixtures: no personal records, keys or production writes."""
 import shutil, sqlite3
 from pathlib import Path
-from gateway import GatewayBusiness, init_db
 ROOT=Path(__file__).resolve().parents[1]
 
 def copy_empty_seed(path, source=None):
@@ -18,6 +17,7 @@ def copy_empty_seed(path, source=None):
 
 
 def build_fixture(path, scenario='typical'):
+    from gateway import GatewayBusiness, init_db
     if scenario not in ('empty','typical','full'):
         raise ValueError('unknown fixture')
     copy_empty_seed(path)
