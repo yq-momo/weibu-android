@@ -6,13 +6,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT/'modules')]
 from gateway import GatewayBusiness, init_db
 from server import make_server
+from private_preview_server import copy_empty_seed
 
 OUT = Path(os.environ.get('WEIBU_PREVIEW_OUT', str(ROOT/'preview-evidence'))).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 report = {'commit': os.environ.get('GITHUB_SHA', 'local'), 'mode': 'real HTTP + disposable SQLite; AI unconfigured', 'checks': [], 'errors': []}
 
 def run(db):
-    shutil.copyfile(ROOT/'weibu-v0.10.sqlite', db)
+    copy_empty_seed(db)
     init_db(db)
     b = GatewayBusiness(db)
     try:
@@ -63,11 +64,19 @@ def run(db):
                     b = GatewayBusiness(db)
                     try:
                         assert b.one('actions',a)['title']=='预览编辑后的行动'
+                        assert b.one('actions',a)['estimated_minutes']==35
                     finally:
                         b.c.close()
                     check('UI edit -> actual SQLite')
                     mark.click()
                     expect(mark).to_have_attribute('aria-pressed','true')
+                    b = GatewayBusiness(db)
+                    try:
+                        assert b.one('actions',a)['status']=='completed'
+                        events=b.rows("SELECT id FROM execution_events WHERE action_id=? AND kind='completed'",(a,))
+                        assert len(events)==1
+                        completed_id=events[0]['id']
+                    finally: b.c.close()
                     snap('03-completed')
                     page.reload()
                     expect(mark).to_have_attribute('aria-pressed','true')
@@ -75,7 +84,13 @@ def run(db):
                     expect(mark).to_have_attribute('aria-pressed','false')
                     page.reload()
                     expect(mark).to_have_attribute('aria-pressed','false')
-                    check('complete / refresh / undo / refresh')
+                    b = GatewayBusiness(db)
+                    try:
+                        assert b.one('actions',a)['status']=='pending'
+                        events=b.rows("SELECT reverses_event_id FROM execution_events WHERE action_id=? AND kind='undone'",(a,))
+                        assert len(events)==1 and events[0]['reverses_event_id']==completed_id
+                    finally: b.c.close()
+                    check('complete / refresh / undo / refresh; SQLite status and reversal event verified')
                     for nav, name in [('plan','04-plan'), ('growth','05-growth')]:
                         button = page.locator(f'[data-nav="{nav}"]')
                         button.click()
@@ -90,7 +105,11 @@ def run(db):
                     page.locator('#saveFeedback').click()
                     expect(page.locator('#feedbackRecords')).to_contain_text('仅用于自动化验收的虚构反馈')
                     snap('07-feedback-saved')
-                    check('feedback persisted through actual HTTP')
+                    b = GatewayBusiness(db)
+                    try:
+                        assert b.c.execute('SELECT count(*) FROM product_feedback WHERE text=?',('仅用于自动化验收的虚构反馈',)).fetchone()[0]==1
+                    finally: b.c.close()
+                    check('feedback persisted through actual HTTP and SQLite')
                     assert not report['errors'], 'browser JavaScript errors'
                 except Exception:
                     try: snap('failure')
