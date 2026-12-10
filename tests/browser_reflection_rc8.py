@@ -10,9 +10,13 @@ from reflection import ago
 REPLY='这次协作反思发现：目前记录还不足以判断长期偏好。建议下一周在拆解前先核对已有学习方法，减少没有证据的推断。你认可这种调整吗？（测试模型示例）'
 
 def model(msgs,tools):
+ from reflection_skill import SOURCES
  assert '本次是协作反思，只读' in msgs[0]['content']
- assert 'weeklyEvidence' in msgs[-1]['content'] or 'truncated' in msgs[-1]['content']
- return {'content':REPLY}
+ assert {t['function']['name'] for t in tools}=={'read_reflection_evidence','finish_reflection'}
+ if not any(m['role']=='tool' for m in msgs):
+  return {'tool_calls':[{'id':k,'type':'function','function':{'name':'read_reflection_evidence','arguments':json.dumps({'kind':k})}} for k in SOURCES]}
+ assert len([m for m in msgs if m['role']=='tool'])==len(SOURCES)
+ return {'tool_calls':[{'id':'finish','type':'function','function':{'name':'finish_reflection','arguments':json.dumps({'reply':REPLY})}}]}
 
 def wait_for(server,ident,status='succeeded'):
  for _ in range(200):
@@ -37,9 +41,9 @@ with tempfile.TemporaryDirectory() as td:
    page.goto('about:blank');page.set_content(html,wait_until='load')
    page.wait_for_function('!!businessSnapshot')
    page.get_by_role('button',name='生长',exact=True).click()
-   btn=page.get_by_role('button',name='协作反思',exact=True);btn.wait_for();page.screenshot(path=str(shots/'01-growth.png'),animations='disabled');assert not page.locator('.growth-understand').get_attribute('open')
-   btn.click();page.get_by_text(REPLY,exact=False).wait_for();page.screenshot(path=str(shots/'02-reflection-chat.png'),animations='disabled')
-   assert not page.locator('.growth-understand').get_attribute('open');records=server.reflections.status()['records'];assert len(records)==1 and records[0]['trigger']=='manual' and records[0]['status']=='succeeded';assert server.reflections.request() is None
+   btn=page.locator('#collaborationReflection');assert not btn.is_visible();page.screenshot(path=str(shots/'01-growth.png'),animations='disabled');page.locator('.growth-understand summary').click();btn.wait_for();page.screenshot(path=str(shots/'02-expanded.png'),animations='disabled');assert page.locator('.growth-understand').get_attribute('open') is not None
+   btn.click();page.get_by_text(REPLY,exact=False).wait_for();page.screenshot(path=str(shots/'03-reflection-chat.png'),animations='disabled')
+   records=server.reflections.status()['records'];assert len(records)==1 and records[0]['trigger']=='manual' and records[0]['status']=='succeeded';assert server.reflections.request() is None
    b=GatewayBusiness(db);assert b.c.execute('SELECT COUNT(*) FROM personal_knowledge').fetchone()[0]==0;b.c.close();print('PASS manual button auto-submits, result appears in chat, no knowledge write')
    page.locator('#closeChat').click();page.locator('#fab').click();page.get_by_text(REPLY,exact=False).wait_for();assert not errors,errors;browser.close();print('PASS report reloads in existing chat')
   b=GatewayBusiness(db);b.c.execute("UPDATE ai_jobs SET updated_at=? WHERE id=?",(ago(days=8),records[0]['id']));b.c.close()
