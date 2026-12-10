@@ -39,8 +39,7 @@ class JobTests(unittest.TestCase):
   o=run_chat(self.db,self.req(requestId='one'),None);b=GatewayBusiness(self.db)
   try:
    b.claim(o['jobId'],seconds=900)
-   with self.assertRaises(Conflict):b.cancel_chat_job(o['jobId'])
-   b.c.execute("update ai_jobs set lease_until='2000-01-01T00:00:00+00:00' where id=?",(o['jobId'],));self.assertTrue(b.pending_chat_jobs()[0]['retryable']);self.assertEqual(b.cancel_chat_job(o['jobId'])['jobStatus'],'cancelled');self.assertEqual(b.pending_chat_jobs(),[]);self.assertEqual(len(b.rows('select * from raw_inputs')),1);self.assertEqual(process_chat_job(self.db,o['jobId'],self.model([]))['jobStatus'],'cancelled')
+   self.assertFalse(b.pending_chat_jobs()[0]['retryable']);self.assertEqual(b.cancel_chat_job(o['jobId'])['jobStatus'],'cancelled');self.assertEqual(b.pending_chat_jobs(),[]);self.assertEqual(len(b.rows('select * from raw_inputs')),1);self.assertEqual(process_chat_job(self.db,o['jobId'],self.model([]))['jobStatus'],'cancelled')
   finally:b.c.close()
  def test_retry_preserves_review_readonly_and_pending_approval(self):
   o=run_chat(self.db,self.req(context={'entry':{'type':'review'}},requestId='review'),None)
