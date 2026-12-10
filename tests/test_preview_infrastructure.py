@@ -12,12 +12,14 @@ class PreviewTests(unittest.TestCase):
         self.db=Path(self.tmp.name)/'preview.sqlite'
     def test_clean_seed_and_personal_records_rejection(self):
         copy_empty_seed(self.db)
-        with sqlite3.connect(self.db) as c:
-            c.execute("UPDATE app_state SET revision=1 WHERE id=1")
+        # A separate minimal fixture avoids changing the protected real schema.
+        changed=Path(self.tmp.name)/'changed.sqlite'
+        with sqlite3.connect(changed) as c:
+            c.execute("CREATE TABLE app_state(id INTEGER PRIMARY KEY,revision INTEGER,target_intensity TEXT,timezone TEXT)")
+            c.execute("INSERT INTO app_state VALUES(1,1,NULL,NULL)")
         with self.assertRaisesRegex(RuntimeError,'Nondefault app state'):
-            copy_empty_seed(Path(self.tmp.name)/'bad.sqlite', self.db)
+            copy_empty_seed(Path(self.tmp.name)/'bad.sqlite', changed)
         with sqlite3.connect(self.db) as c:
-            c.execute("UPDATE app_state SET revision=0 WHERE id=1")
             c.execute("CREATE TABLE private_notes(text TEXT)")
             c.execute("INSERT INTO private_notes VALUES('synthetic confidential marker')")
         with self.assertRaisesRegex(RuntimeError,'Nonempty seed'):
