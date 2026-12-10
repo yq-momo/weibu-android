@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory() as td:
     c=http.client.HTTPConnection('127.0.0.1',server.server_port,timeout=15);c.request(method,path,body=body.encode('utf-8') if body else None,headers={'Content-Type':'application/json','X-Weibu-Session':server.token});r=c.getresponse();out={'status':r.status,'body':r.read().decode()};c.close();return out
    page.expose_function('testHttp',forward)
    page.goto(f'http://127.0.0.1:{server.server_port}/?session={server.token}',wait_until='load')
-   page.wait_for_function('!!businessSnapshot')
+   page.wait_for_function('()=>!!businessSnapshot')
    page.get_by_role('button',name='生长',exact=True).click()
    btn=page.locator('#collaborationReflection');assert not btn.is_visible();page.screenshot(path=str(shots/'01-growth.png'),animations='disabled');page.locator('.growth-understand summary').click();btn.wait_for();assert page.locator('#growthDefine').inner_text().strip()=='补充与纠正';assert btn.inner_text().strip()=='微步自省';
    for width in (320,390):

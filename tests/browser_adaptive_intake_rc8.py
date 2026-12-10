@@ -26,10 +26,10 @@ def main():
     for index,(utterance,_) in enumerate(cases):
      page.locator('#input').fill(utterance);page.locator('#send').click()
      if index==2:
-      page.get_by_text('待你确认 · 尚未写入',exact=True).wait_for();b=GatewayBusiness(db);assert not b.rows('SELECT id FROM calendar_events');b.c.close();page.get_by_text('确认全部',exact=True).click();page.wait_for_function("document.querySelector('#approvalList').hidden")
+      page.get_by_text('待你确认 · 尚未写入',exact=True).wait_for();b=GatewayBusiness(db);assert not b.rows('SELECT id FROM calendar_events');b.c.close();page.get_by_text('确认全部',exact=True).click();page.locator('#approvalList').wait_for(state='hidden')
      else:
-      page.wait_for_function('(n)=>document.querySelectorAll("#messages .msg.assistant").length>=n',arg=index+1);page.wait_for_function("!document.querySelector('#send').classList.contains('is-processing')")
-     page.wait_for_function('()=>!document.querySelector("#send").classList.contains("is-processing")')
+      page.wait_for_function('(n)=>document.querySelectorAll("#messages .msg.assistant").length>=n',arg=index+1);page.locator('#send.is-processing').wait_for(state='detached')
+     page.locator('#send.is-processing').wait_for(state='detached')
     page.locator('#closeChat').click();page.evaluate('refreshBusiness()');page.locator('.task-info').filter(has_text='读喜欢的书').wait_for();page.locator('.task-info').filter(has_text='提交教育心理学作业').wait_for();assert '事项截止 今天 23:59' in page.locator('.task-info').filter(has_text='提交教育心理学作业').inner_text();assert page.locator('.today-events').filter(has_text='化学教学技能培训').count()==1
     b=GatewayBusiness(db);assert len(b.rows('SELECT * FROM actions'))==2;assert len(b.rows('SELECT * FROM calendar_events'))==1;b.c.close();assert len(calls)==3 and not errors,errors;print('PASS 3 scripted natural-language inputs -> actual chat transport, commands, SQLite, UI; calendar explicitly confirmed');browser.close()
   finally:server.shutdown();server.server_close()

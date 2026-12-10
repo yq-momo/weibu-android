@@ -57,13 +57,15 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$WEIBU_PREVIEW_OUT/rc8"
+          failed=0
           for test in browser_ui_rc8 browser_adaptive_actions_rc8 browser_adaptive_intake_rc8 browser_experience_rc8 browser_reflection_rc8; do
             mkdir -p "$WEIBU_PREVIEW_OUT/rc8/$test"
-            WEIBU_SCREENSHOTS="$WEIBU_PREVIEW_OUT/rc8/$test" python "tests/$test.py" 2>&1 | tee "$WEIBU_PREVIEW_OUT/rc8/$test.log"
+            WEIBU_SCREENSHOTS="$WEIBU_PREVIEW_OUT/rc8/$test" python "tests/$test.py" 2>&1 | tee "$WEIBU_PREVIEW_OUT/rc8/$test.log" || failed=1
           done
-          python tests/browser_chat_queue.py "$WEIBU_PREVIEW_OUT/rc8/chat-queue" 2>&1 | tee "$WEIBU_PREVIEW_OUT/rc8/chat-queue.log"
-          python tests/adversarial_recovery.py . "$WEIBU_PREVIEW_OUT/rc8/adversarial" 2>&1 | tee "$WEIBU_PREVIEW_OUT/rc8/adversarial.log"
-          python tests/adversarial_crash.py . "$WEIBU_PREVIEW_OUT/rc8/crash" 2>&1 | tee "$WEIBU_PREVIEW_OUT/rc8/crash.log"
+          python tests/browser_chat_queue.py "$WEIBU_PREVIEW_OUT/rc8/chat-queue" 2>&1 | tee "$WEIBU_PREVIEW_OUT/rc8/chat-queue.log" || failed=1
+          python tests/adversarial_recovery.py . "$WEIBU_PREVIEW_OUT/rc8/adversarial" 2>&1 | tee "$WEIBU_PREVIEW_OUT/rc8/adversarial.log" || failed=1
+          python tests/adversarial_crash.py . "$WEIBU_PREVIEW_OUT/rc8/crash" 2>&1 | tee "$WEIBU_PREVIEW_OUT/rc8/crash.log" || failed=1
+          exit "$failed"
       - name: Record acceptance summary
         if: always()
         run: |
