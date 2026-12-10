@@ -115,10 +115,10 @@ jobs:
           test -n "$RELEASE_KEYSTORE_BASE64" && test -n "$RELEASE_STORE_PASSWORD"
           test -n "$RELEASE_KEY_ALIAS" && test -n "$RELEASE_KEY_PASSWORD"
           test -n "$EXPECTED_CERT_SHA256"
-          key="$RUNNER_TEMP/weibu-release-keystore.jks"
+          key="$RUNNER_TEMP/weibu-release-keystore.p12"
           umask 077
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$key"
-          keytool -list -keystore "$key" -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null
+          keytool -list -storetype PKCS12 -keystore "$key" -storepass:env RELEASE_STORE_PASSWORD -alias "$RELEASE_KEY_ALIAS" >/dev/null
           echo "keystore=$key" >> "$GITHUB_OUTPUT"
       - name: Allocate or reuse the exact SHA version tag
         id: version
