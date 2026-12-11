@@ -7,6 +7,7 @@ from gateway import GatewayBusiness, Model, init_db, run_chat, process_chat_job
 from service import Conflict, now
 from chat_queue import init_queue, submit, history, seen, reset_errors, local_receipt, Worker
 from reflection import Reflections
+from page_assets import assemble_page
 from release_info import VERSION_NAME, VERSION_CODE, init_feedback, record_feedback, feedback_rows, export_feedback, channel_from_file, check_update
 
 DIRECT={'deleteAction','replaceActions','deleteItem','capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
@@ -43,10 +44,13 @@ class Handler(BaseHTTPRequestHandler):
   if u.path=='/':
    t=urllib.parse.parse_qs(u.query).get('session',[''])[0]
    if not hmac.compare_digest(t,self.server.token):return self.reply(403,{'error':'local session required'})
-   text=self.server.html_path.read_text().replace('__WEIBU_SESSION__',self.server.token)
-   if '/* Business chat only.' not in text:
-    script=(ROOT/'modules/chat_queue_ui.js').read_text();text=text.replace('</body>', '<script>'+script+'</script></body>')
-   data=text.encode();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'");self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
+   # Android supplies a prebuilt page and has no loose JS source files.
+   if self.server.html_path is not None:
+    page=self.server.html_path.read_bytes()
+   else:
+    page=assemble_page((ROOT/'frontend/index.html').read_bytes(),(ROOT/'modules/chat_queue_ui.js').read_bytes())
+   data=page.replace(b'__WEIBU_SESSION__',self.server.token.encode())
+   self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'");self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
   if not self.authorized():return self.reply(403,{'error':'local session required'})
   if u.path=='/api/state':
    b=GatewayBusiness(self.server.db)
@@ -168,7 +172,7 @@ def make_server(db,port=0,model=None,config_path=None,html_path=None,version_nam
   init_db(db);init_feedback(db);init_queue(db);s=LocalServer(('127.0.0.1',port),Handler);s.owner_lock=owner
  except BaseException:
   owner.close();raise
- s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_path=Path(config_path) if config_path else None;s.config={};s.config_error=False;s.model=model;s.html_path=Path(html_path) if html_path else ROOT/'frontend/index.html'
+ s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_path=Path(config_path) if config_path else None;s.config={};s.config_error=False;s.model=model;s.html_path=Path(html_path) if html_path else None
  s.version={'versionName':version_name,'versionCode':int(version_code)};s.release_channel=channel_from_file(ROOT/'release-channel.json') if release_channel is None else release_channel
  if s.config_path and s.config_path.exists():
   try:
