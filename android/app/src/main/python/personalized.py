@@ -1,4 +1,4 @@
-"""Action domain v0.8. Trusted application service; AI proposals use the same handlers.
+"""v0.9 actions inherited by the active v0.10 TrackedBusiness adapter.
 No model or automatic worker in this module. Historical units are never deleted.
 """
 from business import Business, DIRECT, check_fields, date_value, minutes

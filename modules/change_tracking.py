@@ -4,7 +4,7 @@ No model dependency. No replay needed for ordinary reads.
 """
 import sqlite3,json
 from contextlib import contextmanager
-from personalized import ActionBusiness as V9, check_fields
+from personalized import ActionBusiness as V9
 from service import now,uid,dump,required_text
 
 # Stable identifiers and deliberately selected business fields. No transport noise.
