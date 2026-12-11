@@ -215,19 +215,19 @@ class ActionBusiness(Business):
                 out['calendarTruncated']=len(out['calendar'])>500;out['calendar']=out['calendar'][:500]
             return out
         finally:self.c.execute('ROLLBACK')
-    def methods_for_scope(self,scope,limit=50):
+    def methods_for_scope(self,scope,limit=50,*,stamp=None):
         """Read tool for a new item before it exists; explicit scope, no fuzzy generalization."""
         if scope is not None:required_text(scope)
         if type(limit) is not int or not 1<=limit<=200:raise ValueError('invalid limit')
-        stamp=now();rows=self.rows("SELECT id,scope,method_key,content,certainty,version FROM personal_knowledge WHERE status='active' AND method_key IS NOT NULL AND scope IN ('all',?) AND (valid_from IS NULL OR julianday(valid_from)<=julianday(?)) AND (valid_until IS NULL OR julianday(valid_until)>julianday(?)) ORDER BY CASE WHEN scope=? THEN 0 ELSE 1 END,CASE certainty WHEN 'user_confirmed' THEN 0 WHEN 'user_stated' THEN 1 ELSE 2 END,method_key,id LIMIT ?",(scope,stamp,stamp,scope,limit+1))
+        stamp=stamp or now();rows=self.rows("SELECT id,scope,method_key,content,certainty,version FROM personal_knowledge WHERE status='active' AND method_key IS NOT NULL AND scope IN ('all',?) AND (valid_from IS NULL OR julianday(valid_from)<=julianday(?)) AND (valid_until IS NULL OR julianday(valid_until)>julianday(?)) ORDER BY CASE WHEN scope=? THEN 0 ELSE 1 END,CASE certainty WHEN 'user_confirmed' THEN 0 WHEN 'user_stated' THEN 1 ELSE 2 END,method_key,id LIMIT ?",(scope,stamp,stamp,scope,limit+1))
         return {'methods':rows[:limit],'truncated':len(rows)>limit,'scopeMissing':scope is None}
-    def decomposition_context(self,item_id,limit=50):
+    def decomposition_context(self,item_id,limit=50,*,stamp=None):
         """Exact scope and global methods; no full history. Caller may explicitly select a scope first."""
         if type(limit) is not int or not 1<=limit<=200:raise ValueError('invalid limit')
         own=not self.c.in_transaction
         if own:self.c.execute('BEGIN')
         try:
-            i=self.one('items',item_id);m=self.methods_for_scope(i['method_scope'],limit);actions=self.rows("SELECT id,title,completion_criterion,estimated_minutes,status FROM actions WHERE item_id=? AND status!='deleted' ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END,updated_at DESC,id LIMIT ?",(item_id,limit+1))
+            i=self.one('items',item_id);m=self.methods_for_scope(i['method_scope'],limit,stamp=stamp);actions=self.rows("SELECT id,title,completion_criterion,estimated_minutes,status FROM actions WHERE item_id=? AND status!='deleted' ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END,updated_at DESC,id LIMIT ?",(item_id,limit+1))
             return {'revision':self.rev(),'item':i,'methods':m['methods'],'actions':actions[:limit],'truncated':{'methods':m['truncated'],'actions':len(actions)>limit},'scopeMissing':m['scopeMissing']}
         finally:
             if own:self.c.execute('ROLLBACK')
