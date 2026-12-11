@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 from pathlib import Path
-from modules.page_assets import assemble_page
+from modules.page_assets import render_page
 
 ANDROID_MAIN = Path("android/app/src/main")
 
@@ -27,12 +27,10 @@ def _expected_files(root: Path) -> dict[Path, bytes]:
     modules = root / "modules"
     python = ANDROID_MAIN / "python"
     assets = ANDROID_MAIN / "assets"
-    html = (root / "frontend/index.html").read_bytes()
-    queue_ui = (modules / "chat_queue_ui.js").read_bytes()
     return {
         **{python / p.name: p.read_bytes() for p in sorted(modules.glob("*.py"))},
         python / "server.py": (root / "server.py").read_bytes(),
-        assets / "index.html": assemble_page(html, queue_ui),
+        assets / "index.html": render_page(root),
         assets / "weibu-seed.sqlite": (root / "weibu-v0.10.sqlite").read_bytes(),
         assets / "release-channel.json": (root / "release-channel.json").read_bytes(),
     }

@@ -7,7 +7,7 @@ from gateway import GatewayBusiness, Model, init_db, run_chat, process_chat_job
 from service import Conflict, now
 from chat_queue import init_queue, submit, history, seen, reset_errors, local_receipt, Worker
 from reflection import Reflections
-from page_assets import assemble_page
+from page_assets import render_page
 from release_info import VERSION_NAME, VERSION_CODE, init_feedback, record_feedback, feedback_rows, export_feedback, channel_from_file, check_update
 
 DIRECT={'deleteAction','replaceActions','deleteItem','capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
@@ -67,7 +67,7 @@ class Handler(BaseHTTPRequestHandler):
    if self.server.html_path is not None:
     page=self.server.html_path.read_bytes()
    else:
-    page=assemble_page((ROOT/'frontend/index.html').read_bytes(),(ROOT/'modules/chat_queue_ui.js').read_bytes())
+    page=render_page(ROOT)
    data=page.replace(b'__WEIBU_SESSION__',self.server.token.encode())
    self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'");self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
   if not self.authorized():return self.reply(403,{'error':'local session required'})
