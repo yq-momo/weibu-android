@@ -112,6 +112,14 @@ class ChatStateTests(unittest.TestCase):
         job_id = self.enqueue('自动处理')
         self.assertTrue(self.b.chat_job_result(job_id)['retryable'])
         url = f'http://127.0.0.1:{s.server_port}/api/chat-jobs'
+        get = urllib.request.Request(url, headers={'X-Weibu-Session': s.token})
+        with urllib.request.urlopen(get, timeout=3) as resp:
+            pending = json.load(resp)['jobs'][0]
+        self.assertEqual(set(pending), {'id', 'input', 'recordedAt', 'status',
+                                        'attempt', 'requestId', 'retryable'})
+        self.assertEqual(pending['input'], '自动处理')
+        self.assertEqual(pending['id'], job_id)
+
         def request(action):
             data = json.dumps({'id': job_id, 'action': action}).encode()
             req = urllib.request.Request(url, data, {'Content-Type': 'application/json',

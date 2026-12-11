@@ -256,7 +256,7 @@ class GatewayBusiness(TrackedBusiness):
    state=interpret(j,t)
    if not (state.active or state.retryable):continue
    status='retry' if j['status']=='running' and not state.active else j['status']
-   pending.append({'id':j['id'],'text':j['text'],'recordedAt':j['recorded_at'],'status':status,
+   pending.append({'id':j['id'],'input':j['text'],'recordedAt':j['recorded_at'],'status':status,
                    'attempt':j['attempt'],'requestId':j['request_id'],'retryable':state.retryable})
   return pending
  def cancel_chat_job(self,ident):
