@@ -1,11 +1,11 @@
-# 微步运行与验收（RC8 整合候选）
+# 微步运行与验收
 
 本页对应仓库内当前脚本和 `.github/workflows/`。每次报告验收结果仍须核对实际运行的 SHA、事件、结论、测试步骤和产物；此页和历史报告不声明当前分支或主线已通过。
 
 ## 入口与阅读顺序
 
 1. 先读仓库根目录 `AGENTS.md`，确认分支、授权、数据隔离和交付边界。
-2. 产品行为以用户当前确认及有效设计为准；RC8 整合范围从 `design/RC8_整合清单.md` 与对应的 `RC8_*` 交接文档核对，再对照实现。
+2. 产品行为以用户当前确认及有效设计为准。首批架构的主线落点、专项状态和并发复验见 [架构交接](ARCHITECTURE_WAVE1.md)。追溯 RC8 范围时查 [整合清单](RC8_整合清单.md) 与对应的 `RC8_*` 交接文档。
 3. 本页说明如何启动及验收；`tests/REGRESSIONS.md` 是案例索引，实际覆盖以测试脚本的可执行断言为准；旧 RC 说明和报告只用于追溯。
 4. 产品中的 Skill 分工见 `modules/SKILL_ARCHITECTURE.md`，自省 Skill 的实现/测试见 `modules/reflection_skill.py` 和 `tests/test_reflection_skill.py`、`tests/browser_reflection_rc8.py`。Skill 架构说明不定义仓库操作流程，也不替代 CI 或程序权限检查。
 
@@ -64,7 +64,7 @@ gradle -p android :app:assembleDebug --no-daemon
 
 ## Codespaces 私有预览
 
-`.devcontainer/devcontainer.json` 使用 Python 3.13 并自动转发 8765。`python tools/preview_sync.py --help` 是此仓库版本的参数来源；默认 `--ref main`，支持 `dev/**`、`fix/**`、`integration/**` 候选，例如 `python tools/preview_sync.py --ref integration/rc8`，以及 `--fixture empty|typical|full` 和 `--watch`。同步器只取指定远端分支当前 SHA，并要求对应的 `.github/workflows/preview-ci.yml` **push 事件**运行成功；PR 合并模拟提交的通过记录不能替代该 push 记录。`--watch` 每 120 秒检查，新 SHA 通过后切换并重置预览数据。
+`.devcontainer/devcontainer.json` 使用 Python 3.13 并自动转发 8765。`python tools/preview_sync.py --help` 是此仓库版本的参数来源；默认 `--ref main`，支持 `dev/**`、`fix/**`、`integration/**` 候选，以及 `--fixture empty|typical|full` 和 `--watch`。预览主线用 `python tools/preview_sync.py --ref main`。同步器只取指定远端分支当前 SHA，并要求对应的 `.github/workflows/preview-ci.yml` **push 事件**运行成功；PR 合并模拟提交的通过记录不能替代该 push 记录。`--watch` 每 120 秒检查，新 SHA 通过后切换并重置预览数据。
 
 该命令要求在 Codespaces 中运行，且仓库 remote 必须是脚本中配置的 `yq-momo/weibu-android`。同步器创建 detached worktree、不推送；不自动修改仓库设置。使用前核对目标 ref 符合 `tools/preview_sync.py` 的 `valid_ref`，并核对可用的 `gh api` 权限。当前工作流触发范围与同步器可接受的 `--ref` 范围是两件事，不能仅凭 CI 会触发就推断 Codespaces 一定可预览该分支。
 
