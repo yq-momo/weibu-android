@@ -1,6 +1,7 @@
 """Durable, read-only collaboration reflection, shared by manual and periodic triggers."""
 import datetime as dt, threading
 from gateway import GatewayBusiness
+from chat_state import interpret
 from service import now, uid
 
 from reflection_skill import DISPLAY_TEXT, MODE
@@ -31,14 +32,17 @@ class Reflections:
   with self.lock:
    b=GatewayBusiness(self.server.db)
    try:
-    pending=b.rows(f"SELECT j.id,j.status,j.updated_at,j.lease_until FROM {JOIN} WHERE {WHERE} AND j.status IN ('queued','retry','running') ORDER BY r.recorded_at DESC LIMIT 1")
+    pending=b.rows(f"SELECT j.id,j.status,j.updated_at,j.lease_until,j.attempt FROM {JOIN} WHERE {WHERE} AND j.status IN ('queued','retry','running') ORDER BY r.recorded_at DESC LIMIT 1")
     model=self.server.model
     if pending:
      j=pending[0]
      if manual and model and j['status']=='retry':
       with b.tx():
-       b.c.execute('UPDATE ai_jobs SET available_at=? WHERE id=? AND status=\'retry\'',(now(),j['id']))
-       b.c.execute('UPDATE chat_delivery SET error_code=NULL WHERE job_id=?',(j['id'],))
+       current=b.chat_job(j['id'])
+       if (current['status']=='retry' and current['attempt']==j['attempt']
+           and interpret(current,now()).retryable):
+        b.c.execute('UPDATE ai_jobs SET available_at=? WHERE id=?',(now(),j['id']))
+        b.c.execute('UPDATE chat_delivery SET error_code=NULL WHERE job_id=?',(j['id'],))
      self.server.worker.wake.set()
      return j['id']
     if not manual:

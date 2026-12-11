@@ -26,18 +26,22 @@ class JobState:
         return None
 
 
+def waiting_for_approval(row):
+    return (row['status'] == 'retry' and row['last_error'] == 'approval_required'
+            and row['approval_status'] == 'pending')
+
+
 def interpret(row, stamp):
     """Recoverability does not imply permission to bypass FIFO or backoff."""
     status = row['status']
     marker = row['last_error'] == 'approval_required'
     approval = row['approval_status']
-    waiting = status == 'retry' and marker and approval == 'pending'
     running = status == 'running'
     valid_lease = running and bool(row['lease_token'] and row['lease_until'])
     active = valid_lease and row['lease_until'] > stamp
     recoverable = status in ('queued', 'retry') or (valid_lease and not active)
     # An orphaned approval or marker must never turn into permission to execute.
-    return JobState(active, recoverable and not marker and approval is None, waiting)
+    return JobState(active, recoverable and not marker and approval is None, waiting_for_approval(row))
 
 
 def owns_attempt(current, job, stamp):

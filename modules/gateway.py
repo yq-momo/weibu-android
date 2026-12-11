@@ -254,6 +254,23 @@ class GatewayBusiness(TrackedBusiness):
    if j['status']=='cancelled':return self.chat_job_result(ident)
    if not interpret(j,t).retryable:raise Conflict('job cannot be cancelled now')
    self.c.execute("UPDATE ai_jobs SET status='cancelled',lease_token=NULL,lease_until=NULL,last_error=NULL,updated_at=? WHERE id=?",(t,ident));return self.chat_job_result(ident)
+ def retry_attempt(self, job, *, delay=0, error=None):
+  """After rollback only the live owner may release, defer and report this attempt."""
+  with self.tx():
+   stamp=now()
+   current=self.chat_job(job['id'])
+   if not owns_attempt(current,job,stamp) or current['approval_status'] is not None:
+    return False
+   available=(dt.datetime.fromisoformat(stamp)+dt.timedelta(seconds=delay)).isoformat(timespec='microseconds')
+   self.c.execute("""UPDATE ai_jobs SET status='retry',lease_token=NULL,lease_until=NULL,
+                     available_at=?,last_error='gateway_failed',updated_at=? WHERE id=?""",
+                  (available,stamp,job['id']))
+   if job.get('delivery'):
+    self.c.execute("""UPDATE chat_delivery SET error_serial=error_serial+
+                     CASE WHEN error_code IS ? OR ? IS NULL THEN 0 ELSE 1 END,
+                     error_code=? WHERE job_id=?""",(error,error,error,job['id']))
+   return True
+
  def pending_approvals(self):
   rows=self.rows("SELECT a.job_id,a.base_revision,a.preview_json,r.text FROM chat_approvals a JOIN ai_jobs j ON j.id=a.job_id JOIN raw_inputs r ON r.id=j.input_id WHERE a.status='pending' ORDER BY a.created_at,a.job_id")
   return [{'id':x['job_id'],'baseRevision':x['base_revision'],'stale':x['base_revision']!=self.rev(),'input':x['text'],'changes':json.loads(x['preview_json'])} for x in rows]
@@ -314,7 +331,11 @@ class GatewayBusiness(TrackedBusiness):
     if a['status']=='applied':return {'status':'applied','revision':base,'duplicate':True,'text':'已确认并保存。','persisted':True}
     if not interpret(j,t).approval:raise Conflict('approval no longer pending')
     if a['base_revision']!=base or approval_revision!=base:raise Conflict('数据已变化，不能确认旧提案；请拒绝并重新发起。')
-   elif not owns_attempt(j,job,t) or j['approval_status'] is not None or j['base_revision']!=base:raise Conflict('AI result stale; please retry using current data')
+   elif not owns_attempt(j,job,t) or j['approval_status'] is not None or j['base_revision']!=base or job['base_revision']!=base:raise Conflict('AI result stale; please retry using current data')
+   # Part of the same commit as either success or a pending proposal. Sync
+   # callers may not have the delivery extension installed.
+   if job.get('delivery'):
+    self.c.execute('UPDATE chat_delivery SET error_code=NULL WHERE job_id=?',(job['id'],))
    # The caller can restrict a job further, never grant a stored read-only
    # job write access. Check again when applying an older approval.
    if commands:
@@ -480,12 +501,35 @@ def run_chat(path,p,model):
  return process_chat_job(path,ident,model)
 
 def process_chat_job(path,ident,model):
- b=GatewayBusiness(path);job=None
+ """Compatibility path for synchronous chat and explicit, non-queue retries."""
+ b=GatewayBusiness(path)
  try:
-  stored=b.chat_job(ident);current=b.chat_job_result(ident)
-  if not current['retryable'] or model is None:return current
-  try:job=b.claim(ident,seconds=900)
-  except Conflict:return b.chat_job_result(ident)
+  if model is None:return b.chat_job_result(ident)
+  with b.tx():
+   stamp=now()
+   if not interpret(b.chat_job(ident),stamp).retryable:return b.chat_job_result(ident)
+   try:job=b.claim_in_tx(ident,900,stamp)
+   except Conflict:return b.chat_job_result(ident)
+  try:return execute_claimed_chat(b,job,model,path)
+  except Exception:
+   b.retry_attempt(job)
+   raise
+ finally:b.c.close()
+
+def execute_claimed_chat(b,job,provider,path):
+  """Run one leased attempt. Callers settle failures after any business rollback."""
+  def model(messages,tools):
+   # Avoid further disclosure from a known stale frame. No lock or transaction
+   # spans the network. The final write must still check the lease and policy.
+   current=b.c.execute("""SELECT j.*,s.revision FROM ai_jobs j CROSS JOIN app_state s
+                          WHERE j.id=? AND s.id=1 AND NOT EXISTS
+                          (SELECT 1 FROM chat_approvals WHERE job_id=j.id)""",(job['id'],)).fetchone()
+   if (not owns_attempt(current,job,now()) or current['revision']!=job['base_revision']
+       or current['base_revision']!=job['base_revision']):
+    raise Conflict('chat attempt no longer current')
+   return provider(messages,tools)
+
+  stored=b.chat_job(job['id'])
   ctx=json.loads(stored['context_json']);refs=json.loads(stored['ui_refs']);p={'text':stored['text'],'conversationId':stored['conversation_id']};res={'inputId':stored['input_id']}
   entry=ctx.get('entry') or {}
   if entry.get('type')==REFLECTION_MODE:return ReflectionSkill(b,stored).run(job,model)
@@ -537,8 +581,3 @@ def process_chat_job(path,ident,model):
     except (ValueError,KeyError,TypeError,AssertionError) as e:out={'error':'查询参数无效或对象不存在'}
     msgs.append({'role':'tool','tool_call_id':c['id'],'content':dump(bounded(out))})
   raise RuntimeError('AI tool call limit reached')
- except Exception:
-  if job:
-   b.c.execute("UPDATE ai_jobs SET status='retry',lease_token=NULL,lease_until=NULL,last_error='gateway_failed',updated_at=? WHERE id=? AND status='running' AND lease_token=?",(now(),job['id'],job['lease_token']))
-  raise
- finally:b.c.close()
