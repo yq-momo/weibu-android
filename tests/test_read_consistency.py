@@ -181,7 +181,7 @@ class ReadConsistencyTests(unittest.TestCase):
             b.c.execute("UPDATE app_state SET timezone='UTC',revision=revision+1 WHERE id=1")
             self.assertFalse(window.current(b.c, '2026-03-08T05:00:01+00:00'))
 
-    def test_method_expiry_rejects_write_and_refreshes_same_job(self):
+    def insert_expiring_method(self):
         b = self.b
         expiry = '2032-06-02T04:00:00.000000+00:00'
         with b.operation('user', 'test', uid()), b.tx():
@@ -189,6 +189,28 @@ class ReadConsistencyTests(unittest.TestCase):
                 (id,kind,scope,method_key,content,certainty,version,valid_until,updated_at)
                 VALUES(?,'rule','all','demo','到期样例','user_stated',1,?,?)""", (uid(), expiry, now()))
             b.c.execute('UPDATE app_state SET revision=revision+1 WHERE id=1')
+        return expiry
+
+    def test_pending_approval_uses_explicit_confirmation_after_expiry(self):
+        # Characterize the existing approval contract separately from an AI write.
+        expiry = self.insert_expiring_method()
+        b = self.b
+        job = self.save()
+        command = {'type': 'setMethod', 'payload': {'scope': 'all', 'key': 'demo', 'content': '确认后修订'}}
+        proposal = call('apply_changes', {'commands': [command], 'reason': '合成测试', 'reply': '申请确认'})
+        with patch('gateway.now', return_value='2032-06-02T03:59:59.000000+00:00'):
+            self.assertTrue(process_chat_job(self.db, job, lambda *_: proposal)['approvalRequired'])
+        revision = b.rev()
+        with patch('gateway.now', return_value=expiry):
+            self.assertTrue(process_chat_job(self.db, job, lambda *_: self.fail('pending'))['approvalRequired'])
+            self.assertEqual(b.rev(), revision)
+            self.assertEqual(b.resolve_approval(job, True, revision)['status'], 'applied')
+            self.assertTrue(b.resolve_approval(job, True, revision)['duplicate'])
+            self.assertEqual(b.rev(), revision + 1)
+
+    def test_method_expiry_rejects_write_and_refreshes_same_job(self):
+        b = self.b
+        expiry = self.insert_expiring_method()
         job = self.save()
         t = '2032-06-02T03:59:59.000000+00:00'
 

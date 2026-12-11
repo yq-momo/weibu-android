@@ -103,6 +103,19 @@ class ChatStateTests(unittest.TestCase):
         self.assertIsNone(delivery_head(self.b))
         self.assertFalse(self.b.rows('SELECT * FROM chat_delivery WHERE job_id=?', (manual['jobId'],)))
 
+    def test_existing_migrated_delivery_keeps_block_and_fifo(self):
+        # A previous version may already have migrated a synchronous job.
+        # Startup must not delete delivery history or reset an existing auth block.
+        saved, _, _ = self.b.save_input({'text': '历史原话', 'requestId': 'legacy'})
+        job = saved['jobId']
+        self.b.c.execute("INSERT INTO chat_delivery(job_id,error_code,error_serial) VALUES(?,'auth',3)", (job,))
+        self.enqueue('排在后面')
+        init_queue(self.db)
+        self.assertEqual(delivery_head(self.b)['id'], job)
+        self.assertFalse(step(self.db, lambda *_: self.fail('cannot bypass old block')))
+        row = history(self.db)['messages'][0]
+        self.assertEqual((row['errorCode'], row['errorSerial']), ('auth', 3))
+
     def test_http_retry_does_not_override_queue_ownership(self):
         s = make_server(self.db)
         thread = threading.Thread(target=s.serve_forever, kwargs={'poll_interval': .02})
