@@ -35,7 +35,9 @@ PERMISSION_GROUPS={
  'knowledge':('长期个人认知',{'setMethod','setKnowledge','retireKnowledge'})}
 DEFAULT_PERMISSIONS={k:('confirm' if k in ('calendar','knowledge') else 'auto') for k in PERMISSION_GROUPS}
 COMMAND_GROUP={cmd:k for k,(_,commands) in PERMISSION_GROUPS.items() for cmd in commands}
-assert set(COMMAND_GROUP)==WRITE
+if (set(COMMAND_GROUP) != WRITE or not CONFIRM_REQUIRED <= WRITE or
+    sum(len(commands) for _,commands in PERMISSION_GROUPS.values()) != len(WRITE)):
+ raise RuntimeError('Each AI write command needs exactly one permission group')
 
 def validate_permissions(policy):
  if not isinstance(policy,dict) or set(policy)!=set(DEFAULT_PERMISSIONS):raise ValueError('invalid permission groups')
@@ -48,7 +50,8 @@ COMMAND_HELP='''deleteAction(actionId) 删除未完成行动；deleteItem(itemId
 
 def tool(name,desc,props,required=()):return {'type':'function','function':{'name':name,'description':desc,'parameters':{'type':'object','properties':props,'required':list(required),'additionalProperties':False}}}
 S={'type':'string'}; I={'type':'integer'}
-TOOLS=[tool('get_context','按需读取规划、拆解、认知等当前有效资料。',{'scene':{'type':'string','enum':['intake','plan','decompose','knowledge']},'item_id':S,'scope':S},['scene']),tool('query_objects','按类型和ID/标题查找当前业务对象；不查询日志。',{'kind':{'type':'string','enum':list(FIELDS)},'id':S,'query':S,'limit':I,'offset':I},['kind']),tool('review','明确复盘时间、事项或事件，获取相关证据和覆盖报告。',{'mode':{'type':'string','enum':['period','item','event']},'days':I,'start':S,'end':S,'item_id':S,'kind':S,'id':S},['mode']),tool('trace','定向追溯指定对象或事件。',{'kind':S,'id':S},['kind','id']),tool('apply_changes','最终提交业务提案和回复（不是已执行结果）；'+COMMAND_HELP,{'commands':{'type':'array','items':{'type':'object'}},'reason':S,'reply':S,'evidence':{'type':'array','items':{'type':'object','properties':{'type':S,'id':S},'required':['type','id'],'additionalProperties':False}}},['commands','reason','reply'])]
+CONTEXT_SCENES=('intake','plan','decompose','knowledge')
+TOOLS=[tool('get_context','按需读取规划、拆解、认知等当前有效资料。',{'scene':{'type':'string','enum':list(CONTEXT_SCENES)},'item_id':S,'scope':S},['scene']),tool('query_objects','按类型和ID/标题查找当前业务对象；不查询日志。',{'kind':{'type':'string','enum':list(FIELDS)},'id':S,'query':S,'limit':I,'offset':I},['kind']),tool('review','明确复盘时间、事项或事件，获取相关证据和覆盖报告。',{'mode':{'type':'string','enum':['period','item','event']},'days':I,'start':S,'end':S,'item_id':S,'kind':S,'id':S},['mode']),tool('trace','定向追溯指定对象或事件。',{'kind':S,'id':S},['kind','id']),tool('apply_changes','最终提交业务提案和回复（不是已执行结果）；'+COMMAND_HELP,{'commands':{'type':'array','items':{'type':'object'}},'reason':S,'reply':S,'evidence':{'type':'array','items':{'type':'object','properties':{'type':S,'id':S},'required':['type','id'],'additionalProperties':False}}},['commands','reason','reply'])]
 
 class GatewayBusiness(TrackedBusiness):
  def permissions(self):
@@ -201,8 +204,11 @@ class GatewayBusiness(TrackedBusiness):
    t=now();raw_id=uid();job_id=uid();captured=t
    if queued and context.get('sentAt'):
     try:
-     stamp=dt.datetime.fromisoformat(context['sentAt']);assert stamp.tzinfo is not None;captured=min(stamp.astimezone(dt.timezone.utc).isoformat(timespec='microseconds'),t)
-    except (ValueError,TypeError,AssertionError):raise ValueError('invalid sentAt')
+     stamp=dt.datetime.fromisoformat(context['sentAt'])
+     if stamp.tzinfo is None:
+      raise ValueError('offset required')
+     captured=min(stamp.astimezone(dt.timezone.utc).isoformat(timespec='microseconds'),t)
+    except (ValueError,TypeError,OverflowError):raise ValueError('invalid sentAt')
    self.c.execute('INSERT INTO raw_inputs(id,text,source,recorded_at,conversation_id) VALUES(?,?,?,?,?)',(raw_id,text,'user',captured,conversation))
    self.c.execute("INSERT INTO ai_jobs(id,input_id,scene,refs_json,available_at,created_at,updated_at) VALUES(?,?,'communicate',?,?,?,?)",(job_id,raw_id,dump(mapped),t,t,t))
    self.c.execute('INSERT INTO chat_context(input_id,context_json,refs_json) VALUES(?,?,?)',(raw_id,dump(context),dump(full)))
@@ -485,7 +491,11 @@ def process_chat_job(path,ident,model):
    for c in calls:
     name=c['function']['name'];a=json.loads(c['function']['arguments']);
     try:
-     if name=='get_context':check_fields(a,['scene'],['item_id','scope']);assert a['scene'] in ('intake','plan','decompose','knowledge');out=b.context_for(**a)
+     if name=='get_context':
+      check_fields(a,['scene'],['item_id','scope'])
+      if a['scene'] not in CONTEXT_SCENES:
+       raise ValueError('invalid context scene')
+      out=b.context_for(**a)
      elif name=='query_objects':check_fields(a,['kind'],['id','query','limit','offset']);out=b.query(**a)
      elif name in ('review','trace'):
       r=Review(path,visible_chat_input=stored['input_id'])
@@ -495,7 +505,10 @@ def process_chat_job(path,ident,model):
         check_fields(a,['mode'],['days','start','end']);out=r.period(a['start'],a['end'],tz,max_events=100,max_depth=6) if 'start'in a or 'end'in a else r.review_period(a.get('days',3),timezone=tz,max_events=100,max_depth=6)
        elif mode=='item':check_fields(a,['mode','item_id']);out=r.review_item(a['item_id'],max_events=100,max_depth=6)
        elif mode=='event':
-        check_fields(a,['kind','id'],['mode']);assert a['kind'] in TRACE_KINDS;out=r.review_event(a['kind'],a['id'],max_events=100,max_depth=6)
+        check_fields(a,['kind','id'],['mode'])
+        if a['kind'] not in TRACE_KINDS:
+         raise ValueError('invalid trace kind')
+        out=r.review_event(a['kind'],a['id'],max_events=100,max_depth=6)
        else:raise ValueError('unknown review mode')
       finally:r.c.close()
      else:raise ValueError('tool forbidden')

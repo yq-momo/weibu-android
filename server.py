@@ -86,7 +86,12 @@ class Handler(BaseHTTPRequestHandler):
   if not self.authorized() or self.headers.get('Origin') not in (None,'http://'+self.headers.get('Host','')) or not self.headers.get('Content-Type','').startswith('application/json'):return self.reply(403,{'error':'local authenticated JSON only'})
   b=None
   try:
-   n=int(self.headers.get('Content-Length','0'));assert 0<n<=200000;p=json.loads(self.rfile.read(n));assert isinstance(p,dict)
+   n=int(self.headers.get('Content-Length','0'))
+   if not 0 < n <= 200000:
+    raise ValueError('invalid request size')
+   p=json.loads(self.rfile.read(n))
+   if not isinstance(p,dict):
+    raise ValueError('JSON object required')
    if self.path=='/api/product-feedback':return self.reply(200,{'ok':True,'record':record_feedback(self.server.db,p,self.server.version)})
    if self.path=='/api/version-check':
     if p:raise ValueError('invalid version request')
