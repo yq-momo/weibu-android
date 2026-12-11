@@ -10,7 +10,13 @@ WORKFLOW='.github/workflows/preview-ci.yml'
 SHA_RE=re.compile(r'[0-9a-f]{40}')
 
 def valid_ref(ref):
-    return ref=='main' or bool(re.fullmatch(r'(?:dev|fix)/[A-Za-z0-9][A-Za-z0-9._/-]*',ref)) and not any(x in ref for x in ('..','//','@{')) and not ref.endswith(('/','.lock','.'))
+    if ref == 'main':
+        return True
+    if not re.fullmatch(r'(?:dev|fix|integration)/[A-Za-z0-9][A-Za-z0-9._/-]*', ref):
+        return False
+    return ('..' not in ref and not ref.endswith('.') and
+            all(part and not part.startswith('.') and not part.endswith('.lock')
+                for part in ref.split('/')))
 
 def choose_run(runs,sha,ref):
     """Use latest matching push run; never substitute an older success."""
@@ -99,7 +105,7 @@ class Child:
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument('--ref',default='main',help='main or explicit dev/fix branch')
+    p.add_argument('--ref',default='main',help='main or explicit dev/fix/integration branch')
     p.add_argument('--fixture',choices=['empty','typical','full'],default='typical')
     p.add_argument('--watch',action='store_true',help='check every 120s and restart on newly verified commit; resets test data')
     a=p.parse_args()
