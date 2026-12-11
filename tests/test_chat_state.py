@@ -103,18 +103,62 @@ class ChatStateTests(unittest.TestCase):
         self.assertIsNone(delivery_head(self.b))
         self.assertFalse(self.b.rows('SELECT * FROM chat_delivery WHERE job_id=?', (manual['jobId'],)))
 
-    def test_existing_migrated_delivery_keeps_block_and_fifo(self):
-        # A previous version may already have migrated a synchronous job.
-        # Startup must not delete delivery history or reset an existing auth block.
+    def migrated_input(self, error=None):
         saved, _, _ = self.b.save_input({'text': '历史原话', 'requestId': 'legacy'})
         job = saved['jobId']
-        self.b.c.execute("INSERT INTO chat_delivery(job_id,error_code,error_serial) VALUES(?,'auth',3)", (job,))
-        self.enqueue('排在后面')
+        self.b.c.execute('INSERT INTO chat_delivery(job_id,error_code,error_serial) VALUES(?,?,3)',
+                         (job, error))
+        return job
+
+    def test_migrated_manual_delivery_keeps_history_without_blocking_automatic_fifo(self):
+        job = self.migrated_input('auth')
+        first = self.enqueue('先到的自动消息')
+        second = self.enqueue('后到的自动消息')
+        init_queue(self.db)
+        self.assertEqual(delivery_head(self.b)['id'], first)
+        self.assertTrue(step(self.db, lambda *_: {'content': '已处理'}))
+        self.assertEqual(delivery_head(self.b)['id'], second)
+        row = next(r for r in history(self.db)['messages'] if r['jobId'] == job)
+        self.assertEqual((row['errorCode'], row['errorSerial']), ('auth', 3))
+        self.assertEqual(self.b.chat_job(job)['attempt'], 0)
+
+    def test_unblocked_migrated_delivery_requires_explicit_http_retry(self):
+        job = self.migrated_input()
+        init_queue(self.db)
+        sent = []
+        def model(messages, tools):
+            sent.append('called')
+            return {'content': '手动处理完成'}
+        self.assertFalse(step(self.db, model))
+        self.assertEqual(sent, [])
+        self.assertEqual(self.b.chat_job(job)['attempt'], 0)
+        server = make_server(self.db, model=model)
+        self.addCleanup(server.server_close)
+        threading.Thread(target=server.serve_forever, kwargs={'poll_interval': .02}, daemon=True).start()
+        self.addCleanup(server.shutdown)
+        request = urllib.request.Request(
+            f'http://127.0.0.1:{server.server_port}/api/chat-jobs',
+            json.dumps({'id': job, 'action': 'retry'}).encode(),
+            {'Content-Type': 'application/json', 'X-Weibu-Session': server.token})
+        for _ in range(2):
+            with urllib.request.urlopen(request, timeout=3) as response:
+                self.assertEqual(json.load(response)['jobStatus'], 'succeeded')
+        self.assertEqual(sent, ['called'])
+        self.assertEqual(self.b.chat_job(job)['attempt'], 1)
+        self.assertEqual(len(self.b.rows('SELECT id FROM raw_inputs')), 1)
+        row, = history(self.db)['messages']
+        self.assertEqual((row['jobId'], row['errorSerial']), (job, 3))
+        self.assertIn('手动处理完成', row['reply'])
+
+    def test_unmatched_receipt_does_not_reclassify_queue_job(self):
+        job = self.migrated_input()
+        self.b.c.execute("UPDATE chat_requests SET fingerprint='does-not-match' WHERE job_id=?", (job,))
         init_queue(self.db)
         self.assertEqual(delivery_head(self.b)['id'], job)
-        self.assertFalse(step(self.db, lambda *_: self.fail('cannot bypass old block')))
-        row = history(self.db)['messages'][0]
-        self.assertEqual((row['errorCode'], row['errorSerial']), ('auth', 3))
+        from gateway import process_chat_job
+        with self.assertRaises(Conflict):
+            process_chat_job(self.db, job, lambda *_: self.fail('manual bypass'))
+        self.assertEqual(self.b.chat_job(job)['attempt'], 0)
 
     def test_http_retry_does_not_override_queue_ownership(self):
         s = make_server(self.db)

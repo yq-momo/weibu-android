@@ -348,7 +348,7 @@ class GatewayBusiness(TrackedBusiness):
     raise Conflict('AI result stale; please retry using current data')
    # Part of the same commit as either success or a pending proposal. Sync
    # callers may not have the delivery extension installed.
-   if job.get('delivery'):
+   if job.get('delivery') or job.get('manual_history'):
     self.c.execute('UPDATE chat_delivery SET error_code=NULL WHERE job_id=?',(job['id'],))
    # The caller can restrict a job further, never grant a stored read-only
    # job write access. Check again when applying an older approval.
@@ -535,16 +535,37 @@ def run_chat(path,p,model):
  finally:b.c.close()
  return process_chat_job(path,ident,model)
 
+# Only synchronous save_input writes this receipt. Legacy startup code may
+# have also made a delivery row for the same input. All callers alias ai_jobs j.
+MANUAL_RECEIPT = """EXISTS (
+ SELECT 1 FROM chat_requests q JOIN command_receipts x ON x.op_id=q.request_id
+ WHERE q.job_id=j.id AND q.input_id=j.input_id AND x.command_type='captureContext'
+   AND x.actor='user' AND x.request_fingerprint=q.fingerprint)"""
+
+
+def check_manual_retry(connection, ident):
+ """Return whether a manual job has retained delivery history. Never bypass FIFO."""
+ if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='chat_delivery'").fetchone():
+  return False
+ row=connection.execute(f"""SELECT {MANUAL_RECEIPT} FROM ai_jobs j JOIN chat_delivery d
+                             ON d.job_id=j.id WHERE j.id=?""",(ident,)).fetchone()
+ if row is not None and not row[0]:
+  raise Conflict('queued messages are processed automatically')
+ return row is not None
+
+
 def process_chat_job(path,ident,model):
  """Compatibility path for synchronous chat and explicit, non-queue retries."""
  b=GatewayBusiness(path)
  try:
-  if model is None:return b.chat_job_result(ident)
   with b.tx():
+   has_history=check_manual_retry(b.c,ident)
+   if model is None:return b.chat_job_result(ident)
    stamp=now()
    if not interpret(b.chat_job(ident),stamp).retryable:return b.chat_job_result(ident)
    try:job=b.claim_in_tx(ident,900,stamp)
    except Conflict:return b.chat_job_result(ident)
+   if has_history:job['manual_history']=True
   try:return execute_claimed_chat(b,job,model,path)
   except ConfigurationChanged:
    b.retry_attempt(job)

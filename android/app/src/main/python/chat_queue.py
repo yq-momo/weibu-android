@@ -1,7 +1,7 @@
 """Durable local chat queue. A single worker processes captured input in FIFO order."""
 import json, threading
 from contextlib import nullcontext
-from gateway import ConfigurationChanged, GatewayBusiness, ModelError, execute_claimed_chat
+from gateway import MANUAL_RECEIPT, ConfigurationChanged, GatewayBusiness, ModelError, execute_claimed_chat
 from chat_state import interpret, waiting_for_approval
 from service import now, Conflict
 
@@ -15,15 +15,13 @@ def init_queue(db):
    b.c.execute('CREATE TABLE IF NOT EXISTS chat_local_receipts(request_id TEXT PRIMARY KEY, text TEXT NOT NULL, recorded_at TEXT NOT NULL, reply TEXT NOT NULL)')
    # Keep existing deliveries and historical replies. A matching captureContext
    # receipt identifies an input saved for explicit retry, not automatic dispatch.
-   b.c.execute("""INSERT OR IGNORE INTO chat_delivery(job_id,seen_version)
+   b.c.execute(f"""INSERT OR IGNORE INTO chat_delivery(job_id,seen_version)
      SELECT j.id,CASE WHEN j.status='succeeded' THEN j.updated_at ELSE NULL END
      FROM ai_jobs j JOIN chat_context c ON c.input_id=j.input_id
      JOIN raw_inputs r ON r.id=j.input_id
      WHERE j.scene='communicate' AND NOT (
        j.status IN ('queued','running','retry') AND COALESCE(j.last_error,'')!='approval_required'
-       AND EXISTS (SELECT 1 FROM chat_requests q JOIN command_receipts x ON x.op_id=q.request_id
-                   WHERE q.job_id=j.id AND x.command_type='captureContext'
-                     AND x.request_fingerprint=q.fingerprint))
+       AND {MANUAL_RECEIPT})
      ORDER BY r.recorded_at,r.rowid""")
    # The server has acquired exclusive ownership of the database. Release
    # abandoned chat claims even when their retry is manual.
@@ -81,7 +79,7 @@ def reset_errors(db):
 
 def delivery_head(b):
  # A pending proposal waits outside FIFO. Never skip a blocked or delayed head.
- return b.c.execute("""SELECT j.*,d.error_code,a.status AS approval_status,
+ return b.c.execute(f"""SELECT j.*,d.error_code,a.status AS approval_status,
    CASE WHEN json_extract(c.context_json,'$.entry.type')='collaborationReflection'
         THEN 1 ELSE 0 END AS reflection
    FROM chat_delivery d JOIN ai_jobs j ON j.id=d.job_id
@@ -89,6 +87,7 @@ def delivery_head(b):
    LEFT JOIN chat_approvals a ON a.job_id=j.id
    WHERE j.status IN ('queued','retry','running')
      AND COALESCE(j.last_error,'')!='approval_required'
+     AND NOT {MANUAL_RECEIPT}
    ORDER BY reflection,d.rowid LIMIT 1""").fetchone()
 
 def _claim_head(b, model):

@@ -159,8 +159,6 @@ class Handler(BaseHTTPRequestHandler):
     if set(p)!={'id','action'} or p['action'] not in ('retry','cancel'):raise ValueError('invalid job action')
     if p['action']=='cancel':
      b=GatewayBusiness(self.server.db);return self.reply(200,b.cancel_chat_job(p['id']))
-    b=GatewayBusiness(self.server.db)
-    if b.c.execute('SELECT 1 FROM chat_delivery WHERE job_id=?',(p['id'],)).fetchone():raise Conflict('queued messages are processed automatically')
     with self.server.config_lock:model=self.server.bind_model()
     return self.reply(200,process_chat_job(self.server.db,p['id'],model))
    if self.path=='/api/approvals':
