@@ -4,7 +4,7 @@ No model dependency. No replay needed for ordinary reads.
 """
 import sqlite3,json
 from contextlib import contextmanager
-from personalized import ActionBusiness as V9, COMMANDS, check_fields
+from personalized import ActionBusiness as V9, check_fields
 from service import now,uid,dump,required_text
 
 # Stable identifiers and deliberately selected business fields. No transport noise.
@@ -59,9 +59,18 @@ class TrackedBusiness(V9):
             finally:self._ctx=None;self._audit_ids=[];self._exec_ids=[]
     def command(self,kind,payload,op_id,expected_revision,actor='user'):
         with self.operation(actor,kind,op_id):return super().command(kind,payload,op_id,expected_revision,actor)
+    def _require_legacy_job(self,job_id):
+        # Older v10 databases may not have the chat extension. A legacy capture
+        # can also use scene=communicate. The persisted context identifies chat.
+        if not self.c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='chat_context'").fetchone():
+            return
+        if self.c.execute("SELECT 1 FROM ai_jobs j JOIN chat_context c ON c.input_id=j.input_id WHERE j.id=?",(job_id,)).fetchone():
+            raise ValueError('chat jobs must use commit_proposal')
     def apply_capture(self,job_id,lease_token,result,method_version='capture-v0.1'):
+        self._require_legacy_job(job_id)
         with self.operation('ai','applyCapture',job_id):return super().apply_capture(job_id,lease_token,result,method_version)
     def apply_action_job(self,job_id,lease_token,commands,reason,evidence=(),method_version='action-v0.10'):
+        self._require_legacy_job(job_id)
         with self.operation('ai','applyActionJob',job_id):return super().apply_action_job(job_id,lease_token,commands,reason,evidence,method_version)
     def apply_feedback_job(self,job_id,lease_token,changes,reason):
         with self.operation('ai','applyFeedbackJob',job_id):return super().apply_feedback_job(job_id,lease_token,changes,reason)

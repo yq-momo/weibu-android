@@ -298,6 +298,11 @@ class GatewayBusiness(TrackedBusiness):
     if a['status']!='pending' or not j or j['status']!='retry' or j['last_error']!='approval_required':raise Conflict('approval no longer pending')
     if a['base_revision']!=base or approval_revision!=base:raise Conflict('数据已变化，不能确认旧提案；请拒绝并重新发起。')
    elif not j or j['status']!='running' or j['lease_token']!=job['lease_token'] or j['lease_until']<=t or j['base_revision']!=base:raise Conflict('AI result stale; please retry using current data')
+   # The caller can restrict a job further, never grant a stored read-only
+   # job write access. Check again when applying an older approval.
+   if commands:
+    entry=json.loads(self.chat_job(j['id'])['context_json']).get('entry') or {}
+    if entry.get('type') in ('review',REFLECTION_MODE):raise ValueError('write not authorized in this scene')
    for e in evidence:
     check_fields(e,['type','id']);
     if not self.c.execute('SELECT 1 FROM trace_catalog WHERE kind=? AND object_id=?',(e['type'],e['id'])).fetchone():raise ValueError('unknown evidence')
