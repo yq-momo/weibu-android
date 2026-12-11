@@ -1,49 +1,79 @@
-# 微步开发预览与验收（独立 RC7 基线）
+# 微步运行与验收（RC8 整合候选）
 
-## 使用入口
-- 独立分支 dev/preview-ci；不改变 Android 构建、签名、正式发布、main。
-- 工作流适用于包含验收代码的 main、dev/**、fix/** 推送；PR 到 main、dev/rc7-baseline、dev/integration/** 时验证 GitHub 的模拟合并 SHA。合并后 main 再验。无 paths 过滤，避免必需检查因路径过滤而缺失。尚未合入主线的分支不会凭空获得工作流；不为触发测试而合并 main。
-- main 是正式主线；其他分支是候选。记录 checkout SHA、事件类型、PR head/base SHA。先验证、后发布。未来若账户套餐支持，在用户批准后将 weibu-quality 设为必需检查并禁止直接推送，当前没有修改分支保护。
-- GitHub Actions 结果必须核对 head SHA、conclusion、实际测试和产物；绿色之外不能写“通过”。新推送取消本分支旧运行，故禁止引用旧截图作为新版本证据。
-- 浏览器验收使用真实 HTTP、独立临时 SQLite、无真实模型；不是 Android WebView 或实际供应商模型验收。
-- 产物为私有 Actions artifact（3天）：页面 PNG、WebM、Trace ZIP、result.json、后端日志。失败也尝试收集，若浏览器尚未启动则没有截图或录像；报告必须区分。
-- 不将 Trace 或测试库发布到公开仓库。Trace 内可能含已失效的测试 session、请求和页面内容。不要将真实 API key 或个人数据用于此流水线。
+本页对应仓库内当前脚本和 `.github/workflows/`。每次报告验收结果仍须核对实际运行的 SHA、事件、结论、测试步骤和产物；此页和历史报告不声明当前分支或主线已通过。
 
-## 本地运行
-Python 3.13：
+## 入口与阅读顺序
+
+1. 先读仓库根目录 `AGENTS.md`，确认分支、授权、数据隔离和交付边界。
+2. 产品行为以用户当前确认及有效设计为准；RC8 整合范围从 `design/RC8_整合清单.md` 与对应的 `RC8_*` 交接文档核对，再对照实现。
+3. 本页说明如何启动及验收；`tests/REGRESSIONS.md` 是案例索引，实际覆盖以测试脚本的可执行断言为准；旧 RC 说明和报告只用于追溯。
+4. 产品中的 Skill 分工见 `modules/SKILL_ARCHITECTURE.md`，自省 Skill 的实现/测试见 `modules/reflection_skill.py` 和 `tests/test_reflection_skill.py`、`tests/browser_reflection_rc8.py`。Skill 架构说明不定义仓库操作流程，也不替代 CI 或程序权限检查。
+
+## CI 触发与结果核对
+
+配置来源：`.github/workflows/preview-ci.yml`。
+
+| 事件 | 当前匹配范围 |
+|---|---|
+| push | `main`、`dev/**`、`fix/**`、`integration/**` |
+| pull_request | 目标分支 `main`、`dev/rc7-baseline`、`dev/integration/**`、`integration/**`；opened、synchronize、reopened、ready_for_review 时运行 |
+| workflow_dispatch | 手动触发 |
+
+工作流没有路径过滤。CI checkout 后要求 `git rev-parse HEAD == GITHUB_SHA`。PR 结果对应 GitHub 生成的 PR 测试提交；记录 run 页面展示的实际 SHA、事件、PR head/base、各测试步骤结论和 artifact。只看绿色徽章不足以证明预期测试或产物已成功。新推送会取消同组旧运行，旧截图不能充当新 SHA 的证据。
+
+当前 `preview-ci.yml` 使用 Ubuntu 24.04、Python 3.13、Playwright 1.57.0 和 Chromium。它依次运行 `unittest discover`、真实 HTTP 浏览器验收（默认 390×844）、紧凑视口验收（320×640），并启动 RC8 UI/情境待办/体验/自省、队列与崩溃恢复专项脚本。专项脚本独立于 `unittest discover`；本地只运行 unittest 不代表这些浏览器专项已通过。失败运行也尝试上传当次已有证据；artifact 保留 3 天，实际可见范围遵循仓库 Actions 权限。
+
+`tests/preview_acceptance.py` 的可见断言包括：典型夹具下经真实 HTTP 编辑行动并核对 SQLite，完成/刷新/撤销/刷新并核对反向事件，计划与生长页导航，以及反馈写入 SQLite。该脚本中的“计划/生长”检查只核对导航页状态，不证明计划或生长数据写入。虽然回归索引 `tests/REGRESSIONS.md` 的 WB-E2E-003 将计划/生长/反馈列在同一行，报告每项结果时应指向实际执行的测试和断言。
+
+CI 绿色也不等同于 Android WebView/真机、真实供应商模型、真实用户体验或应用升级验收。RC8 整合清单明确列出的真机、真实模型、覆盖升级及 Codespaces 手机访问边界仍需各自实测。不要把旧的 `tests/rc*-report.txt` 或之前 SHA 的 Actions 结果写成当前结果。
+
+## 本地 Web 开发和自动化验收
+
+从仓库根目录运行。使用空种子副本，以免服务修改仓库内的数据库：
+
+```sh
+cp weibu-v0.10.sqlite /tmp/weibu-dev.sqlite
+python server.py --db /tmp/weibu-dev.sqlite --port 8765
+```
+
+终端输出的本机 session URL 用于打开页面。`python server.py --help` 是当前命令行参数来源；服务不配置真实模型。Python 3.13 与工作流保持一致。
+
+浏览器验收的本地依赖和命令：
+
 ```sh
 python -m pip install playwright==1.57.0
 python -m playwright install --with-deps chromium
 python -m unittest discover -s tests -v
 WEIBU_PREVIEW_OUT=/tmp/weibu-preview-evidence python tests/preview_acceptance.py
+WEIBU_VIEWPORT=320x640 WEIBU_PREVIEW_OUT=/tmp/weibu-preview-compact python tests/preview_acceptance.py
 ```
-本地 Chromium 管理策略若禁止访问环回地址，改由 GitHub Actions；已有桥接测试仅作辅助，不能冒充真实 HTTP 浏览器通行。
 
-## 手机交互预览：私有 Codespaces（需要一次实际开通与验收）
-1. 从 dev/preview-ci 创建个人 Codespace，使用本分支 .devcontainer/devcontainer.json（Python 3.13、自动转发 8765），选最小机器，确认剩余额度和预算；不添加任何个人秘密或模型 key。
-2. 终端运行 `python tools/preview_sync.py`（默认 main）；首次基础设施尚未合入 main 时明确指定 `--ref dev/preview-ci`。仅运行远程分支当前 SHA 对应的成功 push CI；未通过或无法核验则拒绝首次启动。使用 `--watch` 每120秒检查，只有新 SHA 通过 CI 才更新；更新会清空本次测试数据，不适合正在进行长场景验收。默认不自动重启，验收完重新运行命令即可同步。可用 `--fixture empty|typical|full` 切换夹具。
-3. 在 Ports 面板转发 8765，确认 Visibility=Private、Protocol=HTTP（GitHub 外部 URL 为 HTTPS）。不改 Public/Org。
-4. 收藏终端输出的私有 /preview 地址（包含本 Codespace 独有的长期随机测试 session，不要分享）。同一 Codespace 重启、切换候选与同步后地址不变；入口展示运行 SHA、远程 SHA、验收运行号及状态，再点击进入真实微步。先验今日，再编辑、完成、刷新、撤销、规划、生长。核对网络 POST 成功；异源 POST、模型配置/模型测试和更新检查必须被拒绝。
-5. 关闭后 Ctrl-C，停止 Codespace 以免累计计算费用。下次重开服务重新生成虚构数据，保留同一 Codespace 私有入口 token。删除 Codespace 或更换实例后地址变化。
-6. 尚未实测 Codespaces 转发；如果反代改变 Origin 造成失败，核对实际 Host/Origin 与官方转发域名，不得直接取消校验或公开服务。
+本机环境若禁止 Chromium 访问环回地址，使用 GitHub Actions 的真实 HTTP 浏览器任务；不能将桥接测试写成浏览器验收通过。基本验收产物写入 `WEIBU_PREVIEW_OUT`，默认目录为 `tests/preview-evidence`；分享前确认截图、Trace、视频与日志不含会话信息或个人数据。
 
-## 普通 Chat 的开发交付标准
-提交 SHA、运行链接、测试结论、通过/失败项目、截图/录像/trace 可用性、尚需验证的 Android 真机行为；若能下载并检查 artifact，直接展示真实截图。下载/解包不可用则给真实运行链接，不捏造预览。禁止将 Web 浏览器结果等同于 Android 输入法、权限、文件选择器、安装升级或真模型效果。
+## Android 准备与构建
 
-## 成本
-优先使用私有仓库既有 Actions 配额（账户实际余额待核对），固定 Ubuntu 24.04 + Chromium，12分钟超时、并发取消、3天产物保留。手机预览按需运行，勿把 Actions runner 当长期主机。GitHub Free 个人计划 Codespaces 120 core-hours/月，2核折合60小时，实际剩余和超额预算需要账户端核对。
-官方文档：
-- https://playwright.dev/python/docs/ci-intro
-- https://playwright.dev/python/docs/trace-viewer
-- https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace
-- https://docs.github.com/en/billing/reference/product-usage-included
+`prepare_android.py` 将当前模块、服务、界面和种子拷入 Android 源码目录。`python prepare_android.py --check` 只读比较 Android 镜像与当前源文件的字节内容，并报告缺失、不同及多余的顶层 Python 镜像；它不检查源种子是否含个人数据，也不编译或安装 APK。要实际刷新镜像，运行不带参数的准备命令；随后构建命令为：
 
-## 已验证的首轮结果
-运行 48541422042 / commit 467cce7：55项后端测试通过；6项真实 HTTP 浏览器检查通过；7张 PNG、WebM 和 Trace ZIP 已上传并由普通 Chat 下载解包核对。后续修改必须使用新运行证据，不可引用首轮代替。
+```sh
+python prepare_android.py
+gradle -p android :app:assembleDebug --no-daemon
+```
 
-## 版本选择与更新边界
-- 默认跟随 main，不把未合并候选当主线；显式 --ref 才运行指定开发分支。必须由可信开发者审查该分支，CI 绿色不是安全审查。预览不继承模型或 GitHub token 环境变量，但 Codespace 本身不是不可信代码沙箱。
-- 检查 GitHub Actions API 的 workflow path、push 事件、分支、精确 SHA 和最新运行结论；新版本待验/失败时，watch 模式保留当前已验版本并标出远程状态。不伪称最新。
-- 使用 detached worktree，不污染开发工作区。不自动 push、发布或修改 GitHub 设置。Codespaces 真正开通、gh API 权限、手机登录和跨重启访问仍需 Work 实测。
-- 两种移动端尺寸（390×844 / 320×640）运行核心验收；浏览器不替代 Android 真机。
-- [回归案例库](../tests/REGRESSIONS.md) 管理新增问题；测试夹具模块独立于 APK，并验证 Android 准备流程拷贝原始空种子。
+`.github/workflows/android.yml` 由 `workflow_dispatch` 手动运行；脚本会先跑 unittest，再准备资源、安装 SDK 35、编译并验证 debug APK。它是独立工作流，不由 `preview-ci.yml` 的分支 push/PR 触发。工作流定义不代表当前候选已编译或已在真机安装；需要报告真实运行链接和产物。
+
+## Codespaces 私有预览
+
+`.devcontainer/devcontainer.json` 使用 Python 3.13 并自动转发 8765。`python tools/preview_sync.py --help` 是此仓库版本的参数来源；默认 `--ref main`，支持 `dev/**`、`fix/**`、`integration/**` 候选，例如 `python tools/preview_sync.py --ref integration/rc8`，以及 `--fixture empty|typical|full` 和 `--watch`。同步器只取指定远端分支当前 SHA，并要求对应的 `.github/workflows/preview-ci.yml` **push 事件**运行成功；PR 合并模拟提交的通过记录不能替代该 push 记录。`--watch` 每 120 秒检查，新 SHA 通过后切换并重置预览数据。
+
+该命令要求在 Codespaces 中运行，且仓库 remote 必须是脚本中配置的 `yq-momo/weibu-android`。同步器创建 detached worktree、不推送；不自动修改仓库设置。使用前核对目标 ref 符合 `tools/preview_sync.py` 的 `valid_ref`，并核对可用的 `gh api` 权限。当前工作流触发范围与同步器可接受的 `--ref` 范围是两件事，不能仅凭 CI 会触发就推断 Codespaces 一定可预览该分支。
+
+确认 Codespaces Ports 中 8765 为 **Private**，再使用终端输出的私有 `/preview` 地址；不要分享含 session 的 URL。预览使用临时虚构 SQLite 且无模型配置，不是生产数据隔离沙箱。浏览器访问也不等同 Android WebView。关闭服务后停止 Codespace；运行费用、当前额度和组织策略需在 GitHub 账户端核对。
+
+## 历史与外部文档
+
+旧 RC4—RC7 设计和报告保留在原路径以便追溯。首轮预览记录 `48541422042 / 467cce7` 仅说明该旧提交当时的记录，不证明本页对应基线或当前 main 的结果。Codespaces、CI 与费用条款会变化，按需复核以下官方页面：
+
+- [Playwright Python: CI](https://playwright.dev/python/docs/ci-intro)
+- [Playwright Python: Trace Viewer](https://playwright.dev/python/docs/trace-viewer)
+- [GitHub Docs: Forwarding ports in your codespace](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace)
+- [GitHub Docs: Product usage included with each plan](https://docs.github.com/en/billing/reference/product-usage-included)
