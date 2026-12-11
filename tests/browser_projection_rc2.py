@@ -20,8 +20,52 @@ with tempfile.TemporaryDirectory() as td:
    page.expose_function('testHttp',forward)
    html=render_source(ROOT).decode('utf-8').replace('__WEIBU_SESSION__',server.token).replace('<head>','<head><script>window.fetch=async(input,opts={})=>{const path=typeof input==="string"?input:input.pathname;const r=await window.testHttp(path,opts.method||"GET",opts.body||null);return new Response(r.body,{status:r.status,headers:{"Content-Type":"application/json"}})};</script>',1).replace('new URL(typeof input===\'string\'?input:input.url??String(input),location.href)','new URL(typeof input===\'string\'?input:input.url??String(input),"http://127.0.0.1")').replace("new URL(endpoint,location.href)","new URL(endpoint,'http://127.0.0.1')").replace('fetch(url,{method:', 'fetch(url.pathname,{method:')
    def load():page.goto('about:blank');page.set_content(html,wait_until='load');page.locator('[data-edit="'+a+'"]').wait_for()
-   load();assert '全部十题订正并上传' in page.locator('[data-edit="'+a+'"]').inner_text();assert '时长待定' in page.locator('.task').first.inner_text();assert '0 分钟' not in page.locator('.task').first.inner_text();page.locator('[data-edit="'+a+'"]').dblclick();assert page.locator('#editMin').input_value()=='';assert page.locator('#editCriterion').input_value()=='全部十题订正并上传';page.locator('#editNote').fill('仅修改备注');page.locator('#saveEdit').click();page.locator('#overlay').evaluate("el=>el.classList.contains('open')");page.wait_for_function("!document.querySelector('#overlay').classList.contains('open')");b=GatewayBusiness(db);row=b.one('actions',a);assert row['note']=='仅修改备注' and row['estimated_minutes'] is None and row['completion_criterion']=='全部十题订正并上传';b.c.close();print('PASS completion criterion visible; unknown estimate preserved when editing note')
-   page.locator('[data-edit="'+a+'"]').dblclick();page.locator('#editCriterion').fill('全部十题订正');page.locator('#editMin').fill('45');page.locator('#saveEdit').click();page.wait_for_function("!document.querySelector('#overlay').classList.contains('open')");b=GatewayBusiness(db);row=b.one('actions',a);assert row['title']=='提交化学作业' and row['completion_criterion']=='全部十题订正' and row['estimated_minutes']==45;b.c.close();page.locator('[data-edit="'+a+'"]').dblclick();page.locator('#editMin').fill('');page.locator('#saveEdit').click();page.wait_for_function("!document.querySelector('#overlay').classList.contains('open')");b=GatewayBusiness(db);assert b.one('actions',a)['estimated_minutes'] is None;b.c.close();print('PASS criterion edit and estimate set/clear persist separately')
+   load()
+   card=page.locator('.task').filter(has=page.locator('[data-edit="'+a+'"]'))
+   assert card.locator('.plan-card-title').inner_text()=='提交化学作业'
+   assert card.locator('.plan-card-criterion').inner_text()=='全部十题订正并上传'
+   assert '时长待定' not in card.inner_text()
+   assert '0 分钟' not in card.inner_text()
+   assert card.locator('.fact-time').count()==0
+   page.locator('[data-edit="'+a+'"]').dblclick()
+   assert page.locator('#editMin').input_value()==''
+   assert page.locator('#editCriterion').input_value()=='全部十题订正并上传'
+   page.locator('#editNote').fill('仅修改备注')
+   page.locator('#saveEdit').click()
+   page.wait_for_function("!document.querySelector('#overlay').classList.contains('open')")
+   b=GatewayBusiness(db);row=b.one('actions',a)
+   assert row['note']=='仅修改备注' and row['estimated_minutes'] is None and row['completion_criterion']=='全部十题订正并上传'
+   b.c.close()
+   assert card.locator('.plan-card-title').inner_text()=='提交化学作业'
+   assert card.locator('.plan-card-criterion').inner_text()=='全部十题订正并上传'
+   assert card.locator('.fact-time').count()==0
+   print('PASS title and criterion share a card; unknown estimate remains unset and undisplayed while editing note')
+
+   page.locator('[data-edit="'+a+'"]').dblclick()
+   page.locator('#editCriterion').fill('全部十题订正')
+   page.locator('#editMin').fill('45')
+   page.locator('#saveEdit').click()
+   page.wait_for_function("!document.querySelector('#overlay').classList.contains('open')")
+   b=GatewayBusiness(db);row=b.one('actions',a)
+   assert row['title']=='提交化学作业' and row['completion_criterion']=='全部十题订正' and row['estimated_minutes']==45
+   b.c.close()
+   assert card.locator('.plan-card-title').inner_text()=='提交化学作业'
+   assert card.locator('.plan-card-criterion').inner_text()=='全部十题订正'
+   assert '45 分钟' in card.inner_text()
+   assert card.locator('.fact-time').inner_text()=='45 分钟'
+
+   page.locator('[data-edit="'+a+'"]').dblclick()
+   page.locator('#editMin').fill('')
+   page.locator('#saveEdit').click()
+   page.wait_for_function("!document.querySelector('#overlay').classList.contains('open')")
+   b=GatewayBusiness(db);row=b.one('actions',a)
+   assert row['estimated_minutes'] is None
+   b.c.close()
+   assert card.locator('.plan-card-title').inner_text()=='提交化学作业'
+   assert card.locator('.plan-card-criterion').inner_text()=='全部十题订正'
+   assert '45 分钟' not in card.inner_text()
+   assert card.locator('.fact-time').count()==0
+   print('PASS criterion edit and estimate set/clear persist and project separately')
    page.get_by_text('规划',exact=True).last.click();page.locator('[data-view="pool"]').first.click();page.locator('.pool-list').wait_for();assert '真实未安排' in page.locator('.pool-list').inner_text();assert '远期已安排' not in page.locator('.pool-list').inner_text();page.locator('[data-view="day"]').first.click();page.locator('.plan-calendar').wait_for();page.locator('[data-week="1"]').first.click();page.locator('[data-day="7"]').wait_for();page.locator('[data-week="1"]').first.click();page.locator('[data-day="14"]').first.click();assert '远期已安排' in page.locator('.action-block').inner_text();print('PASS actual ready pool authoritative; 14-day plan visible; AI context remains seven-day scope')
    browser.close()
  finally:server.shutdown();server.server_close()
