@@ -1,6 +1,6 @@
 # 微步工程入口
 
-本仓库包含微步 Web/Python 服务、Android 工程、产品设计、自动化验收和历史版本材料。开始工作前先看 [AGENTS.md](AGENTS.md)；本机运行、CI 和验收边界见[开发与验收规范](design/DEV_PREVIEW.md)，自动化案例索引见[回归案例库](tests/REGRESSIONS.md)。
+本仓库包含微步 Web/Python 服务、Android 工程、产品设计、自动化验收和历史版本材料。开始工作前先看 [AGENTS.md](AGENTS.md)，按任务从 [工程知识导航](design/INDEX.md) 定位有效规则、后续修订和历史材料；本机运行、CI 和验收边界见[开发与验收规范](design/DEV_PREVIEW.md)，自动化案例索引见[回归案例库](tests/REGRESSIONS.md)。
 
 ## 当前工作从哪里开始
 
@@ -32,4 +32,4 @@ python server.py --db /tmp/weibu-dev.sqlite --port 8765
 
 ## 历史材料
 
-RC4 模型连接诊断与配置恢复仍可在 [`design/RC4_模型连接诊断与配置恢复.md`](design/RC4_模型连接诊断与配置恢复.md) 及 `tests/rc4-backend-report.txt`、`tests/rc4-browser-report.txt` 中追溯；它们记录当时的实现与测试，仅作历史参考。RC2、RC3、RC5、RC6、RC7 的修订说明、设计基线和旧报告同样按原路径保留，按需查阅。
+RC4 模型连接诊断与配置恢复仍可在 [`design/RC4_模型连接诊断与配置恢复.md`](design/RC4_模型连接诊断与配置恢复.md) 及 `tests/rc4-backend-report.txt`、`tests/rc4-browser-report.txt` 中追溯；它们记录当时的实现与测试，仅作历史参考。各版修订说明、设计基线和旧报告按原路径保留。仍有效的产品规则与后续覆盖关系按 [工程知识导航](design/INDEX.md) 查阅；旧版验收记录仅用于追溯。
