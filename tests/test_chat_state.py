@@ -9,7 +9,7 @@ from unittest.mock import patch
 import test_gateway_rc1 as base
 from chat_queue import delivery_head, history, init_queue, step, submit
 from chat_state import interpret
-from gateway import GatewayBusiness
+from gateway import GatewayBusiness, ModelError, process_chat_job
 from server import make_server
 from service import Conflict
 
@@ -150,12 +150,24 @@ class ChatStateTests(unittest.TestCase):
         self.assertEqual((row['jobId'], row['errorSerial']), (job, 3))
         self.assertIn('手动处理完成', row['reply'])
 
+    def test_manual_failure_retires_the_previous_automatic_error(self):
+        job = self.migrated_input('auth')
+
+        def offline(*_):
+            raise ModelError('network', 'synthetic')
+
+        with self.assertRaises(ModelError):
+            process_chat_job(self.db, job, offline)
+        row, = history(self.db)['messages']
+        self.assertEqual((row['status'], row['errorCode'], row['errorSerial']), ('retry', None, 3))
+        self.assertEqual(self.b.chat_job(job)['last_error'], 'gateway_failed')
+        self.assertIsNone(delivery_head(self.b))
+
     def test_unmatched_receipt_does_not_reclassify_queue_job(self):
         job = self.migrated_input()
         self.b.c.execute("UPDATE chat_requests SET fingerprint='does-not-match' WHERE job_id=?", (job,))
         init_queue(self.db)
         self.assertEqual(delivery_head(self.b)['id'], job)
-        from gateway import process_chat_job
         with self.assertRaises(Conflict):
             process_chat_job(self.db, job, lambda *_: self.fail('manual bypass'))
         self.assertEqual(self.b.chat_job(job)['attempt'], 0)

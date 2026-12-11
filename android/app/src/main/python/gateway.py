@@ -348,7 +348,7 @@ class GatewayBusiness(TrackedBusiness):
     raise Conflict('AI result stale; please retry using current data')
    # Part of the same commit as either success or a pending proposal. Sync
    # callers may not have the delivery extension installed.
-   if job.get('delivery') or job.get('manual_history'):
+   if job.get('delivery'):
     self.c.execute('UPDATE chat_delivery SET error_code=NULL WHERE job_id=?',(job['id'],))
    # The caller can restrict a job further, never grant a stored read-only
    # job write access. Check again when applying an older approval.
@@ -565,7 +565,9 @@ def process_chat_job(path,ident,model):
    if not interpret(b.chat_job(ident),stamp).retryable:return b.chat_job_result(ident)
    try:job=b.claim_in_tx(ident,900,stamp)
    except Conflict:return b.chat_job_result(ident)
-   if has_history:job['manual_history']=True
+   # Retire obsolete queue errors on either outcome. Synchronous failures
+   # are returned to the caller and never install an automatic retry block.
+   job['delivery']=has_history
   try:return execute_claimed_chat(b,job,model,path)
   except ConfigurationChanged:
    b.retry_attempt(job)
