@@ -2,10 +2,10 @@
 import datetime as dt
 import json, threading
 from gateway import GatewayBusiness, ModelError, process_chat_job
+from chat_state import interpret
 from service import now, Conflict
 
 ERRORS={'auth':'API 认证或权限失败','not_found':'接口或模型不存在','rate_limit':'模型额度或速率受限','redirect':'API 地址发生重定向','request_rejected':'模型拒绝请求','tls':'TLS 连接失败','response_format':'模型响应格式不兼容','timeout':'模型响应超时','dns':'无法解析模型地址','network':'无法连接模型服务','provider_error':'模型服务暂时异常','http_error':'模型接口返回异常','unconfigured':'尚未配置 AI','stale':'数据已更新，正在重新排队','processing':'AI 处理未完成'}
-BLOCK={'auth','not_found','redirect','request_rejected','tls','response_format','http_error','processing'}
 
 def init_queue(db):
  b=GatewayBusiness(db)
@@ -36,9 +36,9 @@ def local_receipt(db,request_id,text,recorded_at,reply):
 def history(db):
  b=GatewayBusiness(db)
  try:
-  rows=b.rows("SELECT j.id AS jobId,q.request_id AS requestId,r.text,r.recorded_at AS recordedAt,j.status,j.reply,j.updated_at AS replyVersion,j.last_error,c.refs_json,json_extract(c.context_json,'$.entry.trigger') AS reflectionTrigger,d.error_code AS errorCode,d.error_serial AS errorSerial,d.seen_version FROM chat_delivery d JOIN ai_jobs j ON j.id=d.job_id JOIN raw_inputs r ON r.id=j.input_id JOIN chat_context c ON c.input_id=r.id LEFT JOIN chat_requests q ON q.job_id=j.id LEFT JOIN chat_approvals a ON a.job_id=j.id WHERE j.status!='cancelled' OR a.status='rejected' ORDER BY r.recorded_at,r.rowid")
+  rows=b.rows("SELECT j.id AS jobId,q.request_id AS requestId,r.text,r.recorded_at AS recordedAt,j.status,j.reply,j.updated_at AS replyVersion,j.last_error,a.status AS approval_status,c.refs_json,json_extract(c.context_json,'$.entry.trigger') AS reflectionTrigger,d.error_code AS errorCode,d.error_serial AS errorSerial,d.seen_version FROM chat_delivery d JOIN ai_jobs j ON j.id=d.job_id JOIN raw_inputs r ON r.id=j.input_id JOIN chat_context c ON c.input_id=r.id LEFT JOIN chat_requests q ON q.job_id=j.id LEFT JOIN chat_approvals a ON a.job_id=j.id WHERE j.status!='cancelled' OR a.status='rejected' ORDER BY r.recorded_at,r.rowid")
   for r in rows:
-   r['refs']=json.loads(r.pop('refs_json'));r['approval']=r['last_error']=='approval_required';r['hasReply']=r['status']=='succeeded' or r['approval'] or r['status']=='cancelled';r['unread']=r['hasReply'] and r['seen_version']!=r['replyVersion'];r.pop('seen_version');r.pop('last_error');r['error']=ERRORS.get(r['errorCode']);
+   r['refs']=json.loads(r.pop('refs_json'));r['approval']=r.pop('approval_status')=='pending' and r['last_error']=='approval_required';r['hasReply']=r['status']=='succeeded' or r['approval'] or r['status']=='cancelled';r['unread']=r['hasReply'] and r['seen_version']!=r['replyVersion'];r.pop('seen_version');r.pop('last_error');r['error']=ERRORS.get(r['errorCode']);
    if r['approval']:r['reply']='请确认下方提案。'
    if r['status']=='cancelled':r['reply']='已拒绝，未修改业务数据。'
   for r in b.rows('SELECT * FROM chat_local_receipts ORDER BY recorded_at,request_id'):
@@ -64,14 +64,25 @@ def reset_errors(db):
    b.c.execute("UPDATE ai_jobs SET available_at=? WHERE status IN ('queued','retry') AND COALESCE(last_error,'')!='approval_required' AND id IN (SELECT job_id FROM chat_delivery)",(now(),));b.c.execute('UPDATE chat_delivery SET error_code=NULL')
  finally:b.c.close()
 
+def delivery_head(b):
+ # A pending proposal waits outside FIFO. Never skip a blocked or delayed head.
+ return b.c.execute("""SELECT j.*,d.error_code,a.status AS approval_status,
+   CASE WHEN json_extract(c.context_json,'$.entry.type')='collaborationReflection'
+        THEN 1 ELSE 0 END AS reflection
+   FROM chat_delivery d JOIN ai_jobs j ON j.id=d.job_id
+   JOIN chat_context c ON c.input_id=j.input_id
+   LEFT JOIN chat_approvals a ON a.job_id=j.id
+   WHERE j.status IN ('queued','retry','running')
+     AND COALESCE(j.last_error,'')!='approval_required'
+   ORDER BY reflection,d.rowid LIMIT 1""").fetchone()
+
 def step(db,model):
  """Process at most one job; head-of-line failure blocks later inputs."""
  b=GatewayBusiness(db)
  try:
-  row=b.c.execute("SELECT j.*,d.error_code,CASE WHEN json_extract(c.context_json,'$.entry.type')='collaborationReflection' THEN 1 ELSE 0 END AS reflection FROM chat_delivery d JOIN ai_jobs j ON j.id=d.job_id JOIN raw_inputs r ON r.id=j.input_id JOIN chat_context c ON c.input_id=r.id WHERE j.status IN ('queued','retry','running') AND COALESCE(j.last_error,'')!='approval_required' ORDER BY reflection,d.rowid LIMIT 1").fetchone()
-  if not row:return False
+  row=delivery_head(b);stamp=now()
+  if not row or interpret(row,stamp).queue_wait(row,stamp):return False
   ident=row['id'];code=row['error_code']
-  if row['status']=='running' and row['lease_until']>now() or row['available_at']>now() or code in BLOCK and not (row['reflection'] and code=='processing'):return False
   if model is None:
    if code!='unconfigured':b.c.execute("UPDATE chat_delivery SET error_code='unconfigured',error_serial=error_serial+1 WHERE job_id=?",(ident,))
    return False

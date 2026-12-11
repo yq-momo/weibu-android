@@ -2,6 +2,7 @@
 import datetime as dt, json, hashlib, urllib.request, urllib.parse, urllib.error, socket, ssl
 from zoneinfo import ZoneInfo
 from change_tracking import TrackedBusiness
+from chat_state import interpret, owns_attempt
 from service import Conflict, now, uid, dump, required_text
 from business import check_fields
 from review import Review
@@ -221,21 +222,37 @@ class GatewayBusiness(TrackedBusiness):
     self.c.execute('INSERT INTO command_receipts VALUES(?,?,?,?,?,?,?)',(op,fp,'user','captureContext',rev,rev+1,t))
   return {'inputId':raw_id,'jobId':job_id,'revision':rev if queued else rev+1},full,context
  def chat_job(self,ident):
-  j=self.c.execute('SELECT j.*,r.text,r.conversation_id,r.recorded_at AS captured_at,c.context_json,c.refs_json AS ui_refs FROM ai_jobs j JOIN raw_inputs r ON r.id=j.input_id JOIN chat_context c ON c.input_id=r.id WHERE j.id=? AND j.scene=\'communicate\'',(ident,)).fetchone()
+  j=self.c.execute('SELECT j.*,r.text,r.conversation_id,r.recorded_at AS captured_at,c.context_json,c.refs_json AS ui_refs,a.status AS approval_status FROM ai_jobs j JOIN raw_inputs r ON r.id=j.input_id JOIN chat_context c ON c.input_id=r.id LEFT JOIN chat_approvals a ON a.job_id=j.id WHERE j.id=? AND j.scene=\'communicate\'',(ident,)).fetchone()
   if not j:raise ValueError('unknown chat job')
   return dict(j)
  def chat_job_result(self,ident):
-  j=self.chat_job(ident);status=j['status'];approval=j['last_error']=='approval_required';active=status=='running' and j['lease_until']>now();retryable=status in ('queued','retry') and not approval or status=='running' and not active
+  j=self.chat_job(ident);status=j['status']
+  state=interpret(j,now())
+  active,retryable,approval=state.active,state.retryable,state.approval
   text=j['reply'] if status=='succeeded' else '待你确认提案，尚未写入。' if approval else '已取消处理，原话仍保留。' if status=='cancelled' else '原话已保存，AI 正在处理。' if active else '原话已保存，可从待处理列表重试。' if retryable else '原话已保存，处理未完成。'
   return {'jobId':ident,'text':text or '已处理。','persisted':True,'revision':self.rev(),'jobStatus':status,'pending':retryable or active,'approvalRequired':approval,'retryable':retryable}
  def pending_chat_jobs(self):
-  rows=self.rows("SELECT j.id,r.text,r.recorded_at,j.status,j.lease_until,j.attempt,q.request_id FROM ai_jobs j JOIN raw_inputs r ON r.id=j.input_id JOIN chat_context c ON c.input_id=r.id LEFT JOIN chat_requests q ON q.job_id=j.id WHERE j.scene='communicate' AND j.status IN ('queued','retry','running') AND COALESCE(j.last_error,'')!='approval_required' ORDER BY r.recorded_at,j.id")
-  t=now();return [{'id':x['id'],'input':x['text'],'recordedAt':x['recorded_at'],'status':x['status'] if x['status']!='running' or x['lease_until']>t else 'retry','retryable':x['status']!='running' or x['lease_until']<=t,'attempt':x['attempt'],'requestId':x['request_id']} for x in rows]
+  rows=self.rows("""SELECT j.id,r.text,r.recorded_at,j.status,j.lease_until,j.lease_token,
+                   j.attempt,j.last_error,q.request_id,a.status AS approval_status
+                   FROM ai_jobs j JOIN raw_inputs r ON r.id=j.input_id
+                   JOIN chat_context c ON c.input_id=r.id
+                   LEFT JOIN chat_requests q ON q.job_id=j.id
+                   LEFT JOIN chat_approvals a ON a.job_id=j.id
+                   WHERE j.scene='communicate' AND j.status IN ('queued','retry','running')
+                   ORDER BY r.recorded_at,j.id""")
+  t=now();pending=[]
+  for j in rows:
+   state=interpret(j,t)
+   if not (state.active or state.retryable):continue
+   status='retry' if j['status']=='running' and not state.active else j['status']
+   pending.append({'id':j['id'],'text':j['text'],'recordedAt':j['recorded_at'],'status':status,
+                   'attempt':j['attempt'],'requestId':j['request_id'],'retryable':state.retryable})
+  return pending
  def cancel_chat_job(self,ident):
   with self.tx():
    j=self.chat_job(ident);t=now()
    if j['status']=='cancelled':return self.chat_job_result(ident)
-   if j['last_error']=='approval_required' or j['status'] not in ('queued','retry','running') or j['status']=='running' and j['lease_until']>t:raise Conflict('job cannot be cancelled now')
+   if not interpret(j,t).retryable:raise Conflict('job cannot be cancelled now')
    self.c.execute("UPDATE ai_jobs SET status='cancelled',lease_token=NULL,lease_until=NULL,last_error=NULL,updated_at=? WHERE id=?",(t,ident));return self.chat_job_result(ident)
  def pending_approvals(self):
   rows=self.rows("SELECT a.job_id,a.base_revision,a.preview_json,r.text FROM chat_approvals a JOIN ai_jobs j ON j.id=a.job_id JOIN raw_inputs r ON r.id=j.input_id WHERE a.status='pending' ORDER BY a.created_at,a.job_id")
@@ -278,7 +295,7 @@ class GatewayBusiness(TrackedBusiness):
    a=self.c.execute('SELECT status FROM chat_approvals WHERE job_id=?',(ident,)).fetchone()
    if not a:raise ValueError('unknown approval')
    if a['status']=='rejected':return {'status':'rejected','revision':self.rev()}
-   if a['status']!='pending':raise Conflict('approval already resolved')
+   if not interpret(self.chat_job(ident),now()).approval:raise Conflict('approval already resolved')
    t=now();self.c.execute("UPDATE chat_approvals SET status='rejected',resolved_at=? WHERE job_id=?",(t,ident));self.c.execute("UPDATE ai_jobs SET status='cancelled',last_error=NULL,updated_at=? WHERE id=?",(t,ident))
    return {'status':'rejected','revision':self.rev()}
  def commit_proposal(self,job,proposal,read_only=False,*,approval_revision=None):
@@ -291,17 +308,17 @@ class GatewayBusiness(TrackedBusiness):
   if not isinstance(commands,list) or len(commands)>32 or (read_only and commands):raise ValueError('write not authorized in this scene')
   if not isinstance(evidence,list) or len(evidence)>100:raise ValueError('invalid evidence')
   with self.operation('ai','chatApply',job['id']),self.tx():
-   t=now();j=self.c.execute('SELECT * FROM ai_jobs WHERE id=?',(job['id'],)).fetchone();base=self.rev()
+   t=now();j=self.chat_job(job['id']);base=self.rev()
    if approval_revision is not None:
     a=self.c.execute('SELECT * FROM chat_approvals WHERE job_id=?',(job['id'],)).fetchone()
     if a['status']=='applied':return {'status':'applied','revision':base,'duplicate':True,'text':'已确认并保存。','persisted':True}
-    if a['status']!='pending' or not j or j['status']!='retry' or j['last_error']!='approval_required':raise Conflict('approval no longer pending')
+    if not interpret(j,t).approval:raise Conflict('approval no longer pending')
     if a['base_revision']!=base or approval_revision!=base:raise Conflict('数据已变化，不能确认旧提案；请拒绝并重新发起。')
-   elif not j or j['status']!='running' or j['lease_token']!=job['lease_token'] or j['lease_until']<=t or j['base_revision']!=base:raise Conflict('AI result stale; please retry using current data')
+   elif not owns_attempt(j,job,t) or j['approval_status'] is not None or j['base_revision']!=base:raise Conflict('AI result stale; please retry using current data')
    # The caller can restrict a job further, never grant a stored read-only
    # job write access. Check again when applying an older approval.
    if commands:
-    entry=json.loads(self.chat_job(j['id'])['context_json']).get('entry') or {}
+    entry=json.loads(j['context_json']).get('entry') or {}
     if entry.get('type') in ('review',REFLECTION_MODE):raise ValueError('write not authorized in this scene')
    for e in evidence:
     check_fields(e,['type','id']);
