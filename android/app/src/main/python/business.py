@@ -1,5 +1,6 @@
 """Deterministic command routing. No model dependency. Single writer transaction."""
 from service import Service, Conflict, now, uid, dump, required_text
+from week_reads import read_week
 import datetime as dt, hashlib, json
 from zoneinfo import ZoneInfo
 
@@ -114,24 +115,11 @@ class Business(Service):
         own=not self.c.in_transaction
         if own:self.c.execute('BEGIN')
         try:
-            app=dict(self.c.execute('SELECT * FROM app_state WHERE id=1').fetchone());tz=ZoneInfo(app['timezone'] or 'Asia/Shanghai');today=dt.datetime.now(tz).date();end=today+dt.timedelta(days=6);start=today.isoformat();last=end.isoformat()
+            app=dict(self.c.execute('SELECT * FROM app_state WHERE id=1').fetchone());tz=ZoneInfo(app['timezone'] or 'Asia/Shanghai');today=dt.datetime.now(tz).date();start=today.isoformat()
             version=self.c.execute('PRAGMA user_version').fetchone()[0];v8=version>=8
             tasks=self.rows("SELECT id,title,status,due_at,outcome"+(',review_after,hold_reason,hold_kind' if version==8 else ',hold_reason,hold_kind,method_scope' if version>=9 else '')+" FROM items WHERE status!='deleted' ORDER BY id")
             actions=self.rows("SELECT id,item_id AS itemId,title,status,estimated_minutes AS minutes,note,completion_criterion AS completionCriterion FROM actions WHERE status!='deleted' ORDER BY id")
-            plans=[]
-            for p in self.rows("SELECT * FROM day_plans WHERE day BETWEEN ? AND ? OR (day>? AND EXISTS(SELECT 1 FROM plan_units u WHERE u.day=day_plans.day AND u.status IN ('scheduled','completed'))) OR (day<? AND EXISTS(SELECT 1 FROM plan_units u WHERE u.day=day_plans.day AND u.status='scheduled')) ORDER BY day",(start,last,last,start)):
-                units=[];baseline=[];prefix=True
-                for u in self.rows("SELECT * FROM plan_units WHERE day=? AND status IN('scheduled','completed') ORDER BY position",(p['day'],)):
-                    ids=[r['action_id'] for r in self.rows('SELECT action_id FROM plan_unit_actions WHERE unit_id=? ORDER BY member_position IS NULL,member_position,action_id',(u['id'],))]
-                    units.append({'id':u['id'],'actionIds':ids});prefix=prefix and u['is_baseline']==1
-                    if prefix:baseline.extend(ids)
-                plans.append({'date':p['day'],'units':units,'baselineActionIds':baseline})
-            directions=self.rows("SELECT id,day AS date,intended_outcome AS text,item_id AS itemId FROM day_directions WHERE status='active' AND day BETWEEN ? AND ?",(start,last));schedules=[]
-            for e in self.rows("SELECT * FROM calendar_events WHERE status!='cancelled' AND julianday(starts_at)<julianday(?) AND julianday(ends_at)>julianday(?)",(dt.datetime.combine(end+dt.timedelta(days=1),dt.time.min,tz).isoformat(),dt.datetime.combine(today,dt.time.min,tz).isoformat())):
-                a,b=[dt.datetime.fromisoformat(e[k]).astimezone(tz) for k in ('starts_at','ends_at')]
-                for n in range(7):
-                    d=today+dt.timedelta(days=n);lo=dt.datetime.combine(d,dt.time.min,tz);hi=lo+dt.timedelta(days=1)
-                    if a<hi and b>lo:schedules.append({'id':e['id'],'date':d.isoformat(),'title':e['title'],'start':max(a,lo).strftime('%H:%M'),'end':('24:00' if b>=hi else b.strftime('%H:%M'))})
+            plans,schedules,directions=read_week(self.rows,today,tz,extended=True)
             stamp=now();preferences=self.rows("SELECT id,content AS title,certainty AS source FROM personal_knowledge WHERE status='active' AND (valid_from IS NULL OR julianday(valid_from)<=julianday(?)) AND (valid_until IS NULL OR julianday(valid_until)>julianday(?)) ORDER BY id",(stamp,stamp))
             growth,awards,coverage=[],[],{}
             if version==10 and include_history:
