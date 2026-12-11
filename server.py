@@ -3,7 +3,7 @@ import argparse,json,sqlite3,sys,os,secrets,threading,urllib.parse,hmac,re,hashl
 from pathlib import Path
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 ROOT=Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT/'modules'))
-from gateway import GatewayBusiness, Model, init_db, run_chat, process_chat_job
+from gateway import GatewayBusiness, Model, init_db, run_chat, process_chat_job, ConfigurationChanged
 from service import Conflict, now
 from chat_queue import init_queue, submit, history, seen, reset_errors, local_receipt, Worker
 from reflection import Reflections
@@ -13,6 +13,21 @@ from release_info import VERSION_NAME, VERSION_CODE, init_feedback, record_feedb
 DIRECT={'deleteAction','replaceActions','deleteItem','capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
 class LocalServer(ThreadingHTTPServer):
  daemon_threads=False
+ def bind_model(self):
+  """Capture under config_lock. Order first dispatch against configuration publication."""
+  provider,generation=self.model,self.config_generation
+  if provider is None:return None
+  started=False
+  def send(messages,tools):
+   nonlocal started
+   if not started:
+    with self.config_lock:
+     if generation!=self.config_generation:raise ConfigurationChanged()
+     started=True
+   # No lock during transport. An in-flight conversation stays with its provider.
+   return provider(messages,tools)
+  return send
+
  def publish_config(self, config, model):
   """Caller holds config_lock. Even saving identical settings starts a new generation."""
   target=self.config_path
@@ -146,7 +161,7 @@ class Handler(BaseHTTPRequestHandler):
      b=GatewayBusiness(self.server.db);return self.reply(200,b.cancel_chat_job(p['id']))
     b=GatewayBusiness(self.server.db)
     if b.c.execute('SELECT 1 FROM chat_delivery WHERE job_id=?',(p['id'],)).fetchone():raise Conflict('queued messages are processed automatically')
-    with self.server.config_lock:model=self.server.model
+    with self.server.config_lock:model=self.server.bind_model()
     return self.reply(200,process_chat_job(self.server.db,p['id'],model))
    if self.path=='/api/approvals':
     if set(p)!={'id','accept','expectedRevision'}:raise ValueError('invalid approval')
@@ -168,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
      return self.reply(200,{'text':reply,'persisted':True,'productFeedback':record,'committedCommandCount':0,'pending':False,'approvalRequired':False})
     if self.path=='/api/chat-submit':
      out=submit(self.server.db,p);self.server.worker.wake.set();return self.reply(200,{**out,'configured':bool(self.server.model)})
-    with self.server.config_lock:model=self.server.model
+    with self.server.config_lock:model=self.server.bind_model()
     return self.reply(200,run_chat(self.server.db,p,model))
    if self.path!='/api/command':return self.reply(404,{'error':'not found'})
    k=p.pop('type');op=p.pop('opId');rev=p.pop('expectedRevision');b=GatewayBusiness(self.server.db)

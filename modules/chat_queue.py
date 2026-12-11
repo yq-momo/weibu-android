@@ -1,7 +1,7 @@
 """Durable local chat queue. A single worker processes captured input in FIFO order."""
 import json, threading
 from contextlib import nullcontext
-from gateway import GatewayBusiness, ModelError, execute_claimed_chat
+from gateway import ConfigurationChanged, GatewayBusiness, ModelError, execute_claimed_chat
 from chat_state import interpret, waiting_for_approval
 from service import now, Conflict
 
@@ -98,7 +98,7 @@ def _claim_head(b, model):
 def _retry(b, job, exc, changed):
     # Old transport errors say nothing about the new configuration. A stale
     # business decision or invalid proposal still needs its own normal policy.
-    if changed and isinstance(exc, ModelError):
+    if isinstance(exc, ConfigurationChanged) or (changed and isinstance(exc, ModelError)):
         return b.retry_attempt(job)
     code = exc.code if isinstance(exc, ModelError) else 'stale' if isinstance(exc, Conflict) else 'processing'
     if code not in ERRORS:
@@ -124,7 +124,7 @@ def step(db, model=None, *, runtime=None):
         lock = runtime.config_lock if runtime is not None else nullcontext()
         with lock:
             if runtime is not None:
-                model = runtime.model
+                model = runtime.bind_model()
                 generation = runtime.config_generation
             if model is None and row['error_code'] == 'unconfigured':
                 return False

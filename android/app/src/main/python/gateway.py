@@ -431,6 +431,9 @@ def init_db(path):
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
  def redirect_request(self,*args,**kwargs):return None
+class ConfigurationChanged(Conflict):
+ """The provider was replaced before this attempt began sending."""
+
 class ModelError(RuntimeError):
  def __init__(self,code,message,http_status=None):
   super().__init__(message);self.code=code;self.http_status=http_status
@@ -511,6 +514,9 @@ def process_chat_job(path,ident,model):
    try:job=b.claim_in_tx(ident,900,stamp)
    except Conflict:return b.chat_job_result(ident)
   try:return execute_claimed_chat(b,job,model,path)
+  except ConfigurationChanged:
+   b.retry_attempt(job)
+   return b.chat_job_result(ident)
   except Exception:
    b.retry_attempt(job)
    raise

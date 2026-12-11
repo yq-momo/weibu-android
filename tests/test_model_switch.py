@@ -16,7 +16,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "modules")]
 import server as server_module
-from gateway import ModelError
+from gateway import ModelError, execute_claimed_chat
 from server import make_server
 
 
@@ -141,6 +141,44 @@ class ModelSwitchHTTPTests(unittest.TestCase):
             self.assertEqual(self.item_titles(), [])
         finally:
             release.set()
+
+    def test_replace_before_first_dispatch_does_not_contact_old_provider(self):
+        def pause_before_dispatch(*args):
+            entered.set()
+            if not release.wait(5):
+                raise AssertionError("dispatch not released")
+            return execute_claimed_chat(*args)
+
+        self.models["B"] = lambda *_: calls.append("B") or {"content": "B"}
+        for queued in (True, False):
+            with self.subTest(queued=queued):
+                entered, release = threading.Event(), threading.Event()
+                calls = []
+                server = self.start(lambda *_: calls.append("A") or {"content": "A"})
+                try:
+                    owner = "chat_queue" if queued else "gateway"
+                    path = "/api/chat-submit" if queued else "/api/chat"
+                    payload = {"requestId": path, "text": "领取后切换",
+                               "expectedRevision": self.http(server, "/api/state")["revision"]}
+                    result = []
+                    with patch(owner + ".execute_claimed_chat", side_effect=pause_before_dispatch):
+                        thread = threading.Thread(target=lambda: result.append(self.http(server, path, payload)))
+                        thread.start()
+                        try:
+                            self.assertTrue(entered.wait(3))
+                            self.save(server, "B")
+                        finally:
+                            release.set()
+                            thread.join(5)
+                        self.assertEqual(len(result), 1)
+                        if queued:
+                            self.wait_history(server, lambda rs: rs[0]["status"] == "succeeded")
+                            self.assertEqual(calls, ["B"])
+                        else:
+                            self.assertEqual(result[0]["jobStatus"], "retry")
+                            self.assertEqual(calls, [])  # Never turn a manual retry into automatic delivery.
+                finally:
+                    self.stop(server)
 
     def test_new_config_saved_before_old_auth_failure(self):
         self.failure_timing(save_before_failure=True)
