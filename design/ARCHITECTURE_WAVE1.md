@@ -1,6 +1,31 @@
 # 微步首批架构重构交接
 
-基线为 [352278c](https://github.com/yq-momo/weibu-android/commit/352278c7e77396d1043ed84fff3e32bb4d7daf40)。审查以整合 PR 的最新提交和模拟合并树为准。专项分支用于追溯，部分修复只在整合线上。无需另行合入专项分支。
+[PR #14](https://github.com/yq-momo/weibu-android/pull/14) 已获用户批准，于 2026-12-11 合入 `main`。首批架构的合并提交为 [e0cae7d](https://github.com/yq-momo/weibu-android/commit/e0cae7d36d1dd476d404e1fb2107be47a4ae088a)。这是核对历史的固定提交，后续开发从包含它的最新 `origin/main` 新建独立分支。
+
+## 已整合范围
+
+| 专项 | 当时的分支 | 已包含的分支头 |
+|---|---|---|
+| T1 任务状态与动作资格、T2 尝试身份与结算 | `refactor/attempt-settlement-1211` | [8014c8a](https://github.com/yq-momo/weibu-android/commit/8014c8a5836c9ddaeaa8a7a7d8a5a1e1d2495d34) |
+| R1 共享计划事实 | `refactor/week-reads-1211` | [aaa0787](https://github.com/yq-momo/weibu-android/commit/aaa0787a9d1f75fdd1d1aa446eb9a5e9fc54a189) |
+| R2 读取一致性与上下文保护 | `refactor/read-snapshot-1211` | [d37bbfb](https://github.com/yq-momo/weibu-android/commit/d37bbfb60b3a587a425fa1d539ead7b67cfabd99) |
+| F1 前端统一组装 | `refactor/page-assembly-1211` | [5b43ac3](https://github.com/yq-momo/weibu-android/commit/5b43ac3b6e80808d489915ed23fdce66110646d9) |
+| 五项整合与独立审查修复 | `integration/architecture-wave1-1211` | [9e14ec8](https://github.com/yq-momo/weibu-android/commit/9e14ec83503566884ab826ce48cc7ab897c33b06) |
+
+以上提交均为合并提交的祖先。保留原分支供追溯，不再合入或逐条摘取。首次外发、历史投递和旧页面兼容修复有一部分只在整合线上。可用以下命令核对后续基线，祖先检查失败时先排查浅克隆或主线变化。
+
+```sh
+git fetch origin main
+git merge-base --is-ancestor e0cae7d36d1dd476d404e1fb2107be47a4ae088a origin/main
+git log -1 --oneline origin/main
+```
+
+## 合并验收记录
+
+- 前一基线为 [PR #13](https://github.com/yq-momo/weibu-android/pull/13) 的 [352278c](https://github.com/yq-momo/weibu-android/commit/352278c7e77396d1043ed84fff3e32bb4d7daf40)。实际合并保留了 17 个提交，两个父提交依次为该基线和获批的 [9e14ec8](https://github.com/yq-momo/weibu-android/commit/9e14ec83503566884ab826ce48cc7ab897c33b06)。整合头、模拟合并提交 `08deaa2121c3887358b090bb11cb2675adf125d1` 与实际合并提交的树均为 `33a32625c18ea8affc03ff5c08f41d3925c05a6c`。
+- [整合分支](https://github.com/yq-momo/weibu-android/actions/runs/48784960823)、[PR 模拟合并](https://github.com/yq-momo/weibu-android/actions/runs/48784969579) 和 [合并后主线](https://github.com/yq-momo/weibu-android/actions/runs/48791757017) 的 `weibu-quality` 均通过。已核对各次运行的 16 个步骤及证据上传。产物按工作流保留 3 天，过期后可按下文复跑。
+- 在 [e0cae7d](https://github.com/yq-momo/weibu-android/commit/e0cae7d36d1dd476d404e1fb2107be47a4ae088a) 的干净检出上，本地 140 项单测通过，20 个受控 Android 镜像文件一致，19 组脚本退出码均为 0。包括 390×844 和 320×640 两组真实环回 HTTP、15 个浏览器脚本、11 个恢复场景及一次进程强杀。使用临时 SQLite 和合成记录。预览测试仍有 SQLite `ResourceWarning`。候选和旧基线出现过浏览器关闭时的 `TargetClosedError`，本次主线本地复跑未复现。
+- 这次验收覆盖源码和 Web 行为。Android 编译、WebView 真机、启动恢复、写等待、覆盖升级与数据保留仍待验证。真实模型、配置文件替换与数据库清错之间断电的恢复也未验证。未操作正式签名或发布 APK。
 
 ## 修改入口
 
@@ -50,7 +75,10 @@ python tests/browser_projection_rc2.py
 
 ## 给开发 Harness 的反馈
 
-- 分工以修改交界为准。周读取、快照和结算都会改网关，专项先在隔离树取证，由一处合并调用点并重新生成镜像。只核对源文件会漏掉 Android 检查。
-- 交接同时提供提交与树标识。固定旧树的反例脚本即使传入新目录也可能仍在测基线。对照脚本要输出实际取用的树。
-- 兼容入口要核对真实响应字段。状态测试全绿时，旧版重试页面仍曾因 `input` 被误写成 `text` 而丢失原话展示。已补接口断言并复跑浏览器。旧投影脚本则需依据当前设计分别核验同卡标题、完成标准和可选时长。
-- 外部 AI 的静态判断用于选择反例，最终结果来自实际工作树、独立复测与 PR CI。变更后应区分已复验范围与仍待验证的宿主行为。
+| 本轮证据 | 可复用的做法 |
+|---|---|
+| R1、R2、T2 都要接入网关，F1 与后端又共享 Android 镜像生成流程 | 各负责人在独立分支验证专项行为。指定一人接入重叠调用点，最后统一生成镜像、核对差异。交接列出仅在整合线修正的行为。 |
+| 先保存 B 再收到 A 的失败，与 A 已绑定但尚未外发时保存 B，暴露了不同问题。后者由 [f56d127](https://github.com/yq-momo/weibu-android/commit/f56d12700721fd710c8362dbef8bb6c576a3c409) 修复 | 独立审查者改变事件顺序，用屏障控制外发和结算。记录两个模型各自的调用次数、两条消息终态和重启结果。见 [配置切换测试](../tests/test_model_switch.py)。 |
+| 两名审查者用旧版补录行复现了手动消息自动发送。[91637d0](https://github.com/yq-momo/weibu-android/commit/91637d0e7199d68d94c18fe8f6f10d096383cb50) 修正来源判定，[9e14ec8](https://github.com/yq-momo/weibu-android/commit/9e14ec83503566884ab826ce48cc7ab897c33b06) 清除手动失败后残留的自动错误 | 同时构造有回执、缺回执、指纹不符的历史数据。检查启动、自动队首、显式重试和结算四处，并验证真正的队列仍不可绕过。独立复验应重放原反例。 |
+| 状态测试通过时，旧页面仍因 `input` 被写为 `text` 无法显示原话。[ceb68a0](https://github.com/yq-momo/weibu-android/commit/ceb68a098eb939de2f409560e19a3bf4fde7c5ed) 恢复字段 | 将 [HTTP 字段断言](../tests/test_chat_state.py) 和 [旧版消费端](../tests/browser_jobs_rc2.py) 成对执行。遇到脚本与设计冲突，按有效契约逐项验证，如 [标题、完成标准及可选时长](../tests/browser_projection_rc2.py)。 |
+| 对照脚本可在传入新目录后继续读取写死的旧树。当前 CI 也未运行全部旧桥接脚本 | 输出实际工作目录、提交与树，分别核对基线、候选、模拟合并与实际主线。记录每组触发事件、步骤、产物和未测项。分开标明静态建议、独立复现、修复后复验和用户授权。 |

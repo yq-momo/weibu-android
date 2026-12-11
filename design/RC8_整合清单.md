@@ -1,5 +1,7 @@
 # RC8 整合清单
 
+> 历史记录。[PR #13](https://github.com/yq-momo/weibu-android/pull/13) 已整合 #10 的获批成果与工程修复。随后 [PR #14](https://github.com/yq-momo/weibu-android/pull/14) 已合入[首批架构重构](ARCHITECTURE_WAVE1.md)。以下授权范围及待办均按 RC8 当时记录保留，开发请从最新 `origin/main` 起步。
+
 用户授权：除独立 AI 安全 PR #4 外，其余专项纳入整合。#4 保持独立，不引入 intent_guard；原有事务权限和真实回执不删除。
 
 | 专项 | 源提交 | 保留内容 |
