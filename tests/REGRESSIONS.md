@@ -8,6 +8,7 @@
 | WB-PREVIEW-002 | 私有预览拒绝未授权、异源写入、模型配置/更新 | tests/test_preview_infrastructure.py | unittest |
 | WB-PREVIEW-003 | 空态、典型、8行动夹具彼此独立 | tests/test_preview_infrastructure.py | unittest |
 | WB-PREVIEW-004 | Android 准备流程使用洁净原始种子 | tests/test_preview_infrastructure.py | unittest；非 APK 安装测试 |
+| WB-PREVIEW-005 | 非 watch 预览子进程退出码必须传给调用方，并在成功/失败退出后清理 | tests/test_preview_sync.py | 模拟 Child；无真实服务、无 URL 输出 |
 | WB-E2E-001 | 编辑标题与预计用时 | tests/preview_acceptance.py | PNG、Trace、SQLite |
 | WB-E2E-002 | 完成、刷新、撤销、刷新及反向事件 | tests/preview_acceptance.py | PNG、Trace、SQLite |
 | WB-E2E-003 | 规划、生长、反馈写入 | tests/preview_acceptance.py | PNG、Trace、SQLite |

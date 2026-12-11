@@ -146,7 +146,9 @@ def main():
                 if not current:
                     raise SystemExit('No verified current preview: '+status+'; choose explicit verified candidate or wait for main CI.')
                 if not a.watch:
-                    current.process.wait()
+                    returncode=current.process.wait()
+                    if returncode:
+                        raise SystemExit(returncode)
                     break
                 for _ in range(120):
                     if current.process.poll() is not None:raise RuntimeError('preview process exited')

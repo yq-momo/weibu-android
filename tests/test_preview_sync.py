@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
+import preview_sync
 from preview_sync import choose_run, valid_ref, private_token, child_env, WORKFLOW
 class PreviewSyncTests(unittest.TestCase):
     def test_only_exact_latest_successful_push(self):
@@ -44,3 +45,49 @@ class PreviewSyncTests(unittest.TestCase):
             env=child_env('x','main','a'*40,1,Path('/tmp/status'),'empty')
             self.assertNotIn('GH_TOKEN',env);self.assertNotIn('GITHUB_TOKEN',env);self.assertNotIn('OPENAI_API_KEY',env)
             self.assertEqual(env['WEIBU_FIXTURE'],'empty')
+
+    def run_supervisor_with_child_exit(self, returncode):
+        class FakeProcess:
+            def wait(self):
+                return returncode
+
+        children=[]
+        class FakeChild:
+            def __init__(self, sha):
+                self.sha=sha
+                self.process=FakeProcess()
+                self.started=False
+                self.close_calls=0
+                children.append(self)
+            def start(self, env):
+                self.started=True
+            def close(self):
+                self.close_calls+=1
+
+        with tempfile.TemporaryDirectory() as td:
+            with patch.object(preview_sync, 'cmd', return_value='https://github.com/yq-momo/weibu-android.git'), \
+                 patch.object(preview_sync, 'inspect_remote', return_value=('a'*40, 17, 'CI passed')), \
+                 patch.object(preview_sync, 'Child', side_effect=FakeChild), \
+                 patch.object(Path, 'home', return_value=Path(td)), \
+                 patch.dict(os.environ, {'CODESPACE_NAME':'test-codespace',
+                                         'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN':'example.test'}), \
+                 patch('sys.argv', ['preview_sync.py']), \
+                 patch('builtins.print'):
+                if returncode:
+                    with self.assertRaises(SystemExit) as exit_result:
+                        preview_sync.main()
+                    self.assertEqual(exit_result.exception.code, returncode)
+                else:
+                    self.assertIsNone(preview_sync.main())
+        self.assertEqual(len(children), 1)
+        return children[0]
+
+    def test_non_watch_mode_propagates_child_failure_and_cleans_up(self):
+        child=self.run_supervisor_with_child_exit(23)
+        self.assertTrue(child.started)
+        self.assertEqual(child.close_calls, 1)
+
+    def test_non_watch_mode_accepts_success_and_cleans_up(self):
+        child=self.run_supervisor_with_child_exit(0)
+        self.assertTrue(child.started)
+        self.assertEqual(child.close_calls, 1)
