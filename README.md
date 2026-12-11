@@ -4,6 +4,8 @@
 
 ## 当前工作从哪里开始
 
+- [开发 Skills 能力索引](design/DEV_SKILLS.md)：按任务选择成熟的排障、架构设计和 PR 迭代能力；不替代工程规则或权限。
+
 - 开始开发前运行 `git fetch origin main`，核对 `git status --short --branch` 和 `git log -1 --oneline origin/main`。从更新后的 `origin/main` 新建独立分支。
 - [首批架构交接](design/ARCHITECTURE_WAVE1.md) 记录了 #14 已合入的五个专项、代码入口、验收记录与回退顺序。原专项及整合分支仅供追溯。产品规则以用户确认及有效设计为准，RC8 的整合历史见 [RC8 清单](design/RC8_整合清单.md)。
 - 产品中的 Skill 架构见 [`modules/SKILL_ARCHITECTURE.md`](modules/SKILL_ARCHITECTURE.md)：它讲通用 Skill、个性化认知、AI 判断和程序权限约束的分工；它不是仓库级 AI 操作指令、测试脚本或 CI 通过记录。自省 Skill 的实现与测试分别见 `modules/reflection_skill.py`、`tests/test_reflection_skill.py`、`tests/browser_reflection_rc8.py`。

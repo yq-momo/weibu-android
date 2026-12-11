@@ -9,6 +9,8 @@
 3. 本页说明如何启动及验收；`tests/REGRESSIONS.md` 是案例索引，实际覆盖以测试脚本的可执行断言为准；旧 RC 说明和报告只用于追溯。
 4. 产品中的 Skill 分工见 `modules/SKILL_ARCHITECTURE.md`，自省 Skill 的实现/测试见 `modules/reflection_skill.py` 和 `tests/test_reflection_skill.py`、`tests/browser_reflection_rc8.py`。Skill 架构说明不定义仓库操作流程，也不替代 CI 或程序权限检查。
 
+可按任务选择 [开发 Skills](DEV_SKILLS.md)，仅加载相关能力；不改变本页验收要求。
+
 ## CI 触发与结果核对
 
 配置来源：`.github/workflows/preview-ci.yml`。
