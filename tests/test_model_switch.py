@@ -219,6 +219,50 @@ class ModelSwitchHTTPTests(unittest.TestCase):
         finally:
             release.set()
 
+    def test_repeated_cutovers_drain_both_inputs_after_the_last_save(self):
+        entered, release = threading.Event(), threading.Event()
+        calls = {'A': 0, 'B': 0}
+        model_a, model_b = self.auth_pair(calls, entered, release)
+        self.models.update(A=model_a, B=model_b)
+        server = self.start(model_a)
+        try:
+            self.submit(server, 'burst-1')
+            self.assertTrue(entered.wait(3))
+            self.submit(server, 'burst-2')
+            for name in ['B', 'A'] * 5 + ['B']:
+                self.save(server, name)
+            self.assertEqual(calls, {'A': 1, 'B': 0})
+            release.set()
+            self.wait_history(server, lambda rows: len(rows) == 2 and
+                              all(r['status'] == 'succeeded' for r in rows))
+            self.assertEqual(calls, {'A': 1, 'B': 2})
+        finally:
+            release.set()
+
+    def test_inflight_tool_frames_never_switch_providers(self):
+        calls = []
+
+        def first(messages, tools):
+            calls.append('A')
+            if len(calls) == 1:
+                self.save(server, 'B')
+                return {'tool_calls': [{'id': 'read', 'type': 'function', 'function': {
+                    'name': 'get_context', 'arguments': '{"scene":"plan"}'}}]}
+            return {'content': 'A 已处理'}
+
+        def second(messages, tools):
+            calls.append('B')
+            self.assertNotIn('tool', [m['role'] for m in messages])
+            return {'content': 'B 已处理'}
+
+        self.models.update(A=first, B=second)
+        server = self.start(first)
+        self.submit(server, 'turn-1')
+        self.submit(server, 'turn-2')
+        self.wait_history(server, lambda rows: len(rows) == 2 and
+                          all(r['status'] == 'succeeded' for r in rows))
+        self.assertEqual(calls, ['A', 'A', 'B'])
+
     def test_same_value_resave_retries_blocked_attempt(self):
         entered, release = threading.Event(), threading.Event()
         calls = []

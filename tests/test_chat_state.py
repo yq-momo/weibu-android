@@ -83,6 +83,26 @@ class ChatStateTests(unittest.TestCase):
         self.assertTrue(message['unread'])
         self.assertFalse(message['approval'])
 
+    def test_restart_preserves_manual_retry_without_reenrolling_it(self):
+        # The captureContext receipt is durable evidence of a synchronous input.
+        # Existing delivery rows must keep their place and resume after restart.
+        manual, _, _ = self.b.save_input({'text': '手动处理', 'requestId': 'manual'})
+        interrupted, _, _ = self.b.save_input({'text': '中断的手动任务', 'requestId': 'int',
+                                               'expectedRevision': self.b.rev()})
+        self.b.claim(interrupted['jobId'])
+        queued = self.enqueue('自动处理')
+        self.b.claim(queued)
+        init_queue(self.db)
+        self.assertEqual(delivery_head(self.b)['id'], queued)
+        self.assertTrue(step(self.db, lambda *_: {'content': '队列已处理'}))
+        self.assertFalse(step(self.db, lambda *_: self.fail('manual input auto-dispatched')))
+        self.assertEqual(self.b.chat_job(manual['jobId'])['attempt'], 0)
+        self.assertTrue(self.b.chat_job_result(manual['jobId'])['retryable'])
+        self.assertTrue(self.b.chat_job_result(interrupted['jobId'])['retryable'])
+        self.assertEqual(self.b.chat_job(interrupted['jobId'])['attempt'], 1)
+        self.assertIsNone(delivery_head(self.b))
+        self.assertFalse(self.b.rows('SELECT * FROM chat_delivery WHERE job_id=?', (manual['jobId'],)))
+
     def test_http_retry_does_not_override_queue_ownership(self):
         s = make_server(self.db)
         thread = threading.Thread(target=s.serve_forever, kwargs={'poll_interval': .02})

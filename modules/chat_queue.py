@@ -13,9 +13,24 @@ def init_queue(db):
   with b.tx():
    b.c.execute('CREATE TABLE IF NOT EXISTS chat_delivery(job_id TEXT PRIMARY KEY REFERENCES ai_jobs(id), error_code TEXT, error_serial INTEGER NOT NULL DEFAULT 0, seen_version TEXT)')
    b.c.execute('CREATE TABLE IF NOT EXISTS chat_local_receipts(request_id TEXT PRIMARY KEY, text TEXT NOT NULL, recorded_at TEXT NOT NULL, reply TEXT NOT NULL)')
-   # Only chat-context jobs, never historical non-chat jobs.
-   b.c.execute("INSERT OR IGNORE INTO chat_delivery(job_id,seen_version) SELECT j.id,CASE WHEN j.status='succeeded' THEN j.updated_at ELSE NULL END FROM ai_jobs j JOIN chat_context c ON c.input_id=j.input_id JOIN raw_inputs r ON r.id=j.input_id WHERE j.scene='communicate' ORDER BY r.recorded_at,r.rowid")
-   b.c.execute("UPDATE ai_jobs SET status='retry',lease_token=NULL,lease_until=NULL,last_error='service_restarted',available_at=?,updated_at=? WHERE status='running' AND id IN (SELECT job_id FROM chat_delivery)",(now(),now()))
+   # Keep existing deliveries and historical replies. A matching captureContext
+   # receipt identifies an input saved for explicit retry, not automatic dispatch.
+   b.c.execute("""INSERT OR IGNORE INTO chat_delivery(job_id,seen_version)
+     SELECT j.id,CASE WHEN j.status='succeeded' THEN j.updated_at ELSE NULL END
+     FROM ai_jobs j JOIN chat_context c ON c.input_id=j.input_id
+     JOIN raw_inputs r ON r.id=j.input_id
+     WHERE j.scene='communicate' AND NOT (
+       j.status IN ('queued','running','retry') AND COALESCE(j.last_error,'')!='approval_required'
+       AND EXISTS (SELECT 1 FROM chat_requests q JOIN command_receipts x ON x.op_id=q.request_id
+                   WHERE q.job_id=j.id AND x.command_type='captureContext'
+                     AND x.request_fingerprint=q.fingerprint))
+     ORDER BY r.recorded_at,r.rowid""")
+   # The server has acquired exclusive ownership of the database. Release
+   # abandoned chat claims even when their retry is manual.
+   b.c.execute("""UPDATE ai_jobs SET status='retry',lease_token=NULL,lease_until=NULL,
+                  last_error='service_restarted',available_at=?,updated_at=?
+                  WHERE status='running' AND scene='communicate'
+                    AND input_id IN (SELECT input_id FROM chat_context)""",(now(),now()))
  finally:b.c.close()
 
 def submit(db,p,cancelled=False):
