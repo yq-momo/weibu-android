@@ -46,3 +46,16 @@
 - UI、情境化待办、排期和确认：tests/browser_ui_rc8.py、tests/browser_adaptive_actions_rc8.py、tests/browser_adaptive_intake_rc8.py、tests/browser_experience_rc8.py
 - 自省只读、七天触发与历史：tests/test_reflection_skill.py、tests/browser_reflection_rc8.py
 - CI 必须验证整合提交而非沿用各分支的历史通过记录。
+
+## 首批架构回归
+
+[实现边界、并发复验与回退](../design/ARCHITECTURE_WAVE1.md)。从根目录运行 `python -m unittest discover -s tests -v`，以下浏览器脚本另跑。
+
+| ID | 应保持的行为 | 可复验入口 |
+|---|---|---|
+| WB-T1-01 | 到期前、恰好到期、到期后判定一致。待批不被重领，队列不能绕过自动调度。重启保持手动入口，旧版错误补录的同步消息不自动派发，指纹不符不能绕过队列。待处理接口保留 `input` | `test_chat_state.py`、`browser_jobs_rc2.py` |
+| WB-T2-01 | A 迟到认证错误不封锁 B，A 迟到成功至多生效一次。覆盖 A→B→A、同值重存、连续换代、首次外发、工具回合、取消及权限收紧 | `test_model_switch.py` |
+| WB-T2-02 | 旧持有者不得覆盖后续尝试。失败和退避同事务，成功清错失败整笔回滚。配置文件替换前后分别注入故障 | `test_attempt_settlement.py` |
+| WB-R1-01 | 六类合成库核对 UI 和两个模型入口，保留保底、跨日、逾期和远期。页面投影抛错不阻断模型 | `test_week_reads_r1.py` |
+| WB-R2-01 | 双连接交错、事务归属、记录与版本、首轮和跨轮失效、网络期间写入、午夜、时区和方法到期 | `test_read_consistency.py` |
+| WB-F1-01 | 模板或脚本单独漂移均可发现。真实 HTTP 与 Android 预制页一致，缺源失败。旧桥接卡片未知时长不造值，设定与清空同步入库 | `test_page_assets.py`、`browser_projection_rc2.py` |

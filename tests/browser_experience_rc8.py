@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'modules')]
 from gateway import GatewayBusiness, init_db
+from page_assets import render_source
 from server import make_server
 
 with tempfile.TemporaryDirectory() as td:
@@ -42,7 +43,7 @@ with tempfile.TemporaryDirectory() as td:
                 return out
             # Browser transport bridge only; all API reads/writes reach the real server.
             page.expose_function('testHttp', forward)
-            html = (ROOT / 'frontend/index.html').read_text().replace('__WEIBU_SESSION__', server.token).replace('<head>', '<head><script>window.fetch=async(input,opts={})=>{const path=typeof input==="string"?input:input.pathname;const r=await window.testHttp(path,opts.method||"GET",opts.body||null);return new Response(r.body,{status:r.status,headers:{"Content-Type":"application/json"}})};</script>', 1).replace("new URL(typeof input==='string'?input:input.url??String(input),location.href)", "new URL(typeof input==='string'?input:input.url??String(input),'http://127.0.0.1')").replace('new URL(endpoint,location.href)', "new URL(endpoint,'http://127.0.0.1')").replace('fetch(url,{method:', 'fetch(url.pathname,{method:')
+            html = render_source(ROOT).decode('utf-8').replace('__WEIBU_SESSION__', server.token).replace('<head>', '<head><script>window.fetch=async(input,opts={})=>{const path=typeof input==="string"?input:input.pathname;const r=await window.testHttp(path,opts.method||"GET",opts.body||null);return new Response(r.body,{status:r.status,headers:{"Content-Type":"application/json"}})};</script>', 1).replace("new URL(typeof input==='string'?input:input.url??String(input),location.href)", "new URL(typeof input==='string'?input:input.url??String(input),'http://127.0.0.1')").replace('new URL(endpoint,location.href)', "new URL(endpoint,'http://127.0.0.1')").replace('fetch(url,{method:', 'fetch(url.pathname,{method:')
             page.goto('about:blank')
             page.set_content(html, wait_until='load')
             page.locator('[data-nav="plan"]').click()

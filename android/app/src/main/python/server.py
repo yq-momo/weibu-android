@@ -3,16 +3,50 @@ import argparse,json,sqlite3,sys,os,secrets,threading,urllib.parse,hmac,re,hashl
 from pathlib import Path
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 ROOT=Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT/'modules'))
-from gateway import GatewayBusiness, Model, init_db, run_chat, process_chat_job
+from gateway import GatewayBusiness, Model, init_db, run_chat, process_chat_job, ConfigurationChanged
 from service import Conflict, now
 from chat_queue import init_queue, submit, history, seen, reset_errors, local_receipt, Worker
 from reflection import Reflections
-from page_assets import assemble_page
+from page_assets import render_page
 from release_info import VERSION_NAME, VERSION_CODE, init_feedback, record_feedback, feedback_rows, export_feedback, channel_from_file, check_update
 
 DIRECT={'deleteAction','replaceActions','deleteItem','capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
 class LocalServer(ThreadingHTTPServer):
  daemon_threads=False
+ def bind_model(self):
+  """Capture under config_lock. Order first dispatch against configuration publication."""
+  provider,generation=self.model,self.config_generation
+  if provider is None:return None
+  started=False
+  def send(messages,tools):
+   nonlocal started
+   if not started:
+    with self.config_lock:
+     if generation!=self.config_generation:raise ConfigurationChanged()
+     started=True
+   # No lock during transport. An in-flight conversation stays with its provider.
+   return provider(messages,tools)
+  return send
+
+ def publish_config(self, config, model):
+  """Caller holds config_lock. Even saving identical settings starts a new generation."""
+  target=self.config_path
+  if target:
+   tmp=target.with_suffix('.tmp')
+   fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
+   with os.fdopen(fd,'w') as f:json.dump(config,f)
+   os.replace(tmp,target)
+  self.config_generation+=1
+  self.config=config
+  # If clearing old blocks fails after file replacement, don't start new
+  # requests under a partially coordinated configuration. Same-value save repairs it.
+  self.model=None
+  self.config_error=True
+  reset_errors(self.db)
+  self.model=model
+  self.config_error=False
+  self.worker.wake.set()
+
  def server_close(self):
   try:
    if getattr(self,'reflections',None):self.reflections.close()
@@ -48,7 +82,7 @@ class Handler(BaseHTTPRequestHandler):
    if self.server.html_path is not None:
     page=self.server.html_path.read_bytes()
    else:
-    page=assemble_page((ROOT/'frontend/index.html').read_bytes(),(ROOT/'modules/chat_queue_ui.js').read_bytes())
+    page=render_page(ROOT)
    data=page.replace(b'__WEIBU_SESSION__',self.server.token.encode())
    self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'");self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
   if not self.authorized():return self.reply(403,{'error':'local session required'})
@@ -84,7 +118,9 @@ class Handler(BaseHTTPRequestHandler):
   elif u.path=='/api/version':self.reply(200,{**self.server.version,'channelConfigured':bool(self.server.release_channel)})
   elif u.path=='/api/model-config':
    with self.server.config_lock:
-    c=self.server.config;self.reply(200,{'configured':bool(self.server.model),'endpoint':c.get('endpoint',''),'model':c.get('model',''),'configError':self.server.config_error})
+    c=self.server.config
+    status={'configured':bool(self.server.model),'endpoint':c.get('endpoint',''),'model':c.get('model',''),'configError':self.server.config_error}
+   self.reply(200,status)
   else:self.reply(404,{'error':'not found'})
  def do_POST(self):
   if not self.authorized() or self.headers.get('Origin') not in (None,'http://'+self.headers.get('Host','')) or not self.headers.get('Content-Type','').startswith('application/json'):return self.reply(403,{'error':'local authenticated JSON only'})
@@ -105,16 +141,13 @@ class Handler(BaseHTTPRequestHandler):
     b=GatewayBusiness(self.server.db);return self.reply(200,{'ok':True,**b.set_permissions(p['permissions'],p['expectedRevision'])})
    if self.path in ('/api/model-config','/api/model-test'):
     if set(p)!={'endpoint','model','key'} or not all(isinstance(v,str) for v in p.values()):raise ValueError('invalid config')
-    with self.server.config_lock:
-     if not p['key']:p['key']=self.server.config.get('key','') if p['endpoint']==self.server.config.get('endpoint') and p['model']==self.server.config.get('model') else ''
-     model=Model(**p)
-     if self.path=='/api/model-config':
-      target=self.server.config_path
-      if target:
-       tmp=target.with_suffix('.tmp');fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
-       with os.fdopen(fd,'w') as f:json.dump(p,f)
-       os.replace(tmp,target)
-      self.server.config=p;self.server.model=model;self.server.config_error=False;reset_errors(self.server.db);self.server.worker.wake.set()
+    try:
+     with self.server.config_lock:
+      if not p['key']:p['key']=self.server.config.get('key','') if p['endpoint']==self.server.config.get('endpoint') and p['model']==self.server.config.get('model') else ''
+      model=Model(**p)
+      if self.path=='/api/model-config':self.server.publish_config(p,model)
+    except (OSError,sqlite3.Error):
+     return self.reply(500,{'error':'配置保存未完成，请重新保存后再试。'})
     if self.path=='/api/model-test':return self.reply(200,model.probe())
     return self.reply(200,{'ok':True,'configured':True})
    if self.path=='/api/reflections':
@@ -126,9 +159,7 @@ class Handler(BaseHTTPRequestHandler):
     if set(p)!={'id','action'} or p['action'] not in ('retry','cancel'):raise ValueError('invalid job action')
     if p['action']=='cancel':
      b=GatewayBusiness(self.server.db);return self.reply(200,b.cancel_chat_job(p['id']))
-    b=GatewayBusiness(self.server.db)
-    if b.c.execute('SELECT 1 FROM chat_delivery WHERE job_id=?',(p['id'],)).fetchone():raise Conflict('queued messages are processed automatically')
-    with self.server.config_lock:model=self.server.model
+    with self.server.config_lock:model=self.server.bind_model()
     return self.reply(200,process_chat_job(self.server.db,p['id'],model))
    if self.path=='/api/approvals':
     if set(p)!={'id','accept','expectedRevision'}:raise ValueError('invalid approval')
@@ -150,7 +181,7 @@ class Handler(BaseHTTPRequestHandler):
      return self.reply(200,{'text':reply,'persisted':True,'productFeedback':record,'committedCommandCount':0,'pending':False,'approvalRequired':False})
     if self.path=='/api/chat-submit':
      out=submit(self.server.db,p);self.server.worker.wake.set();return self.reply(200,{**out,'configured':bool(self.server.model)})
-    with self.server.config_lock:model=self.server.model
+    with self.server.config_lock:model=self.server.bind_model()
     return self.reply(200,run_chat(self.server.db,p,model))
    if self.path!='/api/command':return self.reply(404,{'error':'not found'})
    k=p.pop('type');op=p.pop('opId');rev=p.pop('expectedRevision');b=GatewayBusiness(self.server.db)
@@ -172,7 +203,7 @@ def make_server(db,port=0,model=None,config_path=None,html_path=None,version_nam
   init_db(db);init_feedback(db);init_queue(db);s=LocalServer(('127.0.0.1',port),Handler);s.owner_lock=owner
  except BaseException:
   owner.close();raise
- s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_path=Path(config_path) if config_path else None;s.config={};s.config_error=False;s.model=model;s.html_path=Path(html_path) if html_path else None
+ s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_generation=0;s.config_path=Path(config_path) if config_path else None;s.config={};s.config_error=False;s.model=model;s.html_path=Path(html_path) if html_path else None
  s.version={'versionName':version_name,'versionCode':int(version_code)};s.release_channel=channel_from_file(ROOT/'release-channel.json') if release_channel is None else release_channel
  if s.config_path and s.config_path.exists():
   try:

@@ -71,11 +71,24 @@ class Service:
             return {'revision':new,'opId':op_id,**out}
     def claim(self,job_id,seconds=120):
         with self.tx():
-            stamp=now(); token=uid(); until=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(seconds=seconds)).isoformat(timespec='microseconds'); base=self.rev()
-            n=self.c.execute("UPDATE ai_jobs SET status='running',attempt=attempt+1,base_revision=?,lease_token=?,lease_until=?,updated_at=? WHERE id=? AND ((status IN('queued','retry') AND COALESCE(last_error,'')!='approval_required' AND available_at<=?) OR (status='running' AND lease_until<=?))",(base,token,until,stamp,job_id,stamp,stamp)).rowcount
-            if n!=1: raise Conflict('job not claimable')
-            job=dict(self.c.execute('SELECT * FROM ai_jobs WHERE id=?',(job_id,)).fetchone())
-            return job
+            return self.claim_in_tx(job_id, seconds, now())
+
+    def claim_in_tx(self, job_id, seconds, stamp):
+        """The caller owns BEGIN IMMEDIATE and any queue-specific eligibility check."""
+        if not self.c.in_transaction:
+            raise RuntimeError('claim requires a transaction')
+        until = (dt.datetime.fromisoformat(stamp) + dt.timedelta(seconds=seconds)).isoformat(timespec='microseconds')
+        changed = self.c.execute("""
+            UPDATE ai_jobs SET status='running',attempt=attempt+1,base_revision=?,
+                lease_token=?,lease_until=?,updated_at=?
+            WHERE id=? AND COALESCE(last_error,'')!='approval_required'
+                AND ((status IN ('queued','retry') AND available_at<=?)
+                     OR (status='running' AND lease_until<=?))""",
+            (self.rev(), uid(), until, stamp, job_id, stamp, stamp))
+        if changed.rowcount != 1:
+            raise Conflict('job not claimable')
+        return dict(self.c.execute('SELECT * FROM ai_jobs WHERE id=?', (job_id,)).fetchone())
+
     def context(self,job_id):
         # Minimal context for capture/communicate; no all-history dump.
         j=dict(self.c.execute('SELECT * FROM ai_jobs WHERE id=?',(job_id,)).fetchone()); refs=json.loads(j['refs_json']); self._refs(refs)
