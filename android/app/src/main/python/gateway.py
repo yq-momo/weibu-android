@@ -1,6 +1,7 @@
 """Local AI tool gateway. Model never receives SQL, credentials or worker leases."""
 import datetime as dt, json, hashlib, urllib.request, urllib.parse, urllib.error, socket, ssl
 from zoneinfo import ZoneInfo
+from week_reads import read_week
 from change_tracking import TrackedBusiness
 from service import Conflict, now, uid, dump, required_text
 from business import check_fields
@@ -150,7 +151,7 @@ class GatewayBusiness(TrackedBusiness):
  def context_for(self,scene,item_id=None,scope=None):
   tz=self.c.execute('SELECT timezone FROM app_state WHERE id=1').fetchone()[0] or 'Asia/Shanghai';today=self.today();result={'revision':self.rev(),'today':today,'timeZone':tz,'scene':scene,'method':PROMPTS.get(scene,PROMPTS['intake'])}
   if scene in ('plan','intake'):
-   p=self.planning_candidates(limit=100);result['candidates']={k:p[k] for k in ('active','ready','overdueUnits','truncated')};result['settings']={'intensity':self.c.execute('SELECT target_intensity FROM app_state WHERE id=1').fetchone()[0]};s=self.projection(include_history=False);result['plans']=[x for x in s['plans'] if today<=x['date']<=(dt.date.fromisoformat(today)+dt.timedelta(days=6)).isoformat()];result['schedules']=s['schedules'];result['directions']=s['directions'];result['suspended']=self.rows("SELECT id,title,due_at,hold_reason FROM items WHERE status='suspended' ORDER BY id LIMIT 51")[:50];result['suspendedMayBeTruncated']=len(result['suspended'])==50
+   p=self.planning_candidates(limit=100);result['candidates']={k:p[k] for k in ('active','ready','overdueUnits','truncated')};result['settings']={'intensity':self.c.execute('SELECT target_intensity FROM app_state WHERE id=1').fetchone()[0]};result['plans'],result['schedules'],result['directions']=read_week(self.rows,dt.date.fromisoformat(today),ZoneInfo(tz),extended=False);result['suspended']=self.rows("SELECT id,title,due_at,hold_reason FROM items WHERE status='suspended' ORDER BY id LIMIT 51")[:50];result['suspendedMayBeTruncated']=len(result['suspended'])==50
    result['planningFacts']=self.planning_facts(today,tz);result['nextDecisions']=self.next_decisions()
   if scene=='decompose' and item_id:
    d=self.advancement_context(item_id);result.update(recentLinkedInputs=d['recentLinkedInputs'],recentExecution=d['recentExecution'],recentDecisions=d['recentDecisions'],waitingFeedback=d['waitingFeedback'],item={k:v for k,v in d['item'].items() if k in FIELDS['item'][1].split()},actions=d['actions'],methods=d['methods'],truncated=d['truncated'])
