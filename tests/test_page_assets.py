@@ -47,6 +47,9 @@ class QueuePageTests(unittest.TestCase):
             source = template.read_bytes()
             self.assertEqual(source.count(b'</head>'), 1)
             template.write_bytes(source.replace(b'</head>', marker + b'</head>'))
+            asset_name = 'android/app/src/main/assets/index.html'
+            self.assertIn(asset_name, validate_android(root).different)
+            self.assertTrue(prepare_android(root).ok)  # Isolate the second source edit.
             queue_path = root / 'modules/chat_queue_ui.js'
             queue_path.write_bytes(b'/* queue source drift fixture */\n' + queue_path.read_bytes())
 
