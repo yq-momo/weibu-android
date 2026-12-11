@@ -6,6 +6,7 @@ from service import Conflict, now, uid, dump, required_text
 import datetime as dt, json, hashlib
 from zoneinfo import ZoneInfo
 
+MAX_DECOMPOSE_ACTIONS = 16
 NEW={'decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setMethod','setItemScope','recordFeedback','deleteAction','replaceActions','deleteItem'}
 AI_ALLOWED=NEW-{'setMethod','recordFeedback'}
 COMMANDS=sorted(DIRECT|NEW|{'capture'})
@@ -135,7 +136,7 @@ class ActionBusiness(Business):
         if k=='decompose':
             check_fields(p,['itemId','actions']);i=p['itemId'];item=self.one('items',i)
             if item['status']!='active':raise ValueError('activate item first')
-            if not isinstance(p['actions'],list) or not 1<=len(p['actions'])<=16:raise ValueError('1..16 actions per batch')
+            if not isinstance(p['actions'],list) or not 1<=len(p['actions'])<=MAX_DECOMPOSE_ACTIONS:raise ValueError(f'1..{MAX_DECOMPOSE_ACTIONS} actions per batch')
             ids=[]
             # Exact duplicate pending actions are almost always a replay. Distinct
             # completion criteria distinguish genuinely separate work; completed
