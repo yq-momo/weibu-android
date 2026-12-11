@@ -1,12 +1,39 @@
 """Single-device loopback service; local API token, no public deployment."""
-import argparse,json,sqlite3,sys,os,secrets,threading,urllib.parse,hmac
+import argparse,json,sqlite3,sys,os,secrets,threading,urllib.parse,hmac,re,hashlib
 from pathlib import Path
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 ROOT=Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT/'modules'))
 from gateway import GatewayBusiness, Model, init_db, run_chat, process_chat_job
-from service import Conflict
+from service import Conflict, now
+from chat_queue import init_queue, submit, history, seen, reset_errors, local_receipt, Worker
+from reflection import Reflections
+from page_assets import assemble_page
+from release_info import VERSION_NAME, VERSION_CODE, init_feedback, record_feedback, feedback_rows, export_feedback, channel_from_file, check_update
 
-DIRECT={'capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
+DIRECT={'deleteAction','replaceActions','deleteItem','capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
+class LocalServer(ThreadingHTTPServer):
+ daemon_threads=False
+ def server_close(self):
+  try:
+   if getattr(self,'reflections',None):self.reflections.close()
+   if getattr(self,'worker',None):self.worker.close()
+   super().server_close()
+  finally:
+   if getattr(self,'owner_lock',None):self.owner_lock.close();self.owner_lock=None
+
+def lock_database(db):
+ f=open(str(Path(db).resolve())+'.server.lock','a+b')
+ try:
+  if os.name=='nt':
+   import msvcrt
+   f.seek(0);msvcrt.locking(f.fileno(),msvcrt.LK_NBLCK,1)
+  else:
+   import fcntl
+   fcntl.flock(f.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+  return f
+ except BaseException:
+  f.close();raise
+
 class Handler(BaseHTTPRequestHandler):
  def log_message(self,*args):pass # never log local token, prompt or key
  def reply(self,status,body):
@@ -17,12 +44,29 @@ class Handler(BaseHTTPRequestHandler):
   if u.path=='/':
    t=urllib.parse.parse_qs(u.query).get('session',[''])[0]
    if not hmac.compare_digest(t,self.server.token):return self.reply(403,{'error':'local session required'})
-   text=self.server.html_path.read_text().replace('__WEIBU_SESSION__',self.server.token);data=text.encode();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
+   # Android supplies a prebuilt page and has no loose JS source files.
+   if self.server.html_path is not None:
+    page=self.server.html_path.read_bytes()
+   else:
+    page=assemble_page((ROOT/'frontend/index.html').read_bytes(),(ROOT/'modules/chat_queue_ui.js').read_bytes())
+   data=page.replace(b'__WEIBU_SESSION__',self.server.token.encode())
+   self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'");self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
   if not self.authorized():return self.reply(403,{'error':'local session required'})
   if u.path=='/api/state':
    b=GatewayBusiness(self.server.db)
    try:self.reply(200,b.projection())
    finally:b.c.close()
+  elif u.path=='/api/reflections':self.reply(200,self.server.reflections.status())
+  elif u.path=='/api/command-status':
+   op=urllib.parse.parse_qs(u.query).get('opId',[''])[0]
+   if not op or len(op)>200:return self.reply(400,{'error':'invalid opId'})
+   b=GatewayBusiness(self.server.db)
+   try:
+    with b.tx():
+     committed=bool(b.c.execute("SELECT 1 FROM command_receipts WHERE op_id=? AND actor='user'",(op,)).fetchone());state=b.projection()
+    self.reply(200,{'committed':committed,'state':state})
+   finally:b.c.close()
+  elif u.path=='/api/chat-history':self.reply(200,history(self.server.db))
   elif u.path=='/api/chat-jobs':
    b=GatewayBusiness(self.server.db)
    try:self.reply(200,{'jobs':b.pending_chat_jobs(),'configured':bool(self.server.model)})
@@ -31,6 +75,13 @@ class Handler(BaseHTTPRequestHandler):
    b=GatewayBusiness(self.server.db)
    try:self.reply(200,{'approvals':b.pending_approvals()})
    finally:b.c.close()
+  elif u.path=='/api/ai-permissions':
+   b=GatewayBusiness(self.server.db)
+   try:self.reply(200,b.permission_state())
+   finally:b.c.close()
+  elif u.path=='/api/product-feedback':self.reply(200,{'records':feedback_rows(self.server.db)})
+  elif u.path=='/api/product-feedback-export':self.reply(200,export_feedback(self.server.db))
+  elif u.path=='/api/version':self.reply(200,{**self.server.version,'channelConfigured':bool(self.server.release_channel)})
   elif u.path=='/api/model-config':
    with self.server.config_lock:
     c=self.server.config;self.reply(200,{'configured':bool(self.server.model),'endpoint':c.get('endpoint',''),'model':c.get('model',''),'configError':self.server.config_error})
@@ -39,7 +90,19 @@ class Handler(BaseHTTPRequestHandler):
   if not self.authorized() or self.headers.get('Origin') not in (None,'http://'+self.headers.get('Host','')) or not self.headers.get('Content-Type','').startswith('application/json'):return self.reply(403,{'error':'local authenticated JSON only'})
   b=None
   try:
-   n=int(self.headers.get('Content-Length','0'));assert 0<n<=200000;p=json.loads(self.rfile.read(n));assert isinstance(p,dict)
+   n=int(self.headers.get('Content-Length','0'))
+   if not 0 < n <= 200000:
+    raise ValueError('invalid request size')
+   p=json.loads(self.rfile.read(n))
+   if not isinstance(p,dict):
+    raise ValueError('JSON object required')
+   if self.path=='/api/product-feedback':return self.reply(200,{'ok':True,'record':record_feedback(self.server.db,p,self.server.version)})
+   if self.path=='/api/version-check':
+    if p:raise ValueError('invalid version request')
+    return self.reply(200,check_update(self.server.version,self.server.release_channel))
+   if self.path=='/api/ai-permissions':
+    if set(p)!={'permissions','expectedRevision'}:raise ValueError('invalid permission update')
+    b=GatewayBusiness(self.server.db);return self.reply(200,{'ok':True,**b.set_permissions(p['permissions'],p['expectedRevision'])})
    if self.path in ('/api/model-config','/api/model-test'):
     if set(p)!={'endpoint','model','key'} or not all(isinstance(v,str) for v in p.values()):raise ValueError('invalid config')
     with self.server.config_lock:
@@ -51,23 +114,47 @@ class Handler(BaseHTTPRequestHandler):
        tmp=target.with_suffix('.tmp');fd=os.open(tmp,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
        with os.fdopen(fd,'w') as f:json.dump(p,f)
        os.replace(tmp,target)
-      self.server.config=p;self.server.model=model;self.server.config_error=False
+      self.server.config=p;self.server.model=model;self.server.config_error=False;reset_errors(self.server.db);self.server.worker.wake.set()
     if self.path=='/api/model-test':return self.reply(200,model.probe())
     return self.reply(200,{'ok':True,'configured':True})
+   if self.path=='/api/reflections':
+    if p:raise ValueError('invalid reflection request')
+    return self.reply(200,{'jobId':self.server.reflections.request(manual=True)})
+   if self.path=='/api/chat-seen':
+    seen(self.server.db,p['entries']);return self.reply(200,{'ok':True})
    if self.path=='/api/chat-jobs':
     if set(p)!={'id','action'} or p['action'] not in ('retry','cancel'):raise ValueError('invalid job action')
     if p['action']=='cancel':
      b=GatewayBusiness(self.server.db);return self.reply(200,b.cancel_chat_job(p['id']))
+    b=GatewayBusiness(self.server.db)
+    if b.c.execute('SELECT 1 FROM chat_delivery WHERE job_id=?',(p['id'],)).fetchone():raise Conflict('queued messages are processed automatically')
     with self.server.config_lock:model=self.server.model
     return self.reply(200,process_chat_job(self.server.db,p['id'],model))
    if self.path=='/api/approvals':
     if set(p)!={'id','accept','expectedRevision'}:raise ValueError('invalid approval')
     b=GatewayBusiness(self.server.db);return self.reply(200,b.resolve_approval(p['id'],p['accept'],p['expectedRevision']))
-   if self.path=='/api/chat':
+   if self.path in ('/api/chat','/api/chat-submit','/api/chat-cancel-outbox'):
+    if self.path=='/api/chat-cancel-outbox':
+     out=submit(self.server.db,p,cancelled=True);self.server.worker.wake.set();return self.reply(200,out)
+    # Explicit product feedback is an independent local data domain, not an AI task.
+    text=p.get('text');ctx=p.get('context') or {};entry=ctx.get('entry') or {} if isinstance(ctx,dict) else {}
+    if isinstance(text,str) and (re.match(r'^\s*(?:关于微步[，,]\s*我想反馈|关于微步[，,]\s*反馈|微步使用建议|微步产品反馈)\s*[：:]?',text) or isinstance(entry,dict) and entry.get('type')=='product_feedback'):
+     # Keep exact original wording, including prefix; stable request ID makes retry safe.
+     if not text.strip() or len(text)>16000:raise ValueError('invalid feedback text')
+     request_id=p.get('requestId') or secrets.token_urlsafe(24)
+     if not isinstance(request_id,str) or len(request_id)>200:raise ValueError('invalid feedback request ID')
+     ident='chat-'+hashlib.sha256(request_id.encode()).hexdigest()
+     record=record_feedback(self.server.db,{'id':ident,'text':text},self.server.version)
+     reply='已保存为微步使用建议，可在设置中查看和导出。未创建待办或个人认知。'
+     if self.path=='/api/chat-submit':local_receipt(self.server.db,request_id,text,record['created_at'],reply)
+     return self.reply(200,{'text':reply,'persisted':True,'productFeedback':record,'committedCommandCount':0,'pending':False,'approvalRequired':False})
+    if self.path=='/api/chat-submit':
+     out=submit(self.server.db,p);self.server.worker.wake.set();return self.reply(200,{**out,'configured':bool(self.server.model)})
     with self.server.config_lock:model=self.server.model
     return self.reply(200,run_chat(self.server.db,p,model))
    if self.path!='/api/command':return self.reply(404,{'error':'not found'})
    k=p.pop('type');op=p.pop('opId');rev=p.pop('expectedRevision');b=GatewayBusiness(self.server.db)
+   if b.c.execute('SELECT 1 FROM chat_requests WHERE request_id=?',(op,)).fetchone() and k!='captureContext':raise Conflict('request ID already used for chat')
    if k=='setPlanningIntensity':k='setTargetIntensity';p={'intensity':{'low':'relaxed','medium':'balanced','high':'ambitious'}[p['intensity']]}
    if k=='captureContext':r,_,_=b.save_input({**p,'expectedRevision':rev,'requestId':op})
    else:
@@ -79,20 +166,26 @@ class Handler(BaseHTTPRequestHandler):
   except RuntimeError:self.reply(502,{'ok':False,'error':'AI 处理未完成，已接收的原话保留在数据库；请勿盲目重复提交'})
   finally:
    if b:b.c.close()
-def make_server(db,port=0,model=None,config_path=None,html_path=None):
- init_db(db);s=ThreadingHTTPServer(('127.0.0.1',port),Handler);s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_path=Path(config_path) if config_path else None;s.config={};s.config_error=False;s.model=model;s.html_path=Path(html_path) if html_path else ROOT/'frontend/index.html'
+def make_server(db,port=0,model=None,config_path=None,html_path=None,version_name=VERSION_NAME,version_code=VERSION_CODE,release_channel=None):
+ owner=lock_database(db)
+ try:
+  init_db(db);init_feedback(db);init_queue(db);s=LocalServer(('127.0.0.1',port),Handler);s.owner_lock=owner
+ except BaseException:
+  owner.close();raise
+ s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_path=Path(config_path) if config_path else None;s.config={};s.config_error=False;s.model=model;s.html_path=Path(html_path) if html_path else None
+ s.version={'versionName':version_name,'versionCode':int(version_code)};s.release_channel=channel_from_file(ROOT/'release-channel.json') if release_channel is None else release_channel
  if s.config_path and s.config_path.exists():
   try:
    c=json.loads(s.config_path.read_text());m=Model(**c);s.config=c;s.model=m
   except (OSError,ValueError,TypeError,KeyError,AttributeError):
    # A bad optional model configuration must not prevent local task management.
    s.config={};s.model=None;s.config_error=True
- return s
+ s.reflections=Reflections(s);s.worker=Worker(s);s.worker.thread.start();return s
 _android_server=None
-def start_local(db,config_path,html_path):
+def start_local(db,config_path,html_path,version_name=VERSION_NAME,version_code=VERSION_CODE,channel_path=None):
  global _android_server
  if _android_server is None:
-  _android_server=make_server(db,config_path=config_path,html_path=html_path);threading.Thread(target=_android_server.serve_forever,daemon=True).start()
+  _android_server=make_server(db,config_path=config_path,html_path=html_path,version_name=version_name,version_code=version_code,release_channel=channel_from_file(channel_path) if channel_path else '');threading.Thread(target=_android_server.serve_forever,daemon=True).start();_android_server.reflections.start()
  s=_android_server;return 'http://127.0.0.1:%d/?session=%s'%(s.server_port,s.token)
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('--db',required=True);p.add_argument('--port',type=int,default=8765);p.add_argument('--config');a=p.parse_args();s=make_server(a.db,a.port,config_path=a.config);print('http://127.0.0.1:%d/?session=%s'%(s.server_port,s.token),flush=True);s.serve_forever()
+ p=argparse.ArgumentParser();p.add_argument('--db',required=True);p.add_argument('--port',type=int,default=8765);p.add_argument('--config');a=p.parse_args();s=make_server(a.db,a.port,config_path=a.config);print('http://127.0.0.1:%d/?session=%s'%(s.server_port,s.token),flush=True);s.reflections.start();s.serve_forever()

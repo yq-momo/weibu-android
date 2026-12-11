@@ -1,0 +1,8 @@
+PASS today renders distinct title, completion criterion and duration
+PASS day and matrix share task semantics; full criterion recoverable
+PASS compact pool retains exact full title, completion criterion and duration
+PASS growth settings remains tappable; API help and exact labels available
+PASS entering chat lands at latest messages immediately
+PASS simulated keyboard resize preserves visible composer/send and draft
+PASS real schedule proposal shows date/title/duration and explicit confirmation; rejection works
+PASS narrow 320px simulated keyboard viewport keeps input visible

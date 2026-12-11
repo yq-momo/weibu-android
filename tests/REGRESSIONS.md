@@ -1,0 +1,48 @@
+# 微步回归案例库
+
+每个可复现缺陷优先增加可自动执行的案例，保留输入、初始状态、步骤、预期、实际、证据与修复提交。既有测试不能代替探索式验收。不得把未执行的案例标为已通过。
+
+| ID | 场景 | 自动执行入口 | 证据 |
+|---|---|---|---|
+| WB-PREVIEW-001 | 种子库含个人记录或非默认状态必须拒绝 | tests/test_preview_infrastructure.py | unittest |
+| WB-PREVIEW-002 | 私有预览拒绝未授权、异源写入、模型配置/更新 | tests/test_preview_infrastructure.py | unittest |
+| WB-PREVIEW-003 | 空态、典型、8 行动夹具彼此独立（8 行动共用 1 个计划单元） | tests/test_preview_infrastructure.py | unittest |
+| WB-PREVIEW-004 | Android 准备流程使用洁净原始种子 | tests/test_preview_infrastructure.py | unittest；非 APK 安装测试 |
+| WB-PREVIEW-005 | 非 watch 预览子进程退出码必须传给调用方，并在成功/失败退出后清理 | tests/test_preview_sync.py | 模拟 Child；无真实服务、无 URL 输出 |
+| WB-E2E-001 | 编辑标题与预计用时 | tests/preview_acceptance.py | PNG、Trace、SQLite |
+| WB-E2E-002 | 完成、刷新、撤销、刷新及反向事件 | tests/preview_acceptance.py | PNG、Trace、SQLite |
+| WB-E2E-003 | 规划与生长页面导航、反馈写入 SQLite | tests/preview_acceptance.py | PNG、Trace、SQLite |
+
+## RC8 补充工程回归
+
+以下对照从 `integration/rc8` 的 `b11d681` 出发。使用空种子临时副本、虚构记录和模拟模型。具体通过状态按对应 PR 的实际运行查看。
+
+| ID | 原问题或故障注入 → 要验证的结果 | 自动入口 |
+|---|---|---|
+| WB-GW-001 | 新对象别名占用既有 ID 或拆解生成的槽位 → 不写入、不给出错误确认，旧审批也不能换目标，合法提案和队列可继续 | `tests/test_proposal_aliases.py` |
+| WB-GW-002 | 旧 Python 接口持有效聊天租约，或调用方漏传只读参数 → 拒绝越界写入，保留普通旧录入 | `tests/test_chat_writer_boundary.py` |
+| WB-GW-003 | 优化模式移除断言 → 普通模式和 `-O` 同样拒绝超限正文、非对象、无时区时间和未知查询场景 | `tests/test_runtime_boundaries.py` |
+| WB-UI-001 | 展开详情后藤蔓高度未更新 → 保持列表与 SVG 坐标一致 | `tests/browser_adaptive_actions_rc8.py`，沿用原断言 |
+| WB-UI-002 | 16001 个码点可能堵住本地发件箱 → 拒绝并留草稿，下一条可提交，含表情的 16000 个码点可保存 | `tests/browser_chat_queue.py`，Chromium 与桥接模拟 |
+| WB-PKG-001 | 镜像缺失、漂移或遗留 → 只读检查可检出，准备操作不擅删文件 | `tests/test_android_mirror.py` |
+| WB-PKG-002 | 改写脚本注释后重复注入 → Web 与预制页恰好一份队列脚本，模板缺少或重复闭合标记时停止准备 | `tests/test_page_assets.py` |
+| WB-CORE-001 | 手动和 AI 指令混淆、追踪触发器缺失 → 单独检查接口集合与模型说明，验证事项创建前、创建后、挂起后三个版本 | `tests/test_engineering_contracts.py` |
+| WB-PREVIEW-006 | 整合分支不能被选择 → 仅接受合法分支及其精确 SHA 对应的最近成功 push 运行 | `tests/test_preview_sync.py` |
+
+## 新增缺陷模板（复制后填充）
+- ID / 问题标题：
+- 来源、实际测试 SHA、环境（Web/Android/模拟模型/真实模型）：
+- 初始夹具、输入与操作：
+- 预期 / 实际 / 影响：
+- 可复现证据（运行、Trace、截图链接）：
+- 自动测试入口 / 尚不能自动化的原因：
+- 修复提交及复验结果：
+
+测试数据只存在于 tests/ 或临时工作区。不要将测试数据库复制到 APK 正式资产。
+
+## RC8 整合专项
+- FIFO、双向持久化、取消、未读和环回断连：tests/browser_chat_queue.py 与 tests/test_adversarial_recovery.py
+- 崩溃恢复、回执丢失、并发操作：tests/adversarial_crash.py 与 tests/adversarial_recovery.py
+- UI、情境化待办、排期和确认：tests/browser_ui_rc8.py、tests/browser_adaptive_actions_rc8.py、tests/browser_adaptive_intake_rc8.py、tests/browser_experience_rc8.py
+- 自省只读、七天触发与历史：tests/test_reflection_skill.py、tests/browser_reflection_rc8.py
+- CI 必须验证整合提交而非沿用各分支的历史通过记录。

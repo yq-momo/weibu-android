@@ -7,10 +7,11 @@ from contextlib import contextmanager
 EVENTS={'input':('raw_inputs','recorded_at'),'decision':('decision_log','created_at'),'execution':('execution_events','occurred_at'),'feedback':('decision_feedback','created_at'),'knowledge_revision':('knowledge_revisions','changed_at'),'snapshot':('day_plan_snapshots','captured_at')}
 OBJECTS={'item':'items','action':'actions','calendar':'calendar_events','knowledge':'personal_knowledge','unit':'plan_units','day':'day_plans','direction':'day_directions'}
 class Review:
- def __init__(self,path):
+ def __init__(self,path,visible_chat_input=None):
   self.c=sqlite3.connect(Path(path).resolve().as_uri()+'?mode=ro',uri=True,isolation_level=None);self.c.row_factory=sqlite3.Row;self.c.execute('PRAGMA query_only=ON');self.c.execute('PRAGMA busy_timeout=5000')
   self.version=self.c.execute('PRAGMA user_version').fetchone()[0]
   if self.version not in (6,7,8,9,10):raise ValueError('requires v0.6–0.10')
+  self.visible_chat_input=visible_chat_input
   self.events=dict(EVENTS);self.objects=dict(OBJECTS)
   if self.version==10:
    self.events['change']=('change_log','occurred_at');self.objects.update(stage='stages',rule='general_rules',setting='app_state',membership='plan_unit_actions')
@@ -20,7 +21,13 @@ class Review:
   self.c.execute('BEGIN')
   try:yield
   finally:self.c.execute('ROLLBACK')
+ def input_filter(self):
+  # When accessed through the AI gateway, the queue is a confidentiality boundary.
+  if self.visible_chat_input is None:return '',()
+  return " AND (id=? OR NOT EXISTS(SELECT 1 FROM ai_jobs j JOIN chat_context c ON c.input_id=j.input_id WHERE j.input_id=raw_inputs.id AND j.scene='communicate' AND j.status!='succeeded'))",(self.visible_chat_input,)
  def get(self,k,i):
+  if k=='input':
+   clause,params=self.input_filter();r=self.rows('SELECT * FROM raw_inputs WHERE id=?'+clause,(i,*params));return r[0] if r else None
   if k=='membership':
    keys=json.loads(i);r=self.rows('SELECT * FROM plan_unit_actions WHERE unit_id=? AND action_id=?',keys);return r[0] if r else None
   tab=self.events[k][0] if k in self.events else self.objects[k]; col='day' if k=='day' else 'id';r=self.rows(f'SELECT * FROM {tab} WHERE {col}=?',(i,));return r[0] if r else None
@@ -71,6 +78,8 @@ class Review:
    seeds=set();facts={};counts={};missing=[]
    for k,(table,col) in self.events.items():
     where=f'julianday({col})>=julianday(?) AND julianday({col})<julianday(?)';p=(a,b)
+    if k=='input':
+     clause,params=self.input_filter();where+=clause;p+=params
     if k=='snapshot':where+= ' OR day BETWEEN ? AND ?';p+= (start,end)
     counts[k]=self.c.execute(f'SELECT count(*) FROM {table} WHERE {where}',p).fetchone()[0]
     seeds.update((k,r['id']) for r in self.rows(f'SELECT id FROM {table} WHERE {where} ORDER BY julianday({col}),id LIMIT ?',(*p,max_events+1)))
@@ -88,7 +97,7 @@ class Review:
    # Outcome changes outside interval are kept as background, never counted as in-period facts.
    out=self._build(seeds,anchors|calendar_anchors,max_events,max_depth,missing)
    out.update(mode='period',scope={'start':start,'end_inclusive':end,'timezone':tz},facts=facts,seed_counts=counts)
-   out['coverage']['pending_inputs_in_scope']=self.c.execute('SELECT count(*) FROM raw_inputs WHERE processed_at IS NULL AND julianday(recorded_at)>=julianday(?) AND julianday(recorded_at)<julianday(?)',(a,b)).fetchone()[0]
+   clause,params=self.input_filter();out['coverage']['pending_inputs_in_scope']=self.c.execute('SELECT count(*) FROM raw_inputs WHERE processed_at IS NULL AND julianday(recorded_at)>=julianday(?) AND julianday(recorded_at)<julianday(?)'+clause,(a,b,*params)).fetchone()[0]
    if sum(counts.values())>len(seeds):out['coverage']['truncated']=True
    return self.finish(out)
  def item(self,item_id,max_events=500,max_depth=8):
