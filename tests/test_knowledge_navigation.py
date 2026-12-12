@@ -10,6 +10,7 @@ GOVERNANCE = ROOT / "design/KNOWLEDGE_GOVERNANCE.md"
 PRODUCT_ROUTE = ROOT / "design/product/README.md"
 TECHNICAL_ROUTE = ROOT / "design/TECHNICAL_TASKS.md"
 CROSS_ROUTE = ROOT / "design/TASK_CONTEXT.md"
+SKILLS_INDEX = ROOT / "design/DEV_SKILLS.md"
 LINKS = re.compile(r"\[[^\]\n]+\]\(([^)\s]+)\)")
 
 KNOWLEDGE_DOCS = (
