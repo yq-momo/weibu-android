@@ -12,9 +12,9 @@ planning_facts 独立提供真实区间及每日汇总：现实日程重叠按�
 
 ## 同一尝试的时间窗口，不是网络长事务（R2）
 
-- capture_initial_frame 用同一连接短读快照组装规则、引用对象及其 revision、intake candidates/周事实、适用方法、关联推进、近期对话和权限。外层事务拥有者负责结束；read_snapshot 若发现已有事务只复用，不能提交或回滚调用方。独立 query/context 工具各自短读；Review 使用单独只读连接与事务。不承诺所有工具读取同一个 SQLite 快照。
+- 普通聊天的 capture_initial_frame 用同一连接短读快照组装规则、引用对象及其 revision、intake candidates/周事实、适用方法、关联推进、近期对话和权限。外层事务拥有者负责结束；read_snapshot 若发现已有事务只复用，不能提交或回滚调用方。独立 query/context 工具各自短读；Review 使用单独只读连接与事务。不承诺所有工具读取同一个 SQLite 快照。
 - ReadWindow 固定 stamp、业务日、时区及所有 active 知识最早的下一生效/到期边界（不暴露无关作用域内容）。因为工具可再问任意有效作用域，只追踪首轮出现的方法会漏判；代价是无关作用域跨界也会重新取证。时间过滤和边界沿用 SQLite julianday 语义。业务 revision 没变也可能因当地午夜、时区改变、方法生效/到期或时间倒退失效。
-- 网络期间不持数据库事务；每次发出模型请求之前检查当前尝试、revision、窗口，最终 commit_proposal 写事务再检查，失效则拒绝后续发送/写入，按原入口重取证。短读可以整体较旧，但不能在同一帧中把行动既列待排又列已排。跨轮读取期间写入允许完成；不能声称预检查和外部网络发送原子，最终写校验仍必要。已合法保存待批提案的用户审批走独立规则，详见 [聊天与网关](TECHNICAL_CHAT.md)。
+- 普通聊天网络期间不持数据库事务；每次发出模型请求之前检查当前尝试、revision、窗口，最终 commit_proposal 写事务再检查，失效则拒绝后续发送/写入，按原入口重取证。短读可以整体较旧，但不能在同一帧中把行动既列待排又列已排。跨轮读取期间写入允许完成；不能声称预检查和外部网络发送原子，最终写校验仍必要。已合法保存待批提案的用户审批走独立规则，详见 [聊天与网关](TECHNICAL_CHAT.md)。
 
 定位：[read_snapshot.read_snapshot/ReadWindow](../modules/read_snapshot.py)、[gateway.capture_initial_frame/execute_claimed_chat](../modules/gateway.py)、[Review.snapshot](../modules/review.py)。复验：[test_read_consistency](../tests/test_read_consistency.py) 的事务归属、WAL/DELETE 双连接、首帧、下一轮、方法到期、午夜/时区。故障注入应在 candidates 查询后让写方安排同一 action；WAL 允许写方提交，DELETE 只等写方到达 COMMIT，不持读锁等待写方成功，否则制造死锁。差分时用同一批合成库、固定日期、同完整排序 JSON，分别核对当前工作目录、SHA/树，不以新目录参数代替实际检出。
 

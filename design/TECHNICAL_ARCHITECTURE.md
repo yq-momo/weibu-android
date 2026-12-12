@@ -23,7 +23,7 @@ Android WebView 与 Web 预览使用同一个本机 HTTP 服务和 SQLite 业务
 
 ## 写事务、不重复提交与溯源
 
-- 用户命令在 BEGIN IMMEDIATE 内先查 opId 回执与规范化指纹，再查 expectedRevision，再执行共享业务校验，最后写版本及回执。相同 opId 相同请求返回已提交结果；同 ID 不同指纹冲突；新命令遇旧版本冲突。丢响应应查询 /api/command-status 并回读，不盲目换 ID 或覆写数据库。回执中的版本是当时提交版本，不保证仍是当前版本。
+- 用户命令在 BEGIN IMMEDIATE 内先查 opId 回执与规范化指纹，再查 expectedRevision，再执行共享业务校验，最后写版本及回执。相同 opId 相同请求返回重复确认及原提交版本（不保证原业务结果字段）；同 ID 不同指纹冲突；新命令遇旧版本冲突。丢响应应查询 /api/command-status 并回读，不盲目换 ID 或覆写数据库。回执中的版本是当时提交版本，不保证仍是当前版本。
 - app_state.revision 是业务乐观锁，不是所有运行记录的流水号。普通异步入队不推进业务 revision（否则后一条原话会无意义地淘汰前一条在途提案）；旧同步录入推进版本并留 captureContext 回执。成功的聊天处理（含无业务命令的回复）会推进版本；待批暂存不推进。权限实际改变推进版本。不要把任意新增日志行都视为业务修改。
 - TrackedBusiness.operation 提供可信 actor、命令、引用；tx 使用连接 UDF wb_context、wb_delta 让 SQLite 触发器记录业务字段差异。业务写、journal、真实回执、版本和显式 trace 关联同事务；有跟踪变更时 _finish_trace 要求版本恰好推进一次。普通编辑不重复写 edited 执行事件，完成/撤销仍由 execution_events 表达。没有业务变更的运行事务无需强造 journal。新增被跟踪字段须同时核对 TRACKED、种子触发器、历史重建；触发器不是抵御任意文件访问者的安全机制。
 - 因果关联以实际 ID 为准，不用时间相近猜测。版本还原只限可证实的跟踪起点之后；新对象创建前应返回 exists=false，而不是将当前值投影到过去。旧知识快照等兼容重复暂留，不因精简文档就删库或改 schema。
