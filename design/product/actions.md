@@ -1,4 +1,4 @@
-# 行动与拆解
+# 行动｜录入、拆解与持续推进
 
 ## 录入与粒度
 
@@ -6,17 +6,18 @@
 - 区分事项、现实日程、个人认知、产品反馈和单纯交流。自由输入保留原话；不重复建已有对象；不凭录入位置推断语义。只录入且未要求排期时，不擅自排期或反复询问。先确认是否近期启动：暂不推进的事项挂起，不生成行动、不设自动复查。
 - 行动标题以立即可执行的动词＋对象为主；完成标准是可检验结果，复杂条件、材料、详细步骤放备注。估时有依据才填；不要发明时间、地点、截止、依赖或状态。具体呈现及可选字段边界见 [交互](interaction.md)。
 
-## 推进、纠正与退出
+## 生成边界
+
+- 当前 createItem 支持 active/suspended；decompose 仅活跃事项、每批 1–16 行动。AI 对同事项中归一化后相同 title＋criterion 的 pending 行动去重；语义近似仍需 AI 判断，已经完成的重复工作不一概禁止。 现行语义近似去重、完整结构化前置依赖约束未实现；行动编辑与独立截止能力见 [交互](interaction.md)。
+
+## 推进、完成与等待
 
 - 用户勾选完成记录行动事实，不代表事项目标达成或已经掌握。用户可撤销；已结束事项的行动被撤销时，事项恢复活跃。AI 不能代用户勾选/撤销。
 - 活跃事项有 pending 行动时，优先处理现有行动；没有 pending 时才成为 nextDecisions 候选（也可能从未拆解）。候选不等于启动授权，不自动派模型。用户要求继续、规划或提供相关反馈时读取单事项上下文：目标、现有行动、最近执行、决策、明确关联原话及适用方法。证据支持下一步则补拆；确需改变决策的关键反馈才询问并可记录 waitForFeedback；同一依据下不重复追问。等待反馈仍是活跃事项，不等于挂起。
 - 达成证据充分且无未完成行动，才提出 finishItem；结束和重新开启均需确认。未达成不能用删除、挂起或批量勾选伪装完成。用户挂起的事项不能由 AI 自动恢复；AI 可在授权内协商/处理非用户锁定的挂起，但不把新信息等同明确恢复意图。
-- 用户纠正「这几项本来是同一件事」可使用 replaceActions：同事项、旧行动 pending、新行动默认待排，确认后一次提交；受影响计划单元退回，未删成员回待安排。误建可逻辑删除，不擦除历史；当前 completed 行动不可直接删除，含当前 completed 行动的事项拒绝删除。部分完成单元不得因删除破坏执行；AI 不得退回 core 单元。失败整体回滚，不以完成代替删除。
-
-## 实现与边界
-
-- 当前 createItem 支持 active/suspended；decompose 仅活跃事项、每批 1–16 行动。AI 对同事项中归一化后相同 title＋criterion 的 pending 行动去重；语义近似仍需 AI 判断，已经完成的重复工作不一概禁止。editAction 仅 pending，minutes 正整数或 null（可清空）；无独立行动截止写入接口。
 - nextDecisions 派生 needs_decision / waiting_feedback；wait 的依据包含事项、行动、完成/撤销、适用方法版本，非全局 revision；同依据不新增等待记录。相关反馈在用户交流中处理，不承诺反馈自动触发重拆。suspend 当前只改变事项状态及挂起字段，不承诺自动撤除已排单元。
-- 结束/重开/等待使用 AI 网关命令而非普通 HTTP 手动命令；手动完成、撤销、编辑使用业务命令。方法供给见 [认知与复盘](learning.md)。未实现后台主动推进、语义近似自动去重或完整结构化前置依赖约束。
+结束/重开/等待使用 AI 网关命令而非普通 HTTP 手动命令；手动完成、撤销、编辑使用业务命令。未实现后台主动推进。若判断依赖个人方法，读 [认知](learning.md)；若改变已有行动集合，读 [纠正](repair.md)；若改变 AI 提案确认、完成权限或真实回执，读 [授权](authority.md)。
 
-依据：意图 [v1.1 §1、6](../总体设计与工程实现规范_v1.1.md)、[RC2](../RC2_首轮缺陷修订说明.md)、[RC5](../RC5_持续推进与生长结算.md)、[RC8 业务](../RC8_业务接口交接.md)；源码 [gateway.py](../../modules/gateway.py) PROMPTS.intake、COMMAND_HELP、next_decisions/advancement_context/commit_proposal；[personalized.py](../../modules/personalized.py) _direct/remove_pending；[business.py](../../modules/business.py) _direct。复验 [test_rc5_progress_growth.py](../../tests/test_rc5_progress_growth.py)、[test_rc8_business.py](../../tests/test_rc8_business.py)（去重、等待、撤销恢复、六变一、回滚与保护）。
+## L3 证据定位
+
+意图：[v1.1 §1、6](../总体设计与工程实现规范_v1.1.md)、[RC2 §四](../RC2_首轮缺陷修订说明.md)、[RC5](../RC5_持续推进与生长结算.md)。实现：[gateway.py](../../modules/gateway.py) PROMPTS.intake / COMMAND_HELP / next_decisions / advancement_context / commit_proposal；[personalized.py](../../modules/personalized.py) _direct（createItem/decompose/suspend/resume）；[business.py](../../modules/business.py) _direct（complete/undoComplete）。回归：[test_rc5_progress_growth.py](../../tests/test_rc5_progress_growth.py) progress_detected、wait、finish_needs_confirmation、reopen；[browser_adaptive_intake_rc8.py](../../tests/browser_adaptive_intake_rc8.py) 模拟生成与真实写入，不证明真实模型理解。
