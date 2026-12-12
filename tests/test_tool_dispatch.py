@@ -106,6 +106,7 @@ class ToolDispatchTests(unittest.TestCase):
                 }, 'call-submit')],
             }
 
+        before = self.business.rev()
         result = execute_claimed_chat(self.business, job, fake_provider, self.db)
 
         self.assertEqual(provider_calls, 2)
@@ -113,6 +114,8 @@ class ToolDispatchTests(unittest.TestCase):
         self.assertEqual(result['jobId'], saved['jobId'])
         self.assertEqual(result['jobStatus'], 'succeeded')
         self.assertEqual(result['committedCommandCount'], 0)
+        self.assertEqual(self.business.rev(), before + 1)
+        self.assertEqual(result['revision'], self.business.rev())
         self.assertEqual(self.business.chat_job(saved['jobId'])['status'], 'succeeded')
 
 

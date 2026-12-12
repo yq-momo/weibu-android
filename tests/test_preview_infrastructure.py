@@ -1,5 +1,6 @@
 """Regression tests for the preview infrastructure, not product behavior."""
 import sys, unittest, tempfile, sqlite3, threading, json, http.client, shutil
+from contextlib import closing
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT),str(ROOT/'modules'),str(ROOT/'tests')]
@@ -15,12 +16,12 @@ class PreviewTests(unittest.TestCase):
         copy_empty_seed(self.db)
         # A separate minimal fixture avoids changing the protected real schema.
         changed=Path(self.tmp.name)/'changed.sqlite'
-        with sqlite3.connect(changed) as c:
+        with closing(sqlite3.connect(changed)) as c, c:
             c.execute("CREATE TABLE app_state(id INTEGER PRIMARY KEY,revision INTEGER,target_intensity TEXT,timezone TEXT)")
             c.execute("INSERT INTO app_state VALUES(1,1,NULL,NULL)")
         with self.assertRaisesRegex(RuntimeError,'Nondefault app state'):
             copy_empty_seed(Path(self.tmp.name)/'bad.sqlite', changed)
-        with sqlite3.connect(self.db) as c:
+        with closing(sqlite3.connect(self.db)) as c, c:
             c.execute("CREATE TABLE private_notes(text TEXT)")
             c.execute("INSERT INTO private_notes VALUES('synthetic confidential marker')")
         with self.assertRaisesRegex(RuntimeError,'Nonempty seed'):
@@ -95,7 +96,7 @@ class PreviewTests(unittest.TestCase):
             target=Path(self.tmp.name)/(scenario+'.sqlite')
             ids=build_fixture(target,scenario)['action_ids']
             self.assertEqual(len(ids),count)
-            with sqlite3.connect(target) as c:
+            with closing(sqlite3.connect(target)) as c:
                 self.assertEqual(c.execute('SELECT count(*) FROM actions').fetchone()[0],count)
 
     def test_android_packaging_uses_clean_seed(self):
