@@ -8,7 +8,7 @@
 
 - 借鉴 [OpenAI Harness Engineering](https://openai.com/index/harness-engineering/) 的短入口、仓库权威与按需展开；[Anthropic Effective Context Engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) 的 just-in-time 取用及探索成本权衡；[Contextual Retrieval](https://www.anthropic.com/research/contextual-retrieval) 的局部知识必须保留语境；[Lost in the Middle](https://arxiv.org/abs/2307.03172) 提醒长上下文中的关键条件可能被忽视；[arc42 crosscutting concepts](https://docs.arc42.org/tips/5-10/) 提倡将跨领域共用约束集中维护。外部实验不是微步实测，不直接移植其 RAG 指标。
 - 更优实现是“任务包路由 + 稳定知识单元 + 条件依赖”：按常共同判断的业务约束组织（事项录入/拆解/持续推进仍在一起，计划单元与保护仍在一起）；独立高价值判断单独定位（删除替换、时间事实、授权、历史复盘、自省、交流反馈）。不要按一句规则一个文件切碎，也不要给每个任务复制一份规则。
-- L2 的依赖是条件边（例如改变计划容量才补时间事实；只查远期待排不读自省；任何 AI 写入审批相关才补授权），不是文档 import 的强制传递闭包。稳定标题允许宿主按节读取；有 L3 直达的低频事实无需再写摘要。修改/审查代码仍需读实际代码与测试，任务级产品契约不能替代实现证据。
+- L2 的依赖是条件边（例如规划容量与排程同单元，改变现实日程写入/截止层级才补 calendar；只查远期待排不读自省；AI 写入审批相关才补授权），不是文档 import 的强制传递闭包。稳定标题允许宿主按节读取；有 L3 直达的低频事实无需再写摘要。修改/审查代码仍需读实际代码与测试，任务级产品契约不能替代实现证据。
 - 现阶段库规模有限，优先显式 Markdown 路由和精确路径/函数名，不增加 embedding、向量库、RAG 服务或生成式规则索引。若后续实测陌生 AI 漏召回、常见同义词/意图定位困难，再考虑全文/混合检索；以同一任务的必要规则召回与决策质量而非平均文档长度决定投入。
 
 ## 二、对照方法
@@ -89,8 +89,10 @@
 
 ## 五、整合建议与维护
 
-产品路由只保存在本目录 README，供总整合者纳入统一 L1。可直接复制路由表的实际任务和条件（保留一份权威路由，不保留两个并行表）；L0 仅链接统一 L1、Skills 与必要约束。L2 单元路径保持稳定，正文只存现行规则、实现事实、差距与必要例外；变更时更新所属单元，不复制到路由。关键全局原则由 L0/产品共用处择一维护。共同产品意图仍追溯 [v1.1 §1–6](../总体设计与工程实现规范_v1.1.md)、[RC8 整合清单](../RC8_整合清单.md)、[#13](https://github.com/yq-momo/weibu-android/pull/13)、[#14](https://github.com/yq-momo/weibu-android/pull/14)，遵循 [#17](https://github.com/yq-momo/weibu-android/pull/17) 及 [知识维护约定](../KNOWLEDGE_GOVERNANCE.md)。L3 入口直接链接真实源文件与函数、测试脚本/反例、批准记录；现行实现以固定 SHA 核对，更新规则不悄悄覆盖历史资料。低频精确常量仍在代码中（例如勋章阈值）。
+产品路由只保存在本目录 README，供总整合者纳入统一 L1。可直接复制路由表的实际任务和条件（保留一份权威路由，不保留两个并行表）；L0 仅链接统一 L1、Skills 与必要约束。L2 单元路径保持稳定，正文只存现行规则、实现事实、差距与必要例外；变更时更新所属单元，不复制到路由。关键全局原则由 L0/产品共用处择一维护。共同产品意图仍追溯 [v1.1 §1–6](../总体设计与工程实现规范_v1.1.md)、[RC8 整合清单](../RC8_整合清单.md)、[#13](https://github.com/yq-momo/weibu-android/pull/13)、[#14](https://github.com/yq-momo/weibu-android/pull/14)，遵循 [#17](https://github.com/yq-momo/weibu-android/pull/17) 及 [知识维护约定](../KNOWLEDGE_GOVERNANCE.md)。L3 入口直接链接真实源文件与函数、测试脚本/反例（全局 [回归目录](../../tests/REGRESSIONS.md)）、批准记录；现行实现以固定 SHA 核对，更新规则不悄悄覆盖历史资料。低频精确常量仍在代码中（例如勋章阈值）。
 
 Skill 使用反馈：本轮复用取证→成稿→复读，优先搬移有效段落而不是再提炼一遍。建议以后当目标是上下文成本时，先选真实任务作为工作负载、列共读集合、测阅读量与必要条款覆盖；先保覆盖和高风险边界，再优化读量；不要强制所有知识切为同一长度。不必把本次完整实验流程变成每轮必做的 Skill 规则。
 
 复算：本目录 [context_eval.py](context_eval.py) 从固定旧提交与当前 Git 工作树读取真实文档，输出相同整文件、章节 oracle 与判据结果；可选 --tokenizer o200k_base（需本地已装 tiktoken 与编码资源；代理指标仍保留）。脚本只用于知识评估，不进入运行时或强制 CI。
+
+实际核验：用 GitHub 固定提交的逐文件差异重建初版、第一轮与第二轮完整文档，逐次核对 hunk 上下文和文件范围；再次从仓库回读第二轮并复算，报告各项合计一致。当地容器无法直接解析 GitHub 域名，且未安装 tiktoken；本轮实际计算由同算法的 JavaScript 执行，Python 复算脚本随候选交付、未在本地 Git 检出中实际执行。仅路径存在性检查，不宣称行级锚点、外链、真实模型盲评或新业务 CI 通过。
