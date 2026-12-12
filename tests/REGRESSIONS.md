@@ -4,6 +4,7 @@
 
 | ID | 场景 | 自动执行入口 | 证据 |
 |---|---|---|---|
+| WB-ANDROID-001 | 冷启动时先安装根视图再获取系统栏控制器，避免空窗口闪退 | tests/test_android_startup.py | 静态顺序检查。设备复验用空模拟器安装后执行 `adb shell am start -S -W -n com.weibu.local/.MainActivity`，15 秒后确认仍在前台且首页可交互，检查 crash 日志 |
 | WB-PREVIEW-001 | 种子库含个人记录或非默认状态必须拒绝 | tests/test_preview_infrastructure.py | unittest |
 | WB-PREVIEW-002 | 私有预览拒绝未授权、异源写入、模型配置/更新 | tests/test_preview_infrastructure.py | unittest |
 | WB-PREVIEW-003 | 空态、典型、8 行动夹具彼此独立（8 行动共用 1 个计划单元） | tests/test_preview_infrastructure.py | unittest |
