@@ -133,7 +133,8 @@ def display(report):
             lines.append(f"{name} {state['head']}" +
                          ("  尚未包含最新基线，整合时复验" if state["behind_base"] else ""))
     for name, paths in report["independent"].items():
-        lines.append(f"{name} 独有文件 {len(paths)} 个")
+        label = "单组负责" if len(report["independent"]) > 1 else "涉及"
+        lines.append(f"{name} {label} {len(paths)} 个非生成文件")
     for path, names in report["shared"].items():
         lines.append("指定一人负责 " + path + " ← " + "、".join(names))
     for number, peer in report.get("peers", {}).items():
@@ -148,7 +149,8 @@ def display(report):
     if report["cases"]:
         lines.append("关联回归见 tests/REGRESSIONS.md")
         lines.extend(key + "  " + ", ".join(tests) for key, tests in report["cases"].items())
-    return "\n".join(lines)
+    # A path supplied by a peer may contain line breaks or terminal controls.
+    return "\n".join(line if line.isprintable() else repr(line) for line in lines)
 
 
 def main():

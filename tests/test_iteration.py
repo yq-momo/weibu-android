@@ -67,12 +67,14 @@ class IterationTests(unittest.TestCase):
                 iteration.team_roots(root, "two")
 
     def test_cli_json_and_untrusted_path_in_summary(self):
-        path = "notes/<img>.md"
+        path = "notes/<img>\nforged-line\x1b.md"
         args = [sys.executable, str(ROOT / "tools/iteration.py"), "--lane", "a", path, "--lane", "b", path]
         report = json.loads(subprocess.check_output(args + ["--json"]))
         self.assertEqual(report["shared"], {path: ["a", "b"]})
         output = subprocess.check_output(args + ["--summary"], text=True)
         self.assertIn("&lt;img&gt;", output)
         self.assertNotIn("<img>", output)
+        self.assertNotIn("\nforged-line", output)
+        self.assertNotIn("\x1b", output)
         invalid = subprocess.run(args + ["--lane", "a", "other"], capture_output=True)
         self.assertNotEqual(invalid.returncode, 0)

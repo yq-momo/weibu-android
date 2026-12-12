@@ -41,7 +41,10 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^1)" = "$WEIBU_PR_BASE"
+          if [ "$(git rev-parse HEAD^1)" != "$WEIBU_PR_BASE" ] || [ "$(git rev-parse HEAD^2)" != "$WEIBU_PR_HEAD" ]; then
+            echo "无法核对模拟合并提交的两个父提交，本次未生成变更摘要。" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           peers="$RUNNER_TEMP/weibu-peers.json"
           options=()
           if timeout 15s gh pr list -R "$GITHUB_REPOSITORY" --base "$GITHUB_BASE_REF" --state open --limit 100 \
@@ -51,7 +54,12 @@ jobs:
             echo "未取得其他候选路径，仅列本次变更关联用例。" >> "$GITHUB_STEP_SUMMARY"
           fi
           unset GH_TOKEN
-          python tools/iteration.py --committed --base "$WEIBU_PR_BASE" "${options[@]}" --summary >> "$GITHUB_STEP_SUMMARY"
+          report="$RUNNER_TEMP/weibu-iteration.md"
+          if ! python tools/iteration.py --committed --base "$WEIBU_PR_BASE" "${options[@]}" --summary > "$report"; then
+            echo "交叉检查未完成。请核对候选与基线，以下仅尝试读取本次改动。" >> "$GITHUB_STEP_SUMMARY"
+            python tools/iteration.py --committed --base "$WEIBU_PR_BASE" --summary > "$report"
+          fi
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
       - name: Prepare evidence directory
         run: echo "WEIBU_PREVIEW_OUT=$RUNNER_TEMP/weibu-preview-evidence" >> "$GITHUB_ENV"
       - name: Install browser and Chinese fonts
