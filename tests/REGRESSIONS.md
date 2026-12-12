@@ -60,3 +60,13 @@
 | WB-R1-01 | 六类合成库核对 UI 和两个模型入口，保留保底、跨日、逾期和远期。页面投影抛错不阻断模型 | `test_week_reads_r1.py` |
 | WB-R2-01 | 双连接交错、事务归属、记录与版本、首轮和跨轮失效、网络期间写入、午夜、时区和方法到期 | `test_read_consistency.py` |
 | WB-F1-01 | 模板或脚本单独漂移均可发现。真实 HTTP 与 Android 预制页一致，缺源失败。旧桥接卡片未知时长不造值，设定与清空同步入库 | `test_page_assets.py`、`browser_projection_rc2.py` |
+
+## 并行开发与扩展回归
+
+| ID | 应保持的行为 | 可复验入口 |
+|---|---|---|
+| WB-TEAM-01 | 同基线创建隔离工作树，拒绝占用的名称和目录，保留已有工作 | `test_team_worktrees.py` |
+| WB-TEAM-02 | 源码交集和 Android 派生文件分别处理。落后基线、未提交工作与不完整的 PR 列表均有提示 | `test_iteration.py` |
+| WB-TEAM-03 | 同目录第二次运行来源检查曾把上轮生成的字节码当作新增源码。只排除缓存目录里的 .pyc，新增源码仍要核对 | `test_development_skills.py` |
+| WB-DATA-01 | 新建行动记录所选业务字段。改标题后可还原两个版本，漏记字段必须暴露 | `test_journal_fields.py` |
+| WB-GW-004 | 普通模型的四个读取工具各自返回对应回执，最终提案只结算一次。使用模拟提供方 | `test_tool_dispatch.py` |

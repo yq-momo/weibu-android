@@ -16,6 +16,10 @@ ITERATE = SKILLS / "weibu-iterate-pr" / "scripts"
 LOCAL_SKILLS = {"weibu-knowledge-architecture"}
 
 
+def is_bytecode_cache(path):
+    return path.parent.name == "__pycache__" and path.suffix == ".pyc"
+
+
 def load_helper(name):
     spec = importlib.util.spec_from_file_location(name, ITERATE / (name + ".py"))
     module = importlib.util.module_from_spec(spec)
@@ -24,6 +28,12 @@ def load_helper(name):
 
 
 class DevelopmentSkillsTests(unittest.TestCase):
+    def test_repeated_checks_exclude_only_cached_bytecode(self):
+        cached = ITERATE / "__pycache__"
+        self.assertTrue(is_bytecode_cache(cached / "inspect_pr_checks.cpython-313.pyc"))
+        self.assertFalse(is_bytecode_cache(cached / "unlisted.py"))
+        self.assertFalse(is_bytecode_cache(ITERATE / "unlisted.pyc"))
+
     def test_discovery_entries_and_source_lock(self):
         entries = sorted(SKILLS.rglob("SKILL.md"))
         expected = {
@@ -65,7 +75,7 @@ class DevelopmentSkillsTests(unittest.TestCase):
             p for p in SKILLS.rglob("*")
             if p.is_file()
             and p.name not in ("SKILL.md", "sources.json")
-            and " __pycache__ " not in f" {p.parts} "
+            and not is_bytecode_cache(p)
             and not LOCAL_SKILLS.intersection(p.parts)
         }
         self.assertEqual(listed, actual)

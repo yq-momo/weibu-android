@@ -1,6 +1,6 @@
 # 微步运行与验收
 
-本页对应仓库内当前脚本和 `.github/workflows/`。每次报告验收结果仍须核对实际运行的 SHA、事件、结论、测试步骤和产物；此页和历史报告不声明当前分支或主线已通过。
+本页保留本地开发、自动化检查与手动诊断入口。手机 Web + APK 的日常验收流程、Codespaces 设置及交付方式，以[产品验收流程](PRODUCT_ACCEPTANCE.md)为唯一说明入口。每次报告仍须核对实际运行的 SHA、事件、结论、测试步骤和产物；此页和历史报告不声明当前分支或主线已通过。
 
 ## 入口与阅读顺序
 
@@ -18,7 +18,7 @@
 | 事件 | 当前匹配范围 |
 |---|---|
 | push | `main`、`dev/**`、`fix/**`、`integration/**` |
-| pull_request | 目标分支 `main`、`dev/rc7-baseline`、`dev/integration/**`、`integration/**`；opened、synchronize、reopened、ready_for_review 时运行 |
+| pull_request | 目标分支 `main`、`dev/rc7-baseline`、`dev/integration/**`、`integration/**`；创建、更新提交、重新打开时运行。草稿转为 Ready 时复用同一模拟合并提交已有的结果，缺少有效结果时重跑对应的 PR 检查 |
 | workflow_dispatch | 手动触发 |
 
 工作流没有路径过滤。CI checkout 后要求 `git rev-parse HEAD == GITHUB_SHA`。PR 结果对应 GitHub 生成的 PR 测试提交；记录 run 页面展示的实际 SHA、事件、PR head/base、各测试步骤结论和 artifact。只看绿色徽章不足以证明预期测试或产物已成功。新推送会取消同组旧运行，旧截图不能充当新 SHA 的证据。
@@ -62,15 +62,33 @@ python prepare_android.py --check
 gradle -p android :app:assembleDebug --no-daemon
 ```
 
-`.github/workflows/android.yml` 由 `workflow_dispatch` 手动运行；脚本会先跑 unittest，再准备资源、安装 SDK 35、编译并验证 debug APK。它是独立工作流，不由 `preview-ci.yml` 的分支 push/PR 触发。工作流定义不代表当前候选已编译或已在真机安装；需要报告真实运行链接和产物。
+手机 Web + APK 的自动构建规则、同 SHA 核验、APK 下载与验收分工，统一见[产品验收流程](PRODUCT_ACCEPTANCE.md)。本节只说明本地 Android 准备与构建命令；工作流或本地构建成功不代表 APK 已在真机安装。
 
 ## Codespaces 私有预览
 
-`.devcontainer/devcontainer.json` 使用 Python 3.13 并自动转发 8765。`python tools/preview_sync.py --help` 是此仓库版本的参数来源；默认 `--ref main`，支持 `dev/**`、`fix/**`、`integration/**` 候选，以及 `--fixture empty|typical|full` 和 `--watch`。预览主线用 `python tools/preview_sync.py --ref main`。同步器只取指定远端分支当前 SHA，并要求对应的 `.github/workflows/preview-ci.yml` **push 事件**运行成功；PR 合并模拟提交的通过记录不能替代该 push 记录。`--watch` 每 120 秒检查，新 SHA 通过后切换并重置预览数据。
+日常手机 Web 预览与 Codespaces 的自动启动方式见[产品验收流程](PRODUCT_ACCEPTANCE.md)。开发调试时，`python tools/preview_sync.py --help` 是当前命令行参数来源；同步器支持 `main`、`dev/**`、`fix/**`、`integration/**` 分支，以及 `--fixture empty|typical|full` 和 `--watch`。手动选择分支时，它只取指定远端分支的精确 SHA，并要求该 SHA 对应的 `.github/workflows/preview-ci.yml` **push 事件**运行成功；PR 合并模拟提交的通过记录不能替代 push 运行。`--watch` 每 120 秒检查，新 SHA 通过后切换并重置预览数据。
 
-该命令要求在 Codespaces 中运行，且仓库 remote 必须是脚本中配置的 `yq-momo/weibu-android`。同步器创建 detached worktree、不推送；不自动修改仓库设置。使用前核对目标 ref 符合 `tools/preview_sync.py` 的 `valid_ref`，并核对可用的 `gh api` 权限。当前工作流触发范围与同步器可接受的 `--ref` 范围是两件事，不能仅凭 CI 会触发就推断 Codespaces 一定可预览该分支。
+手动调试命令要求在 Codespaces 中运行，且仓库 remote 必须是脚本中配置的 `yq-momo/weibu-android`。同步器创建 detached worktree、不推送，也不修改仓库设置。使用前核对目标 ref 符合 `tools/preview_sync.py` 的 `valid_ref`，并核对可用的 `gh api` 权限。CI 触发范围与同步器接受的 `--ref` 范围不同，不能仅凭某分支会触发 CI 就推断它可被预览。
 
-确认 Codespaces Ports 中 8765 为 **Private**，再使用终端输出的私有 `/preview` 地址；不要分享含 session 的 URL。预览使用临时虚构 SQLite 且无模型配置，不是生产数据隔离沙箱。浏览器访问也不等同 Android WebView。关闭服务后停止 Codespace；运行费用、当前额度和组织策略需在 GitHub 账户端核对。
+调试预览前确认 Codespaces Ports 中 8765 为 **Private**，不要分享或收藏含 `session` 参数的地址。日常体验使用的根地址保存方式见[产品验收流程](PRODUCT_ACCEPTANCE.md)。预览使用临时虚构 SQLite 且无模型配置，不是生产数据隔离沙箱。浏览器访问也不等同 Android WebView。关闭服务后停止 Codespace；运行费用、当前额度和组织策略需在 GitHub 账户端核对。
+
+## 从反馈到验收
+
+用户给一句反馈或一张图即可。由负责整合的 AI 写出可观察的预期、复现当前行为并确定最小改动。已确认的意图直接沿用，只有影响结果的取舍才问用户。应用内建议默认留在设备上，只处理用户主动交给本次任务的内容。公开记录只写脱敏后的复现条件和虚构例子。
+
+小改动直接在独立分支处理。有多项可独立验证的工作时，先固定最新 `origin/main`，再按预计写入路径分工。以下命令由 AI 在仓库根目录使用，角色和路径均可换。
+
+```sh
+git fetch origin main
+python tools/iteration.py --lane ui frontend/index.html --lane plan modules/week_reads.py modules/gateway.py --lane chat modules/gateway.py modules/chat_queue.py
+python tools/team_worktrees.py planning ui plan chat
+python tools/iteration.py --team planning --json
+```
+
+- 开工时把共用文件交给一人接入，其他人并行做各自实现、用例或反例。示例中 plan 与 chat 都会碰到 `modules/gateway.py`，约定网关接口后只由整合者修改该文件。独立工作树从同一提交起步，团队分支用于分工，同一需求通常只交一份整合 PR。普通 Chat 仅有 GitHub 接口时，可从同一 SHA 创建独立分支，直接核对各自变更路径。
+- 整合前用 `--team` 查看该主题下仍挂载的本地工作树，含未提交改动和非忽略新文件。无参数只检查当前工作树，`--committed` 只看已提交的差异。先更新基线，若某路落后，在整合分支结合新主线复验。Android 生成文件统一从最终源码准备与校验。核对专项提交和未提交改动后再按需清理工作树，程序不代删。
+- PR 的 Actions 摘要提示其他开放候选的同路径改动和相关回归。文件交集可能来自有意整合，不能据此认定冲突、内容等价或关闭旧 PR。结果基于运行时点的可见路径。跨文件的行为依赖仍要按[任务路由](TASK_CONTEXT.md)复查。查询不全时由 AI 补查，提示不影响原有必需检查。
+- 能稳定复现的新问题优先写成测试，重要用例在[回归索引](../tests/REGRESSIONS.md)登记。程序按变更文件、测试直接导入及常用页面和种子入口召回相关案例，未命中不减少全量验收。重复经验按[知识维护约定](KNOWLEDGE_GOVERNANCE.md)回到原位置，不另写每轮总结。已授权的技术问题由 AI 修复并复验，向用户集中展示行为变化、验证结果、未测项及必要决定。合并仍需明确授权。
 
 ## 历史与外部文档
 

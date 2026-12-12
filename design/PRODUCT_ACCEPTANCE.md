@@ -14,10 +14,10 @@
 1. 打开 [在 GitHub Codespaces 创建微步工作区](https://codespaces.new/yq-momo/weibu-android)，选择 `main` 分支及仓库提供的 `.devcontainer/devcontainer.json`。
 2. 采用可用的最小机器规格（通常从 2 核配置开始）。创建后，`postStartCommand` 会自动启动预览监督器；它只跟随 main 上**精确 SHA 对应的成功 push CI**，不会预览未验收提交。
 3. 端口 `8765` 自动转发时打开浏览器；GitHub Codespaces 的转发端口默认是 **Private**。首次在 Ports 面板确认 Visibility 为 Private；若不是，右键端口选择 Port Visibility → Private。
-4. 收藏打开的 Codespaces 端口根地址。根地址会转到带会话保护的预览入口；以后重启同一个 Codespace，继续使用这条收藏地址即可，不必重新创建。
+4. 在 Codespaces 的 Ports 面板复制 8765 的转发根地址（只含站点根地址，不含路径或查询参数）并收藏。浏览器打开后会跳转到带会话保护的入口；不要收藏地址栏中带 `session` 参数的落地页 URL。以后重启同一个 Codespace，继续打开从 Ports 复制的根地址即可，不必重新创建。
 5. 预览监督器每 120 秒检查 main。新 SHA 只有在 push CI 成功后才替换预览；替换时会重建临时测试数据库。
 
-**Web 预览边界：** 使用虚构典型数据、临时 SQLite、不配置真实模型，不读取个人数据库或密钥。main 更新切换预览时测试数据会重置。端口必须保持 Private，不要公开或分享带会话参数的地址。
+**Web 预览边界：** 使用虚构典型数据、临时 SQLite、不配置真实模型，不读取个人数据库或密钥。main 更新切换预览时测试数据会重置。端口必须保持 Private，不要公开端口或分享带 `session` 参数的地址；只收藏从 Ports 面板复制的无参数根地址。
 
 Stop Codespace 后会停止计算资源的运行计费，但持久化存储仍可能按 GitHub Codespaces 规则计费；不使用时可 Stop，下次从列表重新打开同一个工作区即可恢复。首次创建/重建容器需要等待依赖安装。
 
