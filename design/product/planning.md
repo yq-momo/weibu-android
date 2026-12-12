@@ -6,12 +6,14 @@
 - 近期三天具体编排，后四天给粗略推进方向；这是计划方法，不是禁止远期具体安排的存储约束。保底是当天连续前缀，后续是进阶；顺序表达建议，用户可跳做。保护已完成、部分完成及 core（不可动摇）单元，normal/flexible 提供调整空间。出现紧急任务先考虑可调整安排或协商，不无条件追加。
 - 一个计划单元可含一个或多个行动，一个单元对应一个叶子。每天最多 8 个有效单元，不等于 8 条待办或固定六小时；多余行动留待安排。过大事项按行动拆，过小且适合一起执行的行动可共享单元；不要为填满叶子强行拆/塞。现实日程不是行动单元。
 
-## 程序门禁与调整
+## 容量事实与程序门禁
 
+- 时间估算≠实际耗时。按业务时区计算日程区间并集、区分已确认/含暂定占用；已知行动耗时与未知数量分开。没有容量时不得用 24 小时减占用推算可用工作时间。容量明确且计划超量时调整/协商；未知时长不填 0。
+- 日程占用按业务日裁剪跨日区间后计算；计划事实由程序提供。
 - schedule 仅非过去日期、活跃事项的唯一 pending 行动且未在其他有效单元；上限八单元为程序校验。保底只能形成连续前缀，reorderPlan 必须提供整日有效单元的完整顺序及 baselineCount；完成/部分完成单元位置与保底标记锁定，AI 还受 core 保护。AI 新建单元（含 moveUnit 重新安排）校验已知估算和不超明确容量，手动排期不受这条估算硬限制；不是所有编辑的全局容量不变量。
 - unschedule/moveUnit 保留旧单元历史；当天或未来部分完成单元不能普通退回，过去的部分完成单元可将剩余 pending 移至新日期，不移动完成事实。setDirection 仅第 4–7 天（今天+3 至 +6）。
 - 具体排期允许用户直接操作：普通未安排行动选择日期生成一个非保底单元，不需要模型；待判断事项和过期计划走原协商/调整路径。参见 [交互](interaction.md)。
-- 仅在涉及日程占用、实际时区或可用容量判断时追加 [时间事实](calendar.md)。若变更事项推进/挂起语义，读 [行动](actions.md)；若变更 AI 写入或确认，读 [授权](authority.md)。
+- 仅在修改现实日程写入、时区校验或截止层级时追加 [时间事实](calendar.md)。若变更事项推进/挂起语义，读 [行动](actions.md)；若变更 AI 写入或确认，读 [授权](authority.md)。
 
 ## 读取范围与待排池
 
@@ -20,4 +22,4 @@
 
 ## L3 证据定位
 
-意图：[RC2 §三](../RC2_首轮缺陷修订说明.md)、[RC5](../RC5_持续推进与生长结算.md)、[#3](https://github.com/yq-momo/weibu-android/pull/3) 经 #13 整合、[R1/R2](../ARCHITECTURE_WAVE1.md)。实现：[personalized.py](../../modules/personalized.py) assign / return_unit / _direct / planning_candidates；[gateway.py](../../modules/gateway.py) PROMPTS.plan / context_for / setDirection；[week_reads.py](../../modules/week_reads.py) read_week；[business.py](../../modules/business.py) state。回归：[test_rc5_progress_growth.py](../../tests/test_rc5_progress_growth.py) ai_cannot_exceed_explicit_capacity、growth_midnight；[test_week_reads_r1.py](../../tests/test_week_reads_r1.py)；[browser_projection_rc2.py](../../tests/browser_projection_rc2.py)；[browser_experience_rc8.py](../../tests/browser_experience_rc8.py)。
+意图：[RC3 §E02](../RC3_历史复盘与个性化修订说明.md)、[RC2 §三](../RC2_首轮缺陷修订说明.md)、[RC5](../RC5_持续推进与生长结算.md)、[#3](https://github.com/yq-momo/weibu-android/pull/3) 经 #13 整合、[R1/R2](../ARCHITECTURE_WAVE1.md)。实现：[personalized.py](../../modules/personalized.py) assign / return_unit / _direct / planning_candidates；[gateway.py](../../modules/gateway.py) PROMPTS.plan / planning_facts / context_for / setDirection；[week_reads.py](../../modules/week_reads.py) read_week；[business.py](../../modules/business.py) state。回归：[test_rc3_history_methods.py](../../tests/test_rc3_history_methods.py) planning_facts_overlapping_calendar_and_unknown_estimates；[test_rc5_progress_growth.py](../../tests/test_rc5_progress_growth.py) ai_cannot_exceed_explicit_capacity、growth_midnight；[test_week_reads_r1.py](../../tests/test_week_reads_r1.py)；[browser_projection_rc2.py](../../tests/browser_projection_rc2.py)；[browser_experience_rc8.py](../../tests/browser_experience_rc8.py)。

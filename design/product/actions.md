@@ -8,7 +8,7 @@
 
 ## 生成边界
 
-- 当前 createItem 支持 active/suspended；decompose 仅活跃事项、每批 1–16 行动。AI 对同事项中归一化后相同 title＋criterion 的 pending 行动去重；语义近似仍需 AI 判断，已经完成的重复工作不一概禁止。 现行语义近似去重、完整结构化前置依赖约束未实现；行动编辑与独立截止能力见 [交互](interaction.md)。
+- 当前 createItem 支持 active/suspended；decompose 仅活跃事项、每批 1–16 行动。AI 对同事项中归一化后相同 title＋criterion 的 pending 行动去重；语义近似仍需 AI 判断（无自动语义去重），已经完成的重复工作不一概禁止。完整结构化前置依赖约束未实现；行动编辑与独立截止能力见 [交互](interaction.md)。
 
 ## 推进、完成与等待
 
