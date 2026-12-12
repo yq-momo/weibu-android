@@ -40,9 +40,13 @@ class PreviewTests(unittest.TestCase):
             c=http.client.HTTPConnection('127.0.0.1',s.server_port,timeout=5)
             try:
                 c.request('POST' if body is not None else 'GET',path,json.dumps(body) if body is not None else None,h)
-                r=c.getresponse();return r.status,r.read()
+                r=c.getresponse();return r.status,r.read(),{k:v for k,v in r.getheaders()}
             finally:c.close()
-        self.assertEqual(req('/',token=False)[0],403)
+        status,_,headers=req('/',token=False)
+        self.assertEqual(status,302)
+        self.assertEqual(headers.get('Location'),'/preview?session='+s.token)
+        self.assertEqual(headers.get('Cache-Control'),'no-store')
+        self.assertEqual(headers.get('Referrer-Policy'),'no-referrer')
         self.assertEqual(req('/?session='+s.token)[0],200)
         self.assertEqual(req('/api/state',token=False)[0],403)
         code,raw=req('/api/state');self.assertEqual(code,200);state=json.loads(raw)
@@ -60,6 +64,32 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(req('/preview?session='+s.token,token=False)[0],200)
         self.assertEqual(req('/api/preview-info',token=False)[0],403)
         self.assertEqual(req('/api/preview-info')[0],200)
+    def test_codespaces_preview_is_private_and_starts_automatically(self):
+        config=json.loads((ROOT/'.devcontainer/devcontainer.json').read_text(encoding='utf-8'))
+        self.assertIn(8765,config['forwardPorts'])
+        self.assertEqual(config['portsAttributes']['8765']['visibility'],'private')
+        self.assertEqual(config['portsAttributes']['8765']['onAutoForward'],'openBrowser')
+        self.assertEqual(config['postStartCommand'],'bash tools/start_preview_supervisor.sh')
+        launcher=(ROOT/'tools/start_preview_supervisor.sh').read_text(encoding='utf-8')
+        self.assertIn('tools/preview_sync.py --watch',launcher)
+        self.assertIn('gh auth status',launcher)
+
+    def test_android_acceptance_build_waits_for_green_main_preview_ci(self):
+        workflow=(ROOT/'.github/workflows/android.yml').read_text(encoding='utf-8')
+        for required in (
+            'workflow_run:',
+            'workflows: ["Weibu browser acceptance (isolated)"]',
+            "github.event.workflow_run.conclusion == 'success'",
+            "github.event.workflow_run.event == 'push'",
+            "github.event.workflow_run.head_branch == 'main'",
+            "github.event_name == 'workflow_dispatch'",
+            'refs/heads/main',
+            'weibu-android-acceptance-',
+            'retention-days: 30',
+        ):
+            with self.subTest(required=required):
+                self.assertIn(required,workflow)
+
     def test_reusable_fixture_scenarios(self):
         for scenario,count in [('empty',0),('typical',1),('full',8)]:
             target=Path(self.tmp.name)/(scenario+'.sqlite')

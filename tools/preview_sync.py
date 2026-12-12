@@ -141,9 +141,13 @@ def main():
                         raise
                     current=next_child
                     print('Preview running verified commit '+sha,flush=True)
-                    print('Confirm PRIVATE port 8765. Bookmark this private URL; do not share:',flush=True)
-                    print('https://'+os.environ['CODESPACE_NAME']+'-8765.'+os.environ['GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN']+'/preview?session='+token,flush=True)
+                    print('Preview is ready. Open and bookmark the private port URL:',flush=True)
+                    print('https://'+os.environ['CODESPACE_NAME']+'-8765.'+os.environ['GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN']+'/',flush=True)
                 if not current:
+                    if a.watch:
+                        print('Waiting for an exact successful main push CI: '+status,flush=True)
+                        time.sleep(120)
+                        continue
                     raise SystemExit('No verified current preview: '+status+'; choose explicit verified candidate or wait for main CI.')
                 if not a.watch:
                     returncode=current.process.wait()
