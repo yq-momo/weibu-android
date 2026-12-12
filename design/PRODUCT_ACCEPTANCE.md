@@ -12,8 +12,8 @@
 ## 一次性设置：创建专用 Codespace
 
 1. 打开 [在 GitHub Codespaces 创建微步工作区](https://codespaces.new/yq-momo/weibu-android)，选择 `main` 分支及仓库提供的 `.devcontainer/devcontainer.json`。
-2. 采用可用的最小机器规格。创建后，`postStartCommand` 会自动启动预览监督器；它只跟随 main 上**精确 SHA 对应的成功 push CI**，不会预览未验收提交。
-3. 端口 `8765` 已配置为 **Private**，自动转发时打开浏览器。若没有自动打开，在 Codespace 的 Ports 面板打开 8765，并再次确认 Visibility 为 Private。
+2. 采用可用的最小机器规格（通常从 2 核配置开始）。创建后，`postStartCommand` 会自动启动预览监督器；它只跟随 main 上**精确 SHA 对应的成功 push CI**，不会预览未验收提交。
+3. 端口 `8765` 自动转发时打开浏览器；GitHub Codespaces 的转发端口默认是 **Private**。首次在 Ports 面板确认 Visibility 为 Private；若不是，右键端口选择 Port Visibility → Private。
 4. 收藏打开的 Codespaces 端口根地址。根地址会转到带会话保护的预览入口；以后重启同一个 Codespace，继续使用这条收藏地址即可，不必重新创建。
 5. 预览监督器每 120 秒检查 main。新 SHA 只有在 push CI 成功后才替换预览；替换时会重建临时测试数据库。
 
@@ -27,7 +27,7 @@ Stop Codespace 后会停止计算资源的运行计费，但持久化存储仍�
 bash tools/start_preview_supervisor.sh
 ```
 
-若日志提示 GitHub CLI 未认证，在 Codespace 终端运行 `gh auth status`；必要时完成 `gh auth login`，再重启预览监督器。
+若端口不是 Private，可在 Codespace 终端运行 `gh codespace ports visibility 8765:private -c "$CODESPACE_NAME"`。若日志提示 GitHub CLI 未认证，运行 `gh auth status`；必要时完成 `gh auth login`，再重启预览监督器。
 
 ## APK：自动构建与下载
 

@@ -10,8 +10,7 @@
   "portsAttributes": {
     "8765": {
       "label": "Weibu private preview",
-      "onAutoForward": "openBrowser",
-      "visibility": "private"
+      "onAutoForward": "openBrowser"
     }
   },
   "otherPortsAttributes": {

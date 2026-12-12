@@ -67,7 +67,7 @@ class PreviewTests(unittest.TestCase):
     def test_codespaces_preview_is_private_and_starts_automatically(self):
         config=json.loads((ROOT/'.devcontainer/devcontainer.json').read_text(encoding='utf-8'))
         self.assertIn(8765,config['forwardPorts'])
-        self.assertEqual(config['portsAttributes']['8765']['visibility'],'private')
+        self.assertNotIn('visibility',config['portsAttributes']['8765'])  # Codespaces defaults forwarded ports to private.
         self.assertEqual(config['portsAttributes']['8765']['onAutoForward'],'openBrowser')
         self.assertEqual(config['postStartCommand'],'bash tools/start_preview_supervisor.sh')
         launcher=(ROOT/'tools/start_preview_supervisor.sh').read_text(encoding='utf-8')
