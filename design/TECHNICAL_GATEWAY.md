@@ -1,4 +1,4 @@
-# 技术契约｜模型权限、提案及自省
+# 技术契约｜模型权限与提案
 
 取证：`35b8d4908abf94aa406648639d93a82654a3c17f`；查实现先核对当前工作树。任务定位：[TECHNICAL_TASKS](TECHNICAL_TASKS.md)。可直读相关单元。
 
@@ -16,13 +16,3 @@
 定位：[server.Handler](../server.py)、[gateway.WRITE/CONFIRM_REQUIRED/PERMISSION_GROUPS/commit_proposal/resolve_approval/Model](../modules/gateway.py)、[proposal_aliases](../modules/proposal_aliases.py)、[change_tracking._require_legacy_job](../modules/change_tracking.py)。复验：[test_engineering_contracts](../tests/test_engineering_contracts.py)、[test_runtime_boundaries](../tests/test_runtime_boundaries.py)（含 Python -O）、[test_chat_writer_boundary](../tests/test_chat_writer_boundary.py)、[test_proposal_aliases](../tests/test_proposal_aliases.py)、[test_permissions_rc6](../tests/test_permissions_rc6.py)、[test_approval_rc2](../tests/test_approval_rc2.py)、[test_read_consistency](../tests/test_read_consistency.py) 的 pending approval after expiry。独立审查已复现时间例外，出处 [ARCHITECTURE_WAVE1](ARCHITECTURE_WAVE1.md)「两个兼容边界」。
 
 调整结算或重领时查 [ATTEMPT](TECHNICAL_CHAT.md#attempt) 与 [JOB](TECHNICAL_CHAT.md#job)；新增业务动词涉及持久化时查 [TX](TECHNICAL_ARCHITECTURE.md#tx)。
-
-## REFLECTION
-
-**自省是程序选择的特殊只读回合**
-
-collaborationReflection 使用 ReflectionSkill 的专属证据/结束工具而非普通 TOOLS；原始 captured_at 固定七天证据窗口，要求各类别首屏后才结束，分页、截断及轮数限制见实现。它可提出改进建议，但只保存回复，不直接改个人认知/通用 Skill。后续实际调整走普通用户确认流程。Reflections 复用现有队列和租约、未完成任务优先复用；手动触发可重置合格自省重试，周期触发受上次成功与重试间隔限制。程序活着才有调度机会。
-
-定位：[reflection.Reflections](../modules/reflection.py)、[reflection_skill.ReflectionSkill](../modules/reflection_skill.py)、[应用 Skill 四原则](../modules/SKILL_ARCHITECTURE.md)。复验：[test_reflection_skill](../tests/test_reflection_skill.py)、[browser_reflection_rc8](../tests/browser_reflection_rc8.py)。自省使用专属固定证据时间范围，不使用普通聊天的 ReadWindow，也不等于全回合持有一个数据库快照。
-
-改变调度或重试时查 [JOB](TECHNICAL_CHAT.md#job) 与 [ATTEMPT](TECHNICAL_CHAT.md#attempt)；调整历史查询时查 [HISTORY](TECHNICAL_ACTION_HISTORY.md#history)。

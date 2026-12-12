@@ -1,4 +1,4 @@
-# 技术契约｜聊天任务与尝试结算
+# 技术契约｜聊天、自省与尝试结算
 
 取证：`35b8d4908abf94aa406648639d93a82654a3c17f`；查实现先核对当前工作树。任务定位：[TECHNICAL_TASKS](TECHNICAL_TASKS.md)。可直读相关单元。
 
@@ -31,3 +31,13 @@
 定位：[service.claim_in_tx](../modules/service.py)、[gateway.execute_claimed_chat/commit_proposal/retry_attempt](../modules/gateway.py)、[chat_queue.step/_retry](../modules/chat_queue.py)、[server.bind_model/publish_config](../server.py)。复验：[test_model_switch](../tests/test_model_switch.py)（首次发送前、A→B→A、迟到成功/失败、工具回合、权限变更）；[test_attempt_settlement](../tests/test_attempt_settlement.py)（旧尝试不得覆盖新错误、清错失败回滚、替换前后故障）。#14 的首发遗漏由 [f56d127](https://github.com/yq-momo/weibu-android/commit/f56d12700721fd710c8362dbef8bb6c576a3c409) 修复；测试换代顺序不能只测 A 先失败再保存 B，要控制双方事件顺序并检查实际调用次数及终态。
 
 改变普通模型过期判断时查 [SNAPSHOT](TECHNICAL_READS.md#snapshot)；涉及审批与写入权限时查 [AUTH](TECHNICAL_GATEWAY.md#auth)。
+
+## REFLECTION
+
+**自省是程序选择的特殊只读回合**
+
+collaborationReflection 使用 ReflectionSkill 的专属证据/结束工具而非普通 TOOLS；原始 captured_at 固定七天证据窗口，要求各类别首屏后才结束，分页、截断及轮数限制见实现。它可提出改进建议，但只保存回复，不直接改个人认知/通用 Skill。后续实际调整走普通用户确认流程。Reflections 复用现有队列和租约、未完成任务优先复用；手动触发可重置合格自省重试，周期触发受上次成功与重试间隔限制。程序活着才有调度机会。
+
+定位：[reflection.Reflections](../modules/reflection.py)、[reflection_skill.ReflectionSkill](../modules/reflection_skill.py)、[应用 Skill 四原则](../modules/SKILL_ARCHITECTURE.md)。复验：[test_reflection_skill](../tests/test_reflection_skill.py)、[browser_reflection_rc8](../tests/browser_reflection_rc8.py)。自省使用专属固定证据时间范围，不使用普通聊天的 ReadWindow，也不等于全回合持有一个数据库快照。
+
+改变调度或重试时查 [JOB](TECHNICAL_CHAT.md#job) 与 [ATTEMPT](TECHNICAL_CHAT.md#attempt)；调整历史查询时查 [HISTORY](TECHNICAL_ACTION_HISTORY.md#history)。
