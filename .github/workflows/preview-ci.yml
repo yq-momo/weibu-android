@@ -4,10 +4,11 @@ on:
     branches: [main, 'dev/**', 'fix/**', 'integration/**']
   pull_request:
     branches: [main, dev/rc7-baseline, 'dev/integration/**', 'integration/**']
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 permissions:
   contents: read
+  pull-requests: read
 concurrency:
   group: weibu-preview-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
@@ -24,12 +25,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
       - name: Verify exact checkout identity
         run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Compare active work and recall relevant regressions
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^1)" = "$WEIBU_PR_BASE"
+          peers="$RUNNER_TEMP/weibu-peers.json"
+          options=()
+          if timeout 15s gh pr list -R "$GITHUB_REPOSITORY" --base "$GITHUB_BASE_REF" --state open --limit 100 \
+            --json number,headRefOid,changedFiles,files > "$peers"; then
+            options=(--peers "$peers" --current-pr "$PR_NUMBER")
+          else
+            echo "未取得其他候选路径，仅列本次变更关联用例。" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          unset GH_TOKEN
+          python tools/iteration.py --committed --base "$WEIBU_PR_BASE" "${options[@]}" --summary >> "$GITHUB_STEP_SUMMARY"
       - name: Prepare evidence directory
         run: echo "WEIBU_PREVIEW_OUT=$RUNNER_TEMP/weibu-preview-evidence" >> "$GITHUB_ENV"
       - name: Install browser and Chinese fonts
