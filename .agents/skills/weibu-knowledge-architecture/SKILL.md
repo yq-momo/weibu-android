@@ -35,4 +35,4 @@ For a small edit to one known knowledge unit, update that unit and its affected 
 - Prefer explicit Markdown routes and precise anchors at small scale. Introduce search indexes, embeddings, generated maps, or graph infrastructure only when measured retrieval failures justify their maintenance cost.
 - Keep the result compact. Explain a constraint once at its authoritative location; repeat only the minimum needed for a unit to remain independently usable.
 
-For detailed design decisions, route patterns, cost accounting, and maintenance triggers, read [the architecture method](references/architecture-method.md) only when undertaking a substantial knowledge-system change.
+For detailed design decisions, route patterns, cost accounting, and maintenance triggers, read [the architecture method](references/architecture-method.md) only when undertaking a substantial knowledge-system change. For wording and evidence-grounded drafting of an individual knowledge unit, use a content-refinement method separately when available; this Skill governs what to read and how to organize it, not sentence-level editing.
