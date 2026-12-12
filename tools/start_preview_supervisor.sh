@@ -17,5 +17,6 @@ if pgrep -af '[p]ython tools/preview_sync.py --watch' >/dev/null 2>&1; then
   exit 0
 fi
 
+git worktree prune
 nohup python tools/preview_sync.py --watch >> "$state/supervisor.log" 2>&1 </dev/null &
 echo "Started Weibu preview supervisor (PID $!)." >> "$state/supervisor.log"

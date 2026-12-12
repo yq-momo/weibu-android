@@ -115,6 +115,7 @@ def main():
     origin=cmd(['git','remote','get-url','origin'])
     if origin.rstrip('/').removesuffix('.git') not in ('https://github.com/'+REPO,'git@github.com:'+REPO,'ssh://git@github.com/'+REPO):
         p.error('unexpected git remote; use original repository')
+    cmd(['git','worktree','prune'])
     state=Path.home()/'.local/state/weibu-preview'
     state.mkdir(parents=True,exist_ok=True,mode=0o700)
     state.chmod(0o700)
@@ -155,7 +156,11 @@ def main():
                         raise SystemExit(returncode)
                     break
                 for _ in range(120):
-                    if current.process.poll() is not None:raise RuntimeError('preview process exited')
+                    if current.process.poll() is not None:
+                        print('Preview process exited; restarting the same verified commit.',flush=True)
+                        current.close()
+                        current=None
+                        break
                     time.sleep(1)
         except KeyboardInterrupt:pass
         finally:

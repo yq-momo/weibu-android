@@ -34,7 +34,7 @@ bash tools/start_preview_supervisor.sh
 - main 的预览 CI 成功后，\`Build Weibu Android acceptance APK\` 自动构建同一 SHA 的 debug APK。
 - 打开 [Android APK 构建记录](https://github.com/yq-momo/weibu-android/actions/workflows/android.yml)，进入最新成功的运行，在 Artifacts 下载 \`weibu-android-acceptance-...\`，解压后安装其中的 APK。
 - 包内 \`BUILD-INFO.txt\`、\`BUILD-INFO.json\` 和 \`SHA256SUMS\` 记录来源 SHA、版本及校验值。安装前将 SHA 与 Web 预览页对照。
-- Artifact 保留 30 天。需要重新生成当前 main 的 APK 时，在 Actions 中手动运行同一工作流，选择 \`main\`；工作流会再次核对该精确 SHA 已有成功的 main push CI。
+- Artifact 保留 30 天。构建会缓存测试专用 Android debug keystore，正常连续使用时可覆盖安装并保留 APK 本地数据；GitHub 缓存若长期未使用而过期，签名可能轮换，届时需要卸载旧测试包。需要重新生成当前 main 的 APK 时，在 Actions 中手动运行同一工作流，选择 \`main\`；工作流会再次核对该精确 SHA 已有成功的 main push CI。
 - APK 使用仅供测试的 debug 签名，不是正式发布包。工作流缓存测试签名以支持重复覆盖安装；若缓存过期或签名不一致，Android 会要求先卸载旧测试包。卸载会清除该 APK 的本地数据。
 
 ## 每轮验收分工
