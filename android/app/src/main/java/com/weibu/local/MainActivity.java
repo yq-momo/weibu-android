@@ -34,14 +34,18 @@ public class MainActivity extends Activity {
    getWindow().setDecorFitsSystemWindows(false);
    getWindow().setStatusBarColor(Color.TRANSPARENT);getWindow().setNavigationBarColor(Color.TRANSPARENT);
    getWindow().setNavigationBarContrastEnforced(false);
-   WindowInsetsController bars=getWindow().getInsetsController();if(bars!=null)bars.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
    root.setOnApplyWindowInsetsListener((v,insets)->{
     int types=WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime();
     Insets safe=insets.getInsets(types);v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
     return new WindowInsets.Builder(insets).setInsets(types,Insets.NONE).setInsetsIgnoringVisibility(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout(),Insets.NONE).build();
    });
   }
-  setContentView(root);root.requestApplyInsets();
+  setContentView(root);
+  // PhoneWindow needs the decor view before it can provide the insets controller.
+  if(Build.VERSION.SDK_INT>=30){
+   WindowInsetsController bars=getWindow().getInsetsController();if(bars!=null)bars.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+  }
+  root.requestApplyInsets();
  }
  private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
  private void showLoading(){
