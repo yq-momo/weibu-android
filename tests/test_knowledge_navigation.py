@@ -10,6 +10,7 @@ GOVERNANCE = ROOT / "design/KNOWLEDGE_GOVERNANCE.md"
 PRODUCT_ROUTE = ROOT / "design/product/README.md"
 TECHNICAL_ROUTE = ROOT / "design/TECHNICAL_TASKS.md"
 CROSS_ROUTE = ROOT / "design/TASK_CONTEXT.md"
+DEV_PREVIEW = ROOT / "design/DEV_PREVIEW.md"
 SKILLS_INDEX = ROOT / "design/DEV_SKILLS.md"
 LINKS = re.compile(r"\[[^\]\n]+\]\(([^)\s]+)\)")
 
@@ -20,6 +21,7 @@ KNOWLEDGE_DOCS = (
     TECHNICAL_ROUTE,
     CROSS_ROUTE,
     SKILLS_INDEX,
+    DEV_PREVIEW,
     *sorted((ROOT / "design/product").glob("*.md")),
     *sorted(ROOT.joinpath("design").glob("TECHNICAL_*.md")),
 )
@@ -58,6 +60,15 @@ class KnowledgeNavigationTest(unittest.TestCase):
                 with self.subTest(file=filename, section=section):
                     self.assertIn(f"{filename}#{section.lower()}", route)
                     self.assertIn(f"## {section}", content)
+
+    def test_pr_lifecycle_policy_is_linked_from_core_entry(self):
+        agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        policy = DEV_PREVIEW.read_text(encoding="utf-8")
+        self.assertIn("PR 管理约定", agents)
+        self.assertIn("design/DEV_PREVIEW.md", agents)
+        self.assertIn("## PR 生命周期与清理", policy)
+        self.assertIn("同一交付目标只保留一个活跃 PR", policy)
+        self.assertIn("超过 7 天无更新只触发复查", policy)
 
     def test_all_knowledge_local_links_resolve(self):
         docs = (ROOT / "AGENTS.md", *KNOWLEDGE_DOCS)
