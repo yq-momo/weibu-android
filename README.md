@@ -1,9 +1,10 @@
 # 微步工程入口
 
-本仓库包含微步 Web/Python 服务、Android 工程、产品设计、自动化验收和历史版本材料。开始工作前先看 [AGENTS.md](AGENTS.md)；本机运行、CI 和验收边界见[开发与验收规范](design/DEV_PREVIEW.md)，自动化案例索引见[回归案例库](tests/REGRESSIONS.md)。
+本仓库包含微步 Web/Python 服务、Android 工程、产品设计、自动化验收和历史版本材料。开始工作前先看 [AGENTS.md](AGENTS.md)，按任务从 [工程知识导航](design/INDEX.md) 定位有效规则、后续修订和历史材料；本机运行、CI 和验收边界见[开发与验收规范](design/DEV_PREVIEW.md)，自动化案例索引见[回归案例库](tests/REGRESSIONS.md)。
 
 ## 当前工作从哪里开始
 
+- [开发 Skills 能力索引](design/DEV_SKILLS.md)：按任务选择排障、架构设计、知识架构与 PR 迭代能力；不替代工程规则或权限。
 - 开始开发前运行 `git fetch origin main`，核对 `git status --short --branch` 和 `git log -1 --oneline origin/main`。从更新后的 `origin/main` 新建独立分支。
 - [首批架构交接](design/ARCHITECTURE_WAVE1.md) 记录了 #14 已合入的五个专项、代码入口、验收记录与回退顺序。原专项及整合分支仅供追溯。产品规则以用户确认及有效设计为准，RC8 的整合历史见 [RC8 清单](design/RC8_整合清单.md)。
 - 产品中的 Skill 架构见 [`modules/SKILL_ARCHITECTURE.md`](modules/SKILL_ARCHITECTURE.md)：它讲通用 Skill、个性化认知、AI 判断和程序权限约束的分工；它不是仓库级 AI 操作指令、测试脚本或 CI 通过记录。自省 Skill 的实现与测试分别见 `modules/reflection_skill.py`、`tests/test_reflection_skill.py`、`tests/browser_reflection_rc8.py`。
@@ -32,4 +33,4 @@ python server.py --db /tmp/weibu-dev.sqlite --port 8765
 
 ## 历史材料
 
-RC4 模型连接诊断与配置恢复仍可在 [`design/RC4_模型连接诊断与配置恢复.md`](design/RC4_模型连接诊断与配置恢复.md) 及 `tests/rc4-backend-report.txt`、`tests/rc4-browser-report.txt` 中追溯；它们记录当时的实现与测试，仅作历史参考。RC2、RC3、RC5、RC6、RC7 的修订说明、设计基线和旧报告同样按原路径保留，按需查阅。
+RC4 模型连接诊断与配置恢复仍可在 [`design/RC4_模型连接诊断与配置恢复.md`](design/RC4_模型连接诊断与配置恢复.md) 及 `tests/rc4-backend-report.txt`、`tests/rc4-browser-report.txt` 中追溯；它们记录当时的实现与测试，仅作历史参考。各版修订说明、设计基线和旧报告按原路径保留。仍有效的产品规则与后续覆盖关系按 [工程知识导航](design/INDEX.md) 查阅；旧版验收记录仅用于追溯。
