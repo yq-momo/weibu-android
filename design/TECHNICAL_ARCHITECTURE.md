@@ -1,15 +1,12 @@
-# 技术契约｜数据、职责与写入
+# 技术契约｜数据职责与写入
 
-状态：现行实现的知识提纯候选；核对基线 main `35b8d4908abf94aa406648639d93a82654a3c17f`。下列源码/测试以该提交为取证版本，链接用相对路径便于后续维护。产品意图由产品契约维护，本文只记录改变实现判断的技术约束。
+取证：`35b8d4908abf94aa406648639d93a82654a3c17f`；查实现先核对当前工作树。任务定位：[TECHNICAL_TASKS](TECHNICAL_TASKS.md)。可直读相关单元。
 
-- 改任务、数据库、溯源：本页。
-- 改 AI、审批、队列或模型配置：[聊天与网关](TECHNICAL_CHAT.md)。
-- 改上下文、投影、前端、Android 镜像：[读取与组装](TECHNICAL_READS_UI.md)。
-- 如何启动、验收、授权：见 [README](../README.md)、[AGENTS](../AGENTS.md)、[回归索引](../tests/REGRESSIONS.md)。[首批架构交接](ARCHITECTURE_WAVE1.md) 是 #14 的历史决策和固定复验证据，不是另一个现行实现入口。
+## DATA
 
-## 职责及数据身份
+**职责及数据身份**
 
-Android WebView 与 Web 预览使用同一个本机 HTTP 服务和 SQLite 业务实现。真实调用链见 README「从运行入口定位改动」。业务类按 GatewayBusiness → TrackedBusiness → ActionBusiness → Business → Service 继承；修改公共规则优先检查共享 _direct，而不是给每个入口加另一套写法。网关是模型提案的协调者，模型不能直接写数据库；用户明确的 UI 命令不需要 AI 审批。确定性校验、数据事实和回执由程序负责，语义和开放判断交给 AI。
+Android WebView 与 Web 预览使用同一个本机 HTTP 服务和 SQLite 业务实现。真实调用链见 [README](../README.md)「从运行入口定位改动」。业务类按 GatewayBusiness → TrackedBusiness → ActionBusiness → Business → Service 继承；修改公共规则优先检查共享 _direct，而不是给每个入口加另一套写法。网关是模型提案的协调者，模型不能直接写数据库；用户明确的 UI 命令不需要 AI 审批。确定性校验、数据事实和回执由程序负责，语义和开放判断交给 AI。
 
 | 数据职责 | 关键身份/设计理由 |
 |---|---|
@@ -21,7 +18,9 @@ Android WebView 与 Web 预览使用同一个本机 HTTP 服务和 SQLite 业务
 
 当前正式数据库为 v0.10；运行时初始化会添加聊天、权限、等待反馈等扩展表。字段和触发器的事实查洁净 [种子库](../weibu-v0.10.sqlite) 的 sqlite_master/PRAGMA 与 [gateway.init_db](../modules/gateway.py)、[chat_queue.init_queue](../modules/chat_queue.py)。旧 Service 支持其他 schema 不代表正式 Gateway 接受它们；TrackedBusiness 要求 v10。不要把 historical/ 的旧类移植回正式链路。设计理由源自 [v1.1](总体设计与工程实现规范_v1.1.md) §2、4、8，实际定义见 [change_tracking](../modules/change_tracking.py) 的 TRACKED、TrackedBusiness。
 
-## 写事务、不重复提交与溯源
+## TX
+
+**写事务、不重复提交与溯源**
 
 - 用户命令在 BEGIN IMMEDIATE 内先查 opId 回执与规范化指纹，再查 expectedRevision，再执行共享业务校验，最后写版本及回执。相同 opId 相同请求返回重复确认及原提交版本（不保证原业务结果字段）；同 ID 不同指纹冲突；新命令遇旧版本冲突。丢响应应查询 /api/command-status 并回读，不盲目换 ID 或覆写数据库。回执中的版本是当时提交版本，不保证仍是当前版本。
 - app_state.revision 是业务乐观锁，不是所有运行记录的流水号。普通异步入队不推进业务 revision（否则后一条原话会无意义地淘汰前一条在途提案）；旧同步录入推进版本并留 captureContext 回执。成功的聊天处理（含无业务命令的回复）会推进版本；待批暂存不推进。权限实际改变推进版本。不要把任意新增日志行都视为业务修改。
@@ -30,14 +29,4 @@ Android WebView 与 Web 预览使用同一个本机 HTTP 服务和 SQLite 业务
 
 源码：[Service.tx/command](../modules/service.py)、[Business.command](../modules/business.py)、[ActionBusiness.command](../modules/personalized.py)、[TrackedBusiness.operation/tx/_finish_trace](../modules/change_tracking.py)、[Handler.do_GET/do_POST](../server.py)、[save_input/commit_proposal/set_permissions](../modules/gateway.py)。复验：[test_engineering_contracts](../tests/test_engineering_contracts.py) 的触发器与创建前历史；[test_approval_rc2](../tests/test_approval_rc2.py) 的整批回滚；[丢响应浏览器案例](../tests/browser_lost_response_rc2.py)、[对抗恢复](../tests/test_adversarial_recovery.py)。
 
-## 行动、计划与推进：易破坏的存储不变量
-
-- 排期通过 assign/return_unit/remove_pending/reorderPlan：只分配 active 事项的 pending 行动，不能同时有两个活跃成员关系；每日上限是 8 个 scheduled/completed **单元**，不是 8 个 action；保底单元构成连续前缀。AI 有明确容量时不得使已知预计量超限；未知时长保持 null，不补造时长；用户手动与 AI 保护边界不同。
-- 完成由用户命令写真实执行事件；单元全员完成才关闭。撤销引用被反转的原完成事件；已关闭单元保留其身份与历史，必要时生成新单元并连接旧单元；已确认结束的事项在撤销其完成时恢复 active。删除/替换只处理允许的未完成记录，不能伪造完成或销毁部分完成的单元。return_unit 允许过去日期的部分完成单元按既有修复规则退回待安排；当前/未来部分完成单元需显式修复。AI 不可移动/替换受保护 core 单元，reorderPlan 也锁定完成/部分完成的单元位置及保底位。
-- 等待反馈是 item_waits 中的依据指纹，不是 job 状态。advancement_basis 以事项、非删除行动、完成/撤销事件和有效方法版本为基础；无关业务 revision 变化不应解除等待。next_decisions 是候选，不是自动任务。新增个人方法关联校验真实 ID、版本、范围；decision_method_uses 记录模型**声明**采用，不证明真实模型实际采用。当前 _audit_ids[-1] 关联依赖拆解审计顺序，显式决策身份拆分 W1 尚未实施。
-
-源码：[Business._direct](../modules/business.py)、[ActionBusiness.assign/return_unit/remove_pending/_direct](../modules/personalized.py)、[advancement_basis/next_decisions/commit_proposal](../modules/gateway.py)。复验：[test_rc8_business](../tests/test_rc8_business.py)、[test_rc5_progress_growth](../tests/test_rc5_progress_growth.py) 的推进、等待、撤销、容量、方法范围；[test_rc3_history_methods](../tests/test_rc3_history_methods.py) 的历史和作用域。业务展示细节由产品契约决定，不在技术文档复制。
-
-## 架构演进边界
-
-#14 已实现 T1/T2/R1/R2/F1；未实现 F2（订阅）、L1（宿主前台机会/后台调度）、W1/W2（写侧拆分）。不把旧研究候选当成现行设计；不因某个模块大就重构全部链路。若需回退，先停止领取、保留库/配置/回执，按依赖逆序 R2→R1→T2→T1；F1 可单独恢复同版模板及消费者。具体历史提交、兼容反例、固定树与验收记录查 [ARCHITECTURE_WAVE1](ARCHITECTURE_WAVE1.md) 的「已整合范围」「合并验收记录」「回退与后续」。原专项已纳入整合，不重复合并。
+涉及历史重建时查 [HISTORY](TECHNICAL_ACTION_HISTORY.md#history)；改变模型写入口时查 [AUTH](TECHNICAL_GATEWAY.md#auth)。
