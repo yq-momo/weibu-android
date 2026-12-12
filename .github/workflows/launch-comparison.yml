@@ -1,0 +1,185 @@
+name: Android cold launch comparison
+on:
+  push:
+    branches: [diagnose/android-launch-e311a46]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TARGET_SHA: 742a646f752dddf4f4b76844f369b2588ce0abd9
+      SOURCE_RUN_ID: ${{ github.run_id }}
+      SOURCE_EVENT: push
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TARGET_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # This is a test-only debug identity, never a release signing key.
+      # The cache keeps repeated acceptance APKs installable over the prior test build.
+      - name: Restore stable acceptance debug signing identity
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: weibu-android-acceptance-debug-keystore-v1
+
+      - name: Ensure acceptance debug keystore exists
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -s "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Weibu Acceptance,C=SG"
+          fi
+
+      - name: Prepare and verify Android mirror
+        run: |
+          python prepare_android.py
+          python prepare_android.py --check
+
+      - name: Install Android SDK packages
+        run: |
+          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" \
+            'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Build debug APK
+        run: gradle -p android :app:assembleDebug --no-daemon
+
+      - name: Verify APK and prepare download bundle
+        env:
+          TARGET_SHA: ${{ env.TARGET_SHA }}
+          SOURCE_RUN_ID: ${{ env.SOURCE_RUN_ID }}
+          SOURCE_EVENT: ${{ env.SOURCE_EVENT }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          build_tools="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
+          export AAPT="$build_tools/aapt"
+          apk="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$apk"
+          "$build_tools/apksigner" verify --verbose --print-certs "$apk" > dist/SIGNATURE.txt
+          python - <<'PY'
+          import hashlib, json, os, re, shutil, subprocess
+          from pathlib import Path
+          apk = Path("android/app/build/outputs/apk/debug/app-debug.apk")
+          badging = subprocess.check_output(
+              [os.environ["AAPT"], "dump", "badging", str(apk)], text=True
+          ).splitlines()[0]
+          match = re.search(
+              r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'",
+              badging,
+          )
+          if not match:
+              raise SystemExit("Could not read APK package metadata")
+          package, version_code, version_name = match.groups()
+          sha = os.environ["TARGET_SHA"]
+          name = f"weibu-{version_name}-{sha[:7]}-debug.apk"
+          target = Path("dist") / name
+          shutil.copy2(apk, target)
+          digest = hashlib.sha256(target.read_bytes()).hexdigest()
+          info = {
+              "source_sha": sha,
+              "source_event": os.environ["SOURCE_EVENT"],
+              "source_workflow_run_id": os.environ["SOURCE_RUN_ID"],
+              "package": package,
+              "version_code": int(version_code),
+              "version_name": version_name,
+              "apk": name,
+              "sha256": digest,
+              "build_type": "debug",
+          }
+          Path("dist/BUILD-INFO.json").write_text(
+              json.dumps(info, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          Path("dist/BUILD-INFO.txt").write_text(
+              "\n".join([
+                  "Weibu Android acceptance APK",
+                  f"Source candidate SHA: {sha}",
+                  f"Package: {package}",
+                  f"Version: {version_name} ({version_code})",
+                  f"APK: {name}",
+                  f"SHA-256: {digest}",
+                  "Build type: debug; not for public release.",
+                  "A cached test-only debug signing identity is used for repeat installs.",
+                  "If Android reports a signature mismatch, uninstall the previous test build before installing this one; uninstalling erases local app data.",
+                  "Web preview uses synthetic disposable data; APK app data is local to this device.",
+              ]) + "\n",
+              encoding="utf-8",
+          )
+          Path("dist/SHA256SUMS").write_text(
+              f"{digest}  {name}\n", encoding="utf-8"
+          )
+          print(json.dumps(info, ensure_ascii=False))
+          PY
+          {
+            echo "### Android acceptance APK"
+            echo "Source SHA: `$TARGET_SHA`"
+            echo "Artifact: `weibu-android-acceptance-$GITHUB_RUN_ID`"
+            echo "The APK is debug-signed and is not a public release."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weibu-launch-candidate-${{ github.run_id }}
+          path: dist/
+          retention-days: 30
+          if-no-files-found: error
+
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 48939052997
+          github-token: ${{ github.token }}
+          name: weibu-android-acceptance-48939052997
+          path: original
+      - name: Compare cold starts on API 35
+        run: |
+          set -eu
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager 'system-images;android-35;google_apis;x86_64' 'emulator'
+          echo no | avdmanager create avd -n launch -k 'system-images;android-35;google_apis;x86_64'
+          emulator -avd launch -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot > /tmp/emulator.log 2>&1 &
+          trap 'tail -30 /tmp/emulator.log' EXIT
+          timeout 240 adb wait-for-device || exit 1
+          for i in {1..90}; do if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi; sleep 2; done
+          adb shell input keyevent 82
+          for build in original dist; do
+            adb install -r "$build"/*.apk
+            adb logcat -c
+            adb shell am start -S -W -n com.weibu.local/.MainActivity || true
+            sleep 15
+            adb logcat -b crash -d | head -80 || true
+            adb shell uiautomator dump /sdcard/ui.xml || true
+            adb shell cat /sdcard/ui.xml | cut -c1-1200 || true
+            adb exec-out screencap -p > "$build.png"
+            adb shell pidof com.weibu.local || echo exited
+          done
+          adb shell pidof com.weibu.local
+          adb shell grep -q android.webkit.WebView /sdcard/ui.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch-screens
+          path: '*.png'
