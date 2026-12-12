@@ -49,7 +49,7 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(headers.get('Referrer-Policy'),'no-referrer')
         self.assertEqual(req('/?session='+s.token)[0],200)
         self.assertEqual(req('/api/state',token=False)[0],403)
-        code,raw=req('/api/state');self.assertEqual(code,200);state=json.loads(raw)
+        code,raw,_=req('/api/state');self.assertEqual(code,200);state=json.loads(raw)
         cmd={'type':'setTargetIntensity','intensity':'relaxed','opId':'preview-policy-test','expectedRevision':state['revision']}
         self.assertEqual(req('/api/command',cmd,origin='https://wrong.example')[0],403)
         self.assertEqual(req('/api/command',cmd)[0],403)
