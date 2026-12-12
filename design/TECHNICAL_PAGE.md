@@ -14,3 +14,5 @@
 定位：[frontend/index.html](../frontend/index.html) 的 projectBusiness/refreshBusiness/commandBusiness、[chat_queue_ui.js](../modules/chat_queue_ui.js)、[page_assets](../modules/page_assets.py)、[prepare_android](../prepare_android.py)、[MainActivity](../android/app/src/main/java/com/weibu/local/MainActivity.java)。复验：[test_page_assets](../tests/test_page_assets.py)（模板或脚本漂移、缺失、HTTP 与资产一致）、[test_android_mirror](../tests/test_android_mirror.py)、[browser_projection_rc2](../tests/browser_projection_rc2.py)（旧桥接字段、时长）、[browser_chat_queue](../tests/browser_chat_queue.py)、[browser_lost_response_rc2](../tests/browser_lost_response_rc2.py)。历史反例：状态单测绿但旧页面因 input 改 text 丢原话，[ceb68a0](https://github.com/yq-momo/weibu-android/commit/ceb68a098eb939de2f409560e19a3bf4fde7c5ed) 恢复字段。因此 HTTP 消费契约与真实旧消费端需成对验证。
 
 改变发件箱、取消或回执传输时查 [JOB](TECHNICAL_CHAT.md#job)；改变计划事实时查 [WEEK](TECHNICAL_READS.md#week)。
+
+局部待办显示先定位 frontend/index.html 的 taskInfo（渲染 .fact-time）与 projectBusiness 内 convert（字段投影）；仅改显示不读 commandBusiness。单页含长内嵌资源，按符号定位窄行段，不以固定行数估算上下文大小。若工具仅支持整文件，先本地筛选再返回命中片段。

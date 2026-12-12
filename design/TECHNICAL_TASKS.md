@@ -28,7 +28,7 @@
 | 历史复盘漏召回、生长缺证 / calendar_history、history_at、project_growth | HISTORY | 跟踪→DATA,TX；撤销→ACTION；模型复盘权限→AUTH |
 | 自省 / Reflections、ReflectionSkill | REFLECTION | 权限→AUTH；调度→JOB,ATTEMPT；时间一致性→SNAPSHOT；历史证据→HISTORY |
 | 字段、触发器、追踪 / TRACKED、sqlite_master | DATA, TX | 行动→ACTION；历史→HISTORY；展示→PAGE；模型写→AUTH；上下文→WEEK,SNAPSHOT |
-| 界面、时长、发件箱、镜像 / projectBusiness、chat_queue_ui、render_page、prepare_android | PAGE | 写→TX；聊天→JOB；行动→ACTION；计划→WEEK；打包验收→VERIFY |
+| 界面、时长、发件箱、镜像 / taskInfo、projectBusiness、chat_queue_ui、render_page、prepare_android | PAGE | 写→TX；聊天→JOB；行动→ACTION；计划→WEEK；打包验收→VERIFY |
 | 回退、整合、验证证据 / ARCHITECTURE_WAVE1、preview-ci.yml | EVOLUTION, VERIFY | 受影响契约；镜像→PAGE |
 
 gateway.py 等多职责文件按符号而非目录自动匹配。整合者可摘入全局 L1，不在 L0 复制本表；旧 #19 的 READS_UI 按单元迁至 READS/PAGE/ACTION_HISTORY/EVOLUTION。
