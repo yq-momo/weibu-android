@@ -1,14 +1,15 @@
 # 微步 · 开发 Harness Skills
 
-首批只增加三项工程能力，不改变产品运行时 Skill、业务逻辑、现有验收及授权机制。当前 AGENTS.md 和 design/DEV_PREVIEW.md 仍是工程规则权威。这里仅展示能力并说明何时值得调用。
+本仓库提供四项可选工程能力，不改变产品运行时 Skill、业务逻辑、现有验收及授权机制。AGENTS.md 和 design/DEV_PREVIEW.md 仍是工程规则权威。这里仅展示能力并说明何时值得调用。
 
 | 可用 Skill（目录名） | 使用倾向较高的情境 | 不必使用 |
 |---|---|---|
 | [weibu-systematic-debugging](../.agents/skills/weibu-systematic-debugging/SKILL.md) | bug、异常状态、失败测试、竞态、反复修复无效 | 简单问答、正常功能实现 |
 | [weibu-codebase-design](../.agents/skills/weibu-codebase-design/SKILL.md) | 模块/接口设计、结构性重复、架构审评、可测试性 | 局部样式或无结构变化的修改 |
 | [weibu-iterate-pr](../.agents/skills/weibu-iterate-pr/SKILL.md) | PR 失败检查、明确评审反馈、已授权修复与复验 | 纯产品讨论、无 PR 的一般研究、仅合并授权 |
+| [weibu-knowledge-architecture](../.agents/skills/weibu-knowledge-architecture/SKILL.md) | 新建/重组 AI 知识体系；反复跨文档检索、知识冲突/过期、任务上下文成本偏高 | 普通文字润色、单份文档精简、一次性事实查询 |
 
-可按需要组合，例如 CI 修复时用 iterate-pr 定位 run，再仅在根因复杂时调用 systematic-debugging。无需所有任务走一遍 Skills；AI 自主选择，高度相关时提高使用倾向。程序门禁与用户授权独立于 Skill 选择。
+可按需要组合：知识架构重组时用 knowledge-architecture 设计任务路由与知识边界；单份知识契约成稿时再用项目现有的知识提炼方法。CI 修复时用 iterate-pr 定位 run，再仅在根因复杂时调用 systematic-debugging。无需所有任务走一遍 Skills；AI 自主选择，高度相关时提高使用倾向。程序门禁与用户授权独立于 Skill 选择。
 
 ## 使用路径
 
@@ -16,11 +17,11 @@
 - **普通 Chat / Work（通过 GitHub）**：每个新开发会话先读最新 AGENTS.md 和本页的短目录；选择时读对应 SKILL.md，再读其引用的原文和必要资料。使用现有 GitHub 连接器，或在有本地 checkout、gh 和 shell 的宿主执行原脚本；权限与工具能力必须实际核验。仓库内文件不会自动注册为 Chat/Work 的 @ 插件。Work 不必为了读取 Skill 打开云浏览器。
 - **未来插件分发**：若确有跨项目自动发现需求，用官方 Agent Skills/插件分发机制，将已验证的仓库目录打包，避免维护第二套内容。暂不安装账号级插件，不预建自研 Skill registry、调度器或下载器。
 
-建议由项目指令或 AGENTS 维护者在本 PR 获批后补一句（只需一处）：`开始任务时同时阅读 design/DEV_SKILLS.md 的可用能力索引，按情境自主选择 Skill。` 本 PR 通过 README 和 DEV_PREVIEW 暴露入口，不改 AGENTS.md；并行 PR #16 继续负责两阶段授权，不重复建设。
+建议由项目指令或 AGENTS 维护者在相关 PR 获批后补一句（只需一处）：`开始任务时同时阅读 design/DEV_SKILLS.md 的可用能力索引，按情境自主选择 Skill。` 本 PR 不改 AGENTS.md；并行 PR #16 继续负责两阶段授权，不重复建设。
 
 ## 来源与采用取舍
 
-`.agents/skills/sources.json` 记录固定 commit、原始路径、Git blob SHA 及许可证。三个 SKILL.md 是薄适配入口；UPSTREAM.md、GH-FIX-CI.md、参考资料及脚本均为上游原始字节（21 个 blob）。改名原文是为了避免宿主把上游与适配版重复发现。保留每份原始许可证；无 hooks、远程安装动作、自动合并或产品加载路径。Sentry agents/openai.yaml 和图标等宿主 UI 配置未导入（本仓库用 namespaced 名称和默认隐式发现）。
+`.agents/skills/sources.json` 记录固定 commit、原始路径、Git blob SHA 及许可证。三个 Skill 是固定上游的薄适配入口；UPSTREAM.md、GH-FIX-CI.md、参考资料及脚本均为上游原始字节（21 个 blob）。第四项 `weibu-knowledge-architecture` 是本仓库原创 Skill，不在上游来源锁中；其方法参考见该 Skill 的 `references/architecture-method.md`。保留各上游许可证；无 hooks、远程安装动作、自动合并或产品加载路径。
 
 - [Superpowers](https://github.com/obra/superpowers/tree/22f0b463e7a5e579904dd6211a520321035526f7/skills/systematic-debugging)（MIT）：排障最普遍，复用其四阶段和时序参考；npm/TypeScript 示例不执行。暂不引入整套规划/TDD/完成指令，已有验收规范。
 - [Matt Pocock codebase-design](https://github.com/mattpocock/skills/tree/26fa27ad68141638ee4bc87a99b37dbca79a13da/skills/engineering/codebase-design)（MIT）：深模块和删除测试；适配只读、术语与子 Agent 能力，不批量安装需要其它流程的完整架构扫描。

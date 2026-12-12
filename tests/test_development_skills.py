@@ -1,4 +1,4 @@
-"""Verify the checked-in development skill bundle, not product permissions or merge readiness."""
+"""Verify vendored development skills and the locally authored knowledge-architecture skill."""
 import contextlib
 import hashlib
 import importlib.util
@@ -13,6 +13,8 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / ".agents" / "skills"
 ITERATE = SKILLS / "weibu-iterate-pr" / "scripts"
+LOCAL_SKILLS = {"weibu-knowledge-architecture"}
+
 
 def load_helper(name):
     spec = importlib.util.spec_from_file_location(name, ITERATE / (name + ".py"))
@@ -20,12 +22,18 @@ def load_helper(name):
     spec.loader.exec_module(module)
     return module
 
+
 class DevelopmentSkillsTests(unittest.TestCase):
     def test_discovery_entries_and_source_lock(self):
         entries = sorted(SKILLS.rglob("SKILL.md"))
-        self.assertEqual({p.parent.name for p in entries},
-                         {"weibu-systematic-debugging", "weibu-codebase-design", "weibu-iterate-pr"})
-        self.assertEqual(len(entries), 3)
+        expected = {
+            "weibu-systematic-debugging",
+            "weibu-codebase-design",
+            "weibu-iterate-pr",
+            "weibu-knowledge-architecture",
+        }
+        self.assertEqual({p.parent.name for p in entries}, expected)
+        self.assertEqual(len(entries), 4)
         for path in entries:
             self.assertEqual(path.parent.parent, SKILLS)
             front = re.match(r"^---\n(.*?)\n---\n", path.read_text(encoding="utf-8"), re.S)
@@ -35,8 +43,12 @@ class DevelopmentSkillsTests(unittest.TestCase):
             self.assertRegex(fields["name"], r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
             self.assertLessEqual(len(fields["name"]), 64)
             self.assertTrue(0 < len(json.loads(fields["description"])) <= 1024)
-            self.assertTrue((path.parent / "UPSTREAM.md").is_file())
-            self.assertTrue((path.parent / "LICENSE").is_file())
+            if path.parent.name in LOCAL_SKILLS:
+                self.assertTrue((path.parent / "references/architecture-method.md").is_file())
+                self.assertFalse((path.parent / "UPSTREAM.md").exists())
+            else:
+                self.assertTrue((path.parent / "UPSTREAM.md").is_file())
+                self.assertTrue((path.parent / "LICENSE").is_file())
 
         manifest = json.loads((SKILLS / "sources.json").read_text(encoding="utf-8"))["files"]
         listed = set()
@@ -47,13 +59,29 @@ class DevelopmentSkillsTests(unittest.TestCase):
             listed.add(path)
             self.assertRegex(entry["commit"], r"^[0-9a-f]{40}$")
             payload = path.read_bytes()
-            # Git blob identity, including the object header, not just a text digest.
             blob = hashlib.sha1(f"blob {len(payload)}\0".encode() + payload).hexdigest()
             self.assertEqual(blob, entry["blob"], entry["path"])
-        actual = {p for p in SKILLS.rglob("*") if p.is_file()
-                  and p.name not in ("SKILL.md", "sources.json") and "__pycache__" not in p.parts}
+        actual = {
+            p for p in SKILLS.rglob("*")
+            if p.is_file()
+            and p.name not in ("SKILL.md", "sources.json")
+            and " __pycache__ " not in f" {p.parts} "
+            and not LOCAL_SKILLS.intersection(p.parts)
+        }
         self.assertEqual(listed, actual)
         self.assertEqual(len(listed), 21)
+
+    def test_knowledge_architecture_skill_is_progressively_disclosed(self):
+        skill_dir = SKILLS / "weibu-knowledge-architecture"
+        skill = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+        method = (skill_dir / "references/architecture-method.md").read_text(encoding="utf-8")
+        self.assertLess(len(skill.splitlines()), 100)
+        self.assertIn("not a mandatory reading sequence", skill)
+        self.assertIn("conditional", skill.lower())
+        self.assertIn("task", skill.lower())
+        self.assertIn("references/architecture-method.md", skill)
+        self.assertIn("Weibu case", method)
+        self.assertIn("not proof of actual model-token", method)
 
     def test_vendored_python_scripts_compile(self):
         for script in sorted(ITERATE.glob("*.py")):
@@ -61,8 +89,6 @@ class DevelopmentSkillsTests(unittest.TestCase):
 
     def test_openai_inspector_uses_exact_run_from_check(self):
         inspector = load_helper("inspect_pr_checks")
-        # Historical real failure, not a live gh call. Sanitized log excerpt from
-        # run 48574501009 / job 149251249417, source recorded in DEV_SKILLS_EVIDENCE.
         run_id = "48574501009"
         job_id = "149251249417"
         sha = "b11d68175df5b8bab14bddd7f1c71dd929706b9e"
@@ -79,7 +105,6 @@ class DevelopmentSkillsTests(unittest.TestCase):
         logs.assert_called_once_with(run_id=run_id, job_id=job_id, repo_root=ROOT)
         self.assertEqual((out["runId"], out["jobId"], out["run"]["headSha"]), (run_id, job_id, sha))
         self.assertIn("Timeout 6500ms", out["logSnippet"])
-        # External checks should not cause fetches.
         with patch.object(inspector, "fetch_run_metadata") as metadata:
             out = inspector.analyze_check({"name": "external", "detailsUrl": "https://example.invalid/check"},
                                           ROOT, 30, 10)
@@ -92,8 +117,6 @@ class DevelopmentSkillsTests(unittest.TestCase):
             ([{"name":"weibu-quality","bucket":"fail"}], "CHECKS_DONE_WITH_FAILURES"),
             ([{"name":"Review required","bucket":"pending"}], "CHECKS_BLOCKED_BY_REVIEW_GATE"),
             ([{"name":"weibu-quality","bucket":"pass"}], "ALL_CHECKS_PASSED"),
-            # Characterize the PINNED upstream's known limitation, NOT our acceptance rule:
-            # a canceled check must still be considered unverified by the caller.
             ([{"name":"weibu-quality","bucket":"cancel"}], "ALL_CHECKS_PASSED"),
         ]
         for checks, marker in scenarios:
@@ -117,6 +140,7 @@ class DevelopmentSkillsTests(unittest.TestCase):
              patch.object(sys, "argv", ["monitor", "--pr", "10"]), contextlib.redirect_stdout(out):
             self.assertEqual(monitor.main(), 0)
         self.assertTrue(out.getvalue().startswith("DRAFT_PR_WITH_NO_CHECKS\n"))
+
 
 if __name__ == "__main__":
     unittest.main()
