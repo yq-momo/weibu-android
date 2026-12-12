@@ -46,6 +46,21 @@ class PreviewSyncTests(unittest.TestCase):
             self.assertNotIn('GH_TOKEN',env);self.assertNotIn('GITHUB_TOKEN',env);self.assertNotIn('OPENAI_API_KEY',env)
             self.assertEqual(env['WEIBU_FIXTURE'],'empty')
 
+    def test_watch_mode_waits_when_main_ci_is_not_ready_yet(self):
+        class StopAfterWait(Exception):
+            pass
+        with tempfile.TemporaryDirectory() as td:
+            with patch.object(preview_sync, 'cmd', return_value='https://github.com/yq-momo/weibu-android.git'), \
+                 patch.object(preview_sync, 'inspect_remote', return_value=('unknown',None,'no matching push CI')), \
+                 patch.object(Path, 'home', return_value=Path(td)), \
+                 patch.dict(os.environ, {'CODESPACE_NAME':'test-codespace',
+                                         'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN':'example.test'}), \
+                 patch('sys.argv', ['preview_sync.py','--watch']), \
+                 patch.object(preview_sync.time, 'sleep', side_effect=StopAfterWait) as sleep:
+                with self.assertRaises(StopAfterWait):
+                    preview_sync.main()
+        sleep.assert_called_once_with(120)
+
     def run_supervisor_with_child_exit(self, returncode):
         class FakeProcess:
             def wait(self):

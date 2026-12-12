@@ -1,16 +1,20 @@
 {
   "name": "Weibu private preview",
   "image": "mcr.microsoft.com/devcontainers/python:1-3.13-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
   "forwardPorts": [
     8765
   ],
   "portsAttributes": {
     "8765": {
-      "label": "Weibu isolated preview",
-      "onAutoForward": "notify"
+      "label": "Weibu private preview",
+      "onAutoForward": "openBrowser"
     }
   },
   "otherPortsAttributes": {
     "onAutoForward": "ignore"
-  }
+  },
+  "postStartCommand": "bash tools/start_preview_supervisor.sh"
 }

@@ -16,6 +16,13 @@ class PreviewHandler(Handler):
         from urllib.parse import urlsplit, parse_qs
         import hmac
         u=urlsplit(self.path)
+        if u.path=='/' and not parse_qs(u.query).get('session'):
+            # The Codespaces port is private; the stable bookmark redirects to the
+            # tokenized preview landing page without exposing the token in the URL users save.
+            location='/preview?session='+self.server.token
+            self.send_response(302);self.send_header('Location',location)
+            self.send_header('Cache-Control','no-store');self.send_header('Referrer-Policy','no-referrer')
+            self.send_header('Content-Length','0');self.end_headers();return
         if u.path=='/api/preview-info':
             if not self.authorized(): return self.reply(403,{'error':'session required'})
             return self.reply(200,info(self.server))

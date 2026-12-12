@@ -1,6 +1,6 @@
 # 微步工程入口
 
-本仓库包含微步 Web/Python 服务、Android 工程、产品设计、自动化验收和历史版本材料。开始工作前先看 [AGENTS.md](AGENTS.md)，按任务从 [工程知识导航](design/INDEX.md) 定位有效规则、后续修订和历史材料；本机运行、CI 和验收边界见[开发与验收规范](design/DEV_PREVIEW.md)，自动化案例索引见[回归案例库](tests/REGRESSIONS.md)。
+本仓库包含微步 Web/Python 服务、Android 工程、产品设计、自动化验收和历史版本材料。手机端长期验收入口见 [产品验收流程](design/PRODUCT_ACCEPTANCE.md)。开始工作前先看 [AGENTS.md](AGENTS.md)，按任务从 [工程知识导航](design/INDEX.md) 定位有效规则、后续修订和历史材料；本机运行、CI 和验收边界见[开发与验收规范](design/DEV_PREVIEW.md)，自动化案例索引见[回归案例库](tests/REGRESSIONS.md)。
 
 ## 当前工作从哪里开始
 

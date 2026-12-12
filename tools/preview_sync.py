@@ -115,6 +115,7 @@ def main():
     origin=cmd(['git','remote','get-url','origin'])
     if origin.rstrip('/').removesuffix('.git') not in ('https://github.com/'+REPO,'git@github.com:'+REPO,'ssh://git@github.com/'+REPO):
         p.error('unexpected git remote; use original repository')
+    cmd(['git','worktree','prune'])
     state=Path.home()/'.local/state/weibu-preview'
     state.mkdir(parents=True,exist_ok=True,mode=0o700)
     state.chmod(0o700)
@@ -141,9 +142,13 @@ def main():
                         raise
                     current=next_child
                     print('Preview running verified commit '+sha,flush=True)
-                    print('Confirm PRIVATE port 8765. Bookmark this private URL; do not share:',flush=True)
-                    print('https://'+os.environ['CODESPACE_NAME']+'-8765.'+os.environ['GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN']+'/preview?session='+token,flush=True)
+                    print('Preview is ready. Open and bookmark the private port URL:',flush=True)
+                    print('https://'+os.environ['CODESPACE_NAME']+'-8765.'+os.environ['GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN']+'/',flush=True)
                 if not current:
+                    if a.watch:
+                        print('Waiting for an exact successful main push CI: '+status,flush=True)
+                        time.sleep(120)
+                        continue
                     raise SystemExit('No verified current preview: '+status+'; choose explicit verified candidate or wait for main CI.')
                 if not a.watch:
                     returncode=current.process.wait()
@@ -151,7 +156,11 @@ def main():
                         raise SystemExit(returncode)
                     break
                 for _ in range(120):
-                    if current.process.poll() is not None:raise RuntimeError('preview process exited')
+                    if current.process.poll() is not None:
+                        print('Preview process exited; restarting the same verified commit.',flush=True)
+                        current.close()
+                        current=None
+                        break
                     time.sleep(1)
         except KeyboardInterrupt:pass
         finally:
