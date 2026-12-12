@@ -38,6 +38,24 @@ class KnowledgeNavigationTest(unittest.TestCase):
         self.assertIn("../TASK_CONTEXT.md", PRODUCT_ROUTE.read_text(encoding="utf-8"))
         self.assertIn("TASK_CONTEXT.md", TECHNICAL_ROUTE.read_text(encoding="utf-8"))
 
+    def test_cross_route_links_point_to_exact_technical_sections(self):
+        route = CROSS_ROUTE.read_text(encoding="utf-8")
+        expected = {
+            "TECHNICAL_ACTION_HISTORY.md": ("ACTION", "HISTORY"),
+            "TECHNICAL_ARCHITECTURE.md": ("DATA", "TX"),
+            "TECHNICAL_CHAT.md": ("JOB", "ATTEMPT", "REFLECTION"),
+            "TECHNICAL_GATEWAY.md": ("AUTH",),
+            "TECHNICAL_READS.md": ("WEEK", "SNAPSHOT"),
+            "TECHNICAL_PAGE.md": ("PAGE",),
+            "TECHNICAL_EVOLUTION.md": ("EVOLUTION", "VERIFY"),
+        }
+        for filename, sections in expected.items():
+            content = (ROOT / "design" / filename).read_text(encoding="utf-8")
+            for section in sections:
+                with self.subTest(file=filename, section=section):
+                    self.assertIn(f"{filename}#{section.lower()}", route)
+                    self.assertIn(f"## {section}", content)
+
     def test_all_knowledge_local_links_resolve(self):
         docs = (ROOT / "AGENTS.md", *KNOWLEDGE_DOCS)
         for doc in docs:
