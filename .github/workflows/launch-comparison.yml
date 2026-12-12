@@ -29,10 +29,18 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          sudo apt-get update -qq
-          sudo apt-get install -y libpulse0 libx11-xcb1 libxcb-cursor0 libnss3 libgl1
           sdkmanager 'system-images;android-35;google_apis;x86_64' 'emulator'
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n launch -k 'system-images;android-35;google_apis;x86_64'
+          avdmanager list avd
+          if [ ! -f "$ANDROID_AVD_HOME/launch.ini" ]; then
+            ini=$(find "$HOME" /tmp -name launch.ini -print -quit)
+            test -n "$ini"
+            export ANDROID_AVD_HOME="$(dirname "$ini")"
+          fi
+          emulator -list-avds
           emulator -avd launch -no-window -gpu swiftshader -no-audio -no-metrics -no-boot-anim -no-snapshot > /tmp/emulator.log 2>&1 &
           emulator_pid=$!
           trap 'tail -30 /tmp/emulator.log' EXIT
