@@ -9,7 +9,7 @@
 | [weibu-iterate-pr](../.agents/skills/weibu-iterate-pr/SKILL.md) | PR 失败检查、明确评审反馈、已授权修复与复验 | 纯产品讨论、无 PR 的一般研究、仅合并授权 |
 | [weibu-knowledge-architecture](../.agents/skills/weibu-knowledge-architecture/SKILL.md) | 新建/重组 AI 知识体系；反复跨文档检索、知识冲突/过期、任务上下文成本偏高 | 普通文字润色、单份文档精简、一次性事实查询 |
 
-可按需要组合：知识架构重组时用 knowledge-architecture 设计任务路由与知识边界；单份知识契约成稿时再用项目现有的知识提炼方法。CI 修复时用 iterate-pr 定位 run，再仅在根因复杂时调用 systematic-debugging。无需所有任务走一遍 Skills；AI 自主选择，高度相关时提高使用倾向。程序门禁与用户授权独立于 Skill 选择。
+可按需要组合：知识架构重组时用 knowledge-architecture 设计任务路由与知识边界；单份知识单元成稿时再用当前宿主可用的内容提炼方法（如 refine-engineering-knowledge）。前者决定读什么、如何组织，后者处理单元内容，不重复加载。CI 修复时用 iterate-pr 定位 run，再仅在根因复杂时调用 systematic-debugging。无需所有任务走一遍 Skills；AI 自主选择，高度相关时提高使用倾向。程序门禁与用户授权独立于 Skill 选择。
 
 ## 使用路径
 
