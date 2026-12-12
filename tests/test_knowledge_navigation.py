@@ -1,29 +1,48 @@
-"""Guard the small, explicitly maintained AI knowledge navigation surface."""
+"""Check that the AI knowledge routes resolve without loading the whole knowledge base."""
 import re
 import unittest
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-ROUTES = (
-    ROOT / "AGENTS.md",
-    ROOT / "design/INDEX.md",
-    ROOT / "design/KNOWLEDGE_GOVERNANCE.md",
-)
-# Navigation pages use simple inline Markdown links with no whitespace in paths.
+INDEX = ROOT / "design/INDEX.md"
+GOVERNANCE = ROOT / "design/KNOWLEDGE_GOVERNANCE.md"
+PRODUCT_ROUTE = ROOT / "design/product/README.md"
+TECHNICAL_ROUTE = ROOT / "design/TECHNICAL_TASKS.md"
+CROSS_ROUTE = ROOT / "design/TASK_CONTEXT.md"
 LINKS = re.compile(r"\[[^\]\n]+\]\(([^)\s]+)\)")
+
+KNOWLEDGE_DOCS = (
+    INDEX,
+    GOVERNANCE,
+    PRODUCT_ROUTE,
+    TECHNICAL_ROUTE,
+    CROSS_ROUTE,
+    *sorted((ROOT / "design/product").glob("*.md")),
+    *sorted(ROOT.joinpath("design").glob("TECHNICAL_*.md")),
+)
 
 
 class KnowledgeNavigationTest(unittest.TestCase):
-    def test_core_entry_points_to_map(self):
-        self.assertIn(
-            "design/INDEX.md",
-            LINKS.findall(ROUTES[0].read_text(encoding="utf-8")),
-        )
+    def test_global_index_selects_the_three_task_routes(self):
+        content = INDEX.read_text(encoding="utf-8")
+        for target in (
+            "product/README.md",
+            "TECHNICAL_TASKS.md",
+            "TASK_CONTEXT.md",
+        ):
+            with self.subTest(target=target):
+                self.assertIn(target, content)
 
-    def test_navigation_local_targets_exist(self):
-        for doc in ROUTES:
-            for link in LINKS.findall(doc.read_text(encoding="utf-8")):
+    def test_specialized_routes_expose_cross_domain_router(self):
+        self.assertIn("../TASK_CONTEXT.md", PRODUCT_ROUTE.read_text(encoding="utf-8"))
+        self.assertIn("TASK_CONTEXT.md", TECHNICAL_ROUTE.read_text(encoding="utf-8"))
+
+    def test_all_knowledge_local_links_resolve(self):
+        docs = (ROOT / "AGENTS.md", *KNOWLEDGE_DOCS)
+        for doc in docs:
+            content = doc.read_text(encoding="utf-8")
+            for link in LINKS.findall(content):
                 parsed = urlsplit(link)
                 if parsed.scheme or parsed.netloc or not parsed.path:
                     continue
