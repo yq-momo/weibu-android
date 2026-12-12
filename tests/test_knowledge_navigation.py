@@ -18,18 +18,20 @@ KNOWLEDGE_DOCS = (
     PRODUCT_ROUTE,
     TECHNICAL_ROUTE,
     CROSS_ROUTE,
+    SKILLS_INDEX,
     *sorted((ROOT / "design/product").glob("*.md")),
     *sorted(ROOT.joinpath("design").glob("TECHNICAL_*.md")),
 )
 
 
 class KnowledgeNavigationTest(unittest.TestCase):
-    def test_global_index_selects_the_three_task_routes(self):
+    def test_global_index_selects_task_routes_and_skills(self):
         content = INDEX.read_text(encoding="utf-8")
         for target in (
             "product/README.md",
             "TECHNICAL_TASKS.md",
             "TASK_CONTEXT.md",
+            "DEV_SKILLS.md",
         ):
             with self.subTest(target=target):
                 self.assertIn(target, content)

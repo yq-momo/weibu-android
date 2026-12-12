@@ -10,7 +10,7 @@
 | 架构职责及设计取舍 | 已合并、仍有效的架构或专项设计文档 | AI 在获委托范围内记录技术决定与后果；涉及产品行为或授权边界，遵循 AGENTS.md |
 | 实际实现 | 指定 Git SHA 的源代码、数据库结构、运行结果 | 代码证明实现事实，不自动证明符合意图；索引只链接 |
 | 开发协作规范 | [AGENTS.md](../AGENTS.md)，细节链接相应规范 | 遵守现有授权；不把旧 PR 的授权复用到新候选 |
-| Skills | 开发 Skills 自有清单及原始 SKILL.md / 配套资源；应用 Skill 另见 [四原则](../modules/SKILL_ARCHITECTURE.md) | Skill 能力与必要门禁独立；避免在导航复制原文 |
+| Skills | [开发 Skills 索引](DEV_SKILLS.md)、原始 SKILL.md / 配套资源；应用 Skill 另见 [四原则](../modules/SKILL_ARCHITECTURE.md) | Skill 能力与必要门禁独立；避免在导航复制原文 |
 | 工程经验与外部参考 | 对应缺陷回归、架构交接的经验段落或独立短记录 | AI 可自主沉淀有证据、可迁移的经验；外部做法先标为参考 |
 | 验证证据与进展 | 对应 PR、Actions、可复跑的 [回归索引](../tests/REGRESSIONS.md) 与测试 | 标注 SHA、环境、实际结果和未测项；历史报告不改写成当前通过 |
 

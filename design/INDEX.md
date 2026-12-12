@@ -9,7 +9,7 @@
 | 同时改变产品行为与实现 | [跨域任务路由](TASK_CONTEXT.md) | 选择产品与技术主单元，再补条件依赖 |
 | 运行、测试、候选验收 | [开发与验收](DEV_PREVIEW.md) + [回归索引](../tests/REGRESSIONS.md) | 只在需要验证时读取，并核对当前候选 CI |
 | 修改知识、路由或维护机制 | [知识治理](KNOWLEDGE_GOVERNANCE.md) + [上下文评估](CONTEXT_EVALUATION.md) | 维护者按需读取 |
-| 开发 Skills | 独立能力清单与原始 Skill | 仅职责匹配时发现和加载；不并入 L2 |
+| 开发 Skills | [开发 Skills 能力索引](DEV_SKILLS.md) | 仅职责匹配时发现和加载；不并入 L2 |
 | 微步应用内部 Skill | [应用 Skill 四原则](../modules/SKILL_ARCHITECTURE.md) | 这是产品运行时能力，不是开发工具 |
 
 ## 来源与冲突

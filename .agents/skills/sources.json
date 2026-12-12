@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "note": "Imported upstream bytes, unchanged. The three SKILL.md files are local adapters; only they are discovery entry points. Update selected pins and rerun the evidence checks; do not auto-update.",
+  "files": [
+    {
+      "path": ".agents/skills/weibu-systematic-debugging/UPSTREAM.md",
+      "repo": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "upstream_path": "skills/systematic-debugging/SKILL.md",
+      "blob": "62fc752aaef59a8bbed5d305f4cadc60f8ae07ed",
+      "license": "MIT"
+    },
+    {
+      "path": ".agents/skills/weibu-systematic-debugging/root-cause-tracing.md",
+      "repo": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "upstream_path": "skills/systematic-debugging/root-cause-tracing.md",
+      "blob": "0e72e8f9566b7ef85e814633d1feacad9d0c5868",
+      "license": "MIT"
+    },
+    {
+      "path": ".agents/skills/weibu-systematic-debugging/defense-in-depth.md",
+      "repo": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "upstream_path": "skills/systematic-debugging/defense-in-depth.md",
+      "blob": "e2483354dc2b62478a2624e34ca18bc0efe887b2",
+      "license": "MIT"
+    },
+    {
+      "path": ".agents/skills/weibu-systematic-debugging/condition-based-waiting.md",
+      "repo": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "upstream_path": "skills/systematic-debugging/condition-based-waiting.md",
+      "blob": "70994f777c586f7d4c43033aac34c7cf0da6688b",
+      "license": "MIT"
+    },
+    {
+      "path": ".agents/skills/weibu-systematic-debugging/condition-based-waiting-example.ts",
+      "repo": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "upstream_path": "skills/systematic-debugging/condition-based-waiting-example.ts",
+      "blob": "703a06b653160d060bbf46ab5c6e0cd7446bd592",
+      "license": "MIT"
+    },
+    {
+      "path": ".agents/skills/weibu-systematic-debugging/find-polluter.sh",
+      "repo": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "upstream_path": "skills/systematic-debugging/find-polluter.sh",
+      "blob": "985f5d08ccf8a3f2d40739cfcaf4413bb24bf1cb",
+      "license": "MIT"
+    },
+    {
+      "path": ".agents/skills/weibu-systematic-debugging/LICENSE",
+      "repo": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "upstream_path": "LICENSE",
+      "blob": "abf0390320aa14406af7a520b9b0739fdda9bf08",
+      "license": "MIT"
+    },
+    {
+      "path": ".agents/skills/weibu-codebase-design/UPSTREAM.md",
+      "repo": "mattpocock/skills",
+      "commit": "26fa27ad68141638ee4bc87a99b37dbca79a13da",
+      "upstream_path": "skills/engineering/codebase-design/SKILL.md",
+      "blob": "3f63c8146dd2604b419c929e9876b90c30d410e9",
+      "license": "MIT"
+    },
+    {
+      "path": ".agents/skills/weibu-codebase-design/DEEPENING.md",
+      "repo": "mattpocock/skills",
+      "commit": "26fa27ad68141638ee4bc87a99b37dbca79a13da",
+      "upstream_path": "skills/engineering/codebase-design/DEEPENING.md",
+      "blob": "cd94075cfd754d147555c5d747a16431ed4c7dd8",
+      "license": "MIT"
+    },
+    {
+      "path": ".agents/skills/weibu-codebase-design/DESIGN-IT-TWICE.md",
+      "repo": "mattpocock/skills",
+      "commit": "26fa27ad68141638ee4bc87a99b37dbca79a13da",
+      "upstream_path": "skills/engineering/codebase-design/DESIGN-IT-TWICE.md",
+      "blob": "aebdc9f8c05b40d7832de38e2fd8380e1e5507ac",
+      "license": "MIT"
+    },
+    {
+      "path": ".agents/skills/weibu-codebase-design/LICENSE",
+      "repo": "mattpocock/skills",
+      "commit": "26fa27ad68141638ee4bc87a99b37dbca79a13da",
+      "upstream_path": "LICENSE",
+      "blob": "f1dd2c09108dde1a5f56097cee8461b3ea834499",
+      "license": "MIT"
+    },
+    {
+      "path": ".agents/skills/weibu-iterate-pr/UPSTREAM.md",
+      "repo": "getsentry/skills",
+      "commit": "a582c51ee29d0f35e6ac321340796f77d43da733",
+      "upstream_path": "skills/iterate-pr/SKILL.md",
+      "blob": "679e17ee1c6036ed2b4ffc2402a2733875b37245",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": ".agents/skills/weibu-iterate-pr/SPEC.md",
+      "repo": "getsentry/skills",
+      "commit": "a582c51ee29d0f35e6ac321340796f77d43da733",
+      "upstream_path": "skills/iterate-pr/SPEC.md",
+      "blob": "0c6b9266f230c1db148e5668174cb05ea07cc760",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": ".agents/skills/weibu-iterate-pr/scripts/fetch_pr_checks.py",
+      "repo": "getsentry/skills",
+      "commit": "a582c51ee29d0f35e6ac321340796f77d43da733",
+      "upstream_path": "skills/iterate-pr/scripts/fetch_pr_checks.py",
+      "blob": "9b19493119e1640d807483d66d15de6145bb56ed",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": ".agents/skills/weibu-iterate-pr/scripts/fetch_pr_feedback.py",
+      "repo": "getsentry/skills",
+      "commit": "a582c51ee29d0f35e6ac321340796f77d43da733",
+      "upstream_path": "skills/iterate-pr/scripts/fetch_pr_feedback.py",
+      "blob": "6186e0b75bba87b860e337cac18a72e00216c3ba",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": ".agents/skills/weibu-iterate-pr/scripts/monitor_pr_checks.py",
+      "repo": "getsentry/skills",
+      "commit": "a582c51ee29d0f35e6ac321340796f77d43da733",
+      "upstream_path": "skills/iterate-pr/scripts/monitor_pr_checks.py",
+      "blob": "797e7924d251d085daaa81dd92b0f5460f06982e",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": ".agents/skills/weibu-iterate-pr/scripts/reply_to_thread.py",
+      "repo": "getsentry/skills",
+      "commit": "a582c51ee29d0f35e6ac321340796f77d43da733",
+      "upstream_path": "skills/iterate-pr/scripts/reply_to_thread.py",
+      "blob": "cff04a06604b77e45ee93d620c49ac9bc3223531",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": ".agents/skills/weibu-iterate-pr/LICENSE",
+      "repo": "getsentry/skills",
+      "commit": "a582c51ee29d0f35e6ac321340796f77d43da733",
+      "upstream_path": "LICENSE",
+      "blob": "753a6c03c60a9232405d05170bd3ad3cab49a1ef",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": ".agents/skills/weibu-iterate-pr/GH-FIX-CI.md",
+      "repo": "openai/skills",
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "upstream_path": "skills/.curated/gh-fix-ci/SKILL.md",
+      "blob": "76bdeb6a7bff93cbe924c0652f1fd7a3c3ffc46c",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": ".agents/skills/weibu-iterate-pr/scripts/inspect_pr_checks.py",
+      "repo": "openai/skills",
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "upstream_path": "skills/.curated/gh-fix-ci/scripts/inspect_pr_checks.py",
+      "blob": "06cd03c5fc61c784d082e1c25a533c94e0912b3f",
+      "license": "Apache-2.0"
+    },
+    {
+      "path": ".agents/skills/weibu-iterate-pr/LICENSE-openai.txt",
+      "repo": "openai/skills",
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "upstream_path": "skills/.curated/gh-fix-ci/LICENSE.txt",
+      "blob": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+      "license": "Apache-2.0"
+    }
+  ]
+}
