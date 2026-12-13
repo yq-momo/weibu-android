@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import py_compile
 import re
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
@@ -96,9 +97,23 @@ def signature_report(path):
 
 
 def inspect_package(path, variant):
+    path = Path(path)
     aapt = build_tools() / ("aapt.exe" if os.name == "nt" else "aapt")
-    badging = subprocess.check_output([aapt, "dump", "badging", path], encoding="utf-8")
-    return check_badging(badging, variant)
+
+    def inspect_name(target):
+        # Windows aapt 35.0.0 can misread non-ASCII argv paths. The OS handles
+        # a Unicode working directory correctly, so only pass a basename.
+        badging = subprocess.check_output([aapt.resolve(), "dump", "badging", target.name],
+                                          cwd=target.parent, encoding="utf-8")
+        return check_badging(badging, variant)
+
+    if path.name.isascii() and not path.name.startswith("-"):
+        return inspect_name(path)
+    with TemporaryDirectory() as temp:
+        alias = Path(temp) / "inspect.apk"
+        shutil.copyfile(path, alias)
+        require(digest(alias) == digest(path), "APK changed while staging for aapt")
+        return inspect_name(alias)
 
 
 def inspect(path, variant, receipt):

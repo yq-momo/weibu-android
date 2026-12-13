@@ -54,11 +54,53 @@ class PackageTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
 
-    def test_wrong_package_and_non_debug_signer_are_rejected(self):
-        text = (f"package: name='{apk.PACKAGE}.preview' versionCode='{apk.VERSION_CODE}' "
+    def preview_badging(self):
+        return (f"package: name='{apk.PACKAGE}.preview' versionCode='{apk.VERSION_CODE}' "
                 f"versionName='{apk.VERSION_NAME}-preview'\napplication-label:'微步 · 体验'\n"
                 "application-debuggable\nsdkVersion:'24'\ntargetSdkVersion:'35'\n"
                 "native-code: 'arm64-v8a' 'x86_64'")
+
+    def test_badging_reads_the_exact_apk_in_unicode_folders_and_filenames(self):
+        folder = self.root / "微步 交付"
+        folder.mkdir()
+        observed = []
+
+        def dump(args, **opts):
+            self.assertEqual(args[1:3], ["dump", "badging"])
+            self.assertTrue(Path(args[0]).is_absolute())
+            name = str(args[3])
+            self.assertTrue(name.isascii() and not name.startswith("-"))
+            self.assertEqual(name, Path(name).name)
+            target = Path(opts["cwd"]) / name
+            observed.append(target)
+            self.assertEqual(target.read_bytes(), path.read_bytes())
+            return self.preview_badging()
+
+        with patch.object(apk, "build_tools", return_value=self.root / "sdk"), \
+                patch.object(apk.subprocess, "check_output", side_effect=dump):
+            for name in ("weibu-preview.apk", "微步 体验.apk", "-sample.apk"):
+                with self.subTest(name=name):
+                    path = folder / name
+                    contents = name.encode("utf-8")
+                    path.write_bytes(contents)
+                    self.assertEqual(apk.inspect_package(path, "preview"), apk.PACKAGE + ".preview")
+                    self.assertEqual(path.read_bytes(), contents)
+                    if observed[-1] != path:
+                        self.assertFalse(observed[-1].exists())
+        self.assertEqual(len(observed), 3)
+
+    def test_badging_refuses_an_incomplete_staging_copy(self):
+        path = self.root / "体验.apk"
+        path.write_bytes(b"original")
+        with patch.object(apk, "build_tools", return_value=self.root), \
+                patch.object(apk.shutil, "copyfile", side_effect=lambda _, dest: dest.write_bytes(b"short")), \
+                patch.object(apk.subprocess, "check_output") as dump:
+            with self.assertRaisesRegex(ValueError, "APK changed"):
+                apk.inspect_package(path, "preview")
+            dump.assert_not_called()
+
+    def test_wrong_package_and_non_debug_signer_are_rejected(self):
+        text = self.preview_badging()
         apk.check_badging(text, "preview")
         for changed in (text.replace("application-debuggable", ""), text.replace(" 'x86_64'", ""),
                         text.replace(".preview'", ".candidate'")):
