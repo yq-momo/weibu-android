@@ -114,3 +114,4 @@
 | WB-ANDROID-004 | 仅在读取进程已知崩溃且应用进程未变时补读一次。输入失败或再次崩溃必须停止 | `test_android_observation.py` |
 | WB-DATA-004 | 同名空触发器、被改写的视图和索引、额外写入钩子或校验中途出现的恢复日志都不能生成已验证快照 | `test_recovery.py` |
 | WB-UI-014 | 320 px 下有改动时返回，警告在顶部、中部和底部滚动位置均不遮住编辑控件。旧 WebView 把编辑入口放在屏外时应先滚动再点 | `browser_week.py`、`test_android_observation.py`、`android_smoke.py` |
+| WB-HTTP-003 | Windows 上预览拒绝配置时偶发 10053。拒绝 POST 先发回完整 403，再限时、限量丢弃请求体，模型和配置仍未设置 | `test_offline_preview.py` |

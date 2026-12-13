@@ -92,13 +92,17 @@ class Handler(BaseHTTPRequestHandler):
    self.close_connection = True
 
  def authorized(self):return hmac.compare_digest(self.headers.get('X-Weibu-Session',''),self.server.token)
- def reject_oversize(self, length):
-  """Reply immediately. Don't reset a client that's still finishing a small overrun."""
+
+ def reject_post(self, status, body):
+  """Reply first. Closing with unread bytes can discard the response on Windows."""
   self.close_connection = True
-  self.reply(400, {'ok': False, 'error': '请求内容过长，请缩短后再试。'})
-  # Closing a socket with unread bytes may discard the 400 response on Windows.
-  # Never parse rejected input, allocate by Content-Length, or wait for a long upload.
-  remaining = min(length, 256 * 1024)
+  self.reply(status, body)
+  # Discard a bounded amount. Never parse a rejected body or wait for a long upload.
+  try:
+   length = int(self.headers.get('Content-Length', '0'))
+  except ValueError:
+   return
+  remaining = min(max(0, length), 256 * 1024)
   deadline = time.monotonic() + 0.25
   try:
    while remaining:
@@ -171,12 +175,13 @@ class Handler(BaseHTTPRequestHandler):
    self.reply(200,status)
   else:self.reply(404,{'error':'not found'})
  def do_POST(self):
-  if not self.authorized() or self.headers.get('Origin') not in (None,'http://'+self.headers.get('Host','')) or not self.headers.get('Content-Type','').startswith('application/json'):return self.reply(403,{'error':'local authenticated JSON only'})
+  if not self.authorized() or self.headers.get('Origin') not in (None,'http://'+self.headers.get('Host','')) or not self.headers.get('Content-Type','').startswith('application/json'):
+   return self.reject_post(403, {'error': 'local authenticated JSON only'})
   b=None
   try:
    n=int(self.headers.get('Content-Length','0'))
    if n > MAX_REQUEST_BYTES:
-    return self.reject_oversize(n)
+    return self.reject_post(400, {'ok': False, 'error': '请求内容过长，请缩短后再试。'})
    if n <= 0:
     raise ValueError('invalid request size')
    p=json.loads(self.rfile.read(n))

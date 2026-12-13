@@ -23,7 +23,7 @@ class DemoHandler(Handler):
 
     def do_POST(self):
         if urlsplit(self.path).path in {'/api/model-config', '/api/model-test', '/api/version-check'}:
-            return self.reply(403, {'error': 'disabled in offline preview'})
+            return self.reject_post(403, {'error': 'disabled in offline preview'})
         return super().do_POST()
 
 
