@@ -43,3 +43,24 @@ chaquopy {
         pip { install 'tzdata==2025.2' }
     }
 }
+
+// Only the acceptance builder supplies this input. Normal IDE builds carry no receipt.
+def receipt = providers.gradleProperty('weibuReceipt')
+if (receipt.isPresent()) {
+    def value = receipt.get()
+    if (!(value ==~ /[a-f0-9]{40}:[a-f0-9]{40}:[a-f0-9]{64}/)) {
+        throw new GradleException('Invalid acceptance receipt')
+    }
+    def generated = layout.buildDirectory.dir('generated/weibuReceipt')
+    def writeReceipt = tasks.register('writeWeibuReceipt') {
+        inputs.property('receipt', value)
+        outputs.dir(generated)
+        doLast {
+            def output = generated.get().file('weibu-build.txt').asFile
+            output.parentFile.mkdirs()
+            output.setText(value + '\n', 'UTF-8')
+        }
+    }
+    android.sourceSets.main.assets.srcDir(generated)
+    tasks.named('preBuild').configure { dependsOn(writeReceipt) }
+}

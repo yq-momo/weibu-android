@@ -41,6 +41,8 @@ python server.py --db /tmp/weibu-dev.sqlite --port 8765
 
 ## 当前验收的含义
 
+开发中使用 `python tools/quality.py quick`。在干净候选运行 `python tools/quality.py full`，按输出位置核对 `summary.md` 和 `report.json`。完整命令、选测、反例与打包见[持续质量与交付](design/QUALITY.md)。
+
 工作流配置和本轮实际通过状态是两件事。只有检查目标 SHA、事件、结论、测试步骤与产物后，才能报告该 SHA 的结果；历史 `tests/rc*-report.txt`、截图和其他提交的绿灯不能证明当前候选通过。浏览器验收覆盖真实 HTTP 和临时 SQLite 的明确断言，仍不等同 Android WebView/真机、真实供应商模型、应用升级或用户体验验收。细项见 [开发与验收规范](design/DEV_PREVIEW.md)。
 
 ## 历史材料

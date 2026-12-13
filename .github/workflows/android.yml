@@ -25,11 +25,12 @@ jobs:
        github.event.workflow_run.head_repository.full_name == github.repository)
       ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
       SOURCE_RUN_ID: ${{ github.event.workflow_run.id || '' }}
+      SOURCE_ATTEMPT: ${{ github.event.workflow_run.run_attempt || '' }}
       SOURCE_EVENT: ${{ github.event.workflow_run.event || github.event_name }}
       SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
       SOURCE_REPO: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
@@ -52,164 +53,96 @@ jobs:
           fi
           [[ "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TARGET_SHA }}
+          fetch-depth: 2
           persist-credentials: false
 
-      - name: Verify exact tested source
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$TARGET_SHA"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
 
-      - name: Verify matching main CI for manual rebuild
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+      - name: Require the latest successful push for the live main tip
+        id: gate
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/preview-ci.yml/runs?head_sha=$TARGET_SHA&branch=main&event=push&per_page=30" > "$RUNNER_TEMP/preview-runs.json"
-          python - <<'PY'
-          import json, os, sys
-          from pathlib import Path
-          data = json.loads(Path(os.environ["RUNNER_TEMP"] + "/preview-runs.json").read_text())
-          sha = os.environ["TARGET_SHA"]
-          matches = [
-              run for run in data.get("workflow_runs", [])
-              if run.get("head_sha") == sha
-              and run.get("head_branch") == "main"
-              and run.get("event") == "push"
-              and run.get("status") == "completed"
-              and run.get("conclusion") == "success"
-          ]
-          if not matches:
-              sys.exit("No successful preview-ci push run for this exact main SHA.")
-          print("Verified successful preview CI:", max(matches, key=lambda x: x["id"])["html_url"])
-          PY
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      # This is a test-only debug identity, never a release signing key.
-      # The cache keeps repeated acceptance APKs installable over the prior test build.
-      - name: Restore stable acceptance debug signing identity
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: weibu-android-acceptance-debug-keystore-v1
-
-      - name: Ensure acceptance debug keystore exists
-        run: |
-          mkdir -p "$HOME/.android"
-          if [ ! -s "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -v \
-              -keystore "$HOME/.android/debug.keystore" \
-              -storepass android -keypass android \
-              -alias androiddebugkey -keyalg RSA -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Weibu Acceptance,C=SG"
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            args=(--run "$SOURCE_RUN_ID" "$SOURCE_ATTEMPT")
           fi
+          python tools/main_gate.py --sha "$TARGET_SHA" "${args[@]}" >> "$GITHUB_OUTPUT"
 
-      - name: Prepare and verify Android mirror
-        run: |
-          python prepare_android.py
-          python prepare_android.py --check
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: weibu-preview-${{ steps.gate.outputs.id }}-${{ steps.gate.outputs.attempt }}
+          path: ${{ runner.temp }}/proof
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.gate.outputs.id }}
+          digest-mismatch: error
 
-      - name: Install Android SDK packages
-        run: |
-          "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" \
-            'platforms;android-35' 'build-tools;35.0.0'
-
-      - name: Build debug APK
-        run: gradle -p android :app:assembleDebug --no-daemon
-
-      - name: Verify APK and prepare download bundle
+      - name: Reject partial, stale or modified proof before signing
         env:
-          TARGET_SHA: ${{ env.TARGET_SHA }}
-          SOURCE_RUN_ID: ${{ env.SOURCE_RUN_ID }}
-          SOURCE_EVENT: ${{ env.SOURCE_EVENT }}
+          CI_ID: ${{ steps.gate.outputs.id }}
+          ATTEMPT: ${{ steps.gate.outputs.attempt }}
+        run: python tools/quality.py verify --out "$RUNNER_TEMP/proof" --push-run "$CI_ID" "$ATTEMPT"
+
+      - uses: ./.github/actions/android-tools
+
+      # Never expose a private key through caches. No release credentials, no publishing.
+      - name: Configure an optional pinned test-only identity on main
+        if: vars.WEIBU_DEBUG_CERT_SHA256 != ''
+        env:
+          TEST_KEY: ${{ secrets.WEIBU_ACCEPTANCE_DEBUG_KEYSTORE_BASE64 }}
+          TEST_CERT: ${{ vars.WEIBU_DEBUG_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          mkdir -p dist
-          build_tools="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/35.0.0"
-          export AAPT="$build_tools/aapt"
-          apk="android/app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$apk"
-          "$build_tools/apksigner" verify --verbose --print-certs "$apk" > dist/SIGNATURE.txt
-          python - <<'PY'
-          import hashlib, json, os, re, shutil, subprocess
-          from pathlib import Path
-          apk = Path("android/app/build/outputs/apk/debug/app-debug.apk")
-          badging = subprocess.check_output(
-              [os.environ["AAPT"], "dump", "badging", str(apk)], text=True
-          ).splitlines()[0]
-          match = re.search(
-              r"package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'",
-              badging,
-          )
-          if not match:
-              raise SystemExit("Could not read APK package metadata")
-          package, version_code, version_name = match.groups()
-          sha = os.environ["TARGET_SHA"]
-          name = f"weibu-{version_name}-{sha[:7]}-debug.apk"
-          target = Path("dist") / name
-          shutil.copy2(apk, target)
-          digest = hashlib.sha256(target.read_bytes()).hexdigest()
-          info = {
-              "source_sha": sha,
-              "source_event": os.environ["SOURCE_EVENT"],
-              "source_workflow_run_id": os.environ["SOURCE_RUN_ID"],
-              "package": package,
-              "version_code": int(version_code),
-              "version_name": version_name,
-              "apk": name,
-              "sha256": digest,
-              "build_type": "debug",
-          }
-          Path("dist/BUILD-INFO.json").write_text(
-              json.dumps(info, ensure_ascii=False, indent=2) + "\n",
-              encoding="utf-8",
-          )
-          Path("dist/BUILD-INFO.txt").write_text(
-              "\n".join([
-                  "Weibu Android acceptance APK",
-                  f"Source main SHA: {sha}",
-                  f"Package: {package}",
-                  f"Version: {version_name} ({version_code})",
-                  f"APK: {name}",
-                  f"SHA-256: {digest}",
-                  "Build type: debug; not for public release.",
-                  "A cached test-only debug signing identity is used for repeat installs.",
-                  "If Android reports a signature mismatch, uninstall the previous test build before installing this one; uninstalling erases local app data.",
-                  "Web preview uses synthetic disposable data; APK app data is local to this device.",
-              ]) + "\n",
-              encoding="utf-8",
-          )
-          Path("dist/SHA256SUMS").write_text(
-              f"{digest}  {name}\n", encoding="utf-8"
-          )
-          print(json.dumps(info, ensure_ascii=False))
-          PY
+          [[ "$TEST_CERT" =~ ^[0-9a-f]{64}$ ]]
+          test -n "$TEST_KEY"
+          umask 077
+          home="$RUNNER_TEMP/weibu-debug-identity"
+          mkdir "$home"
+          printf '%s' "$TEST_KEY" | base64 --decode > "$home/debug.keystore"
+          actual="$(keytool -exportcert -alias androiddebugkey -keystore "$home/debug.keystore" -storepass android | sha256sum | cut -d' ' -f1)"
+          test "$actual" = "$TEST_CERT"
+          echo "ANDROID_USER_HOME=$home" >> "$GITHUB_ENV"
+
+      - name: Build and inspect the Android test package
+        env:
+          CI_ID: ${{ steps.gate.outputs.id }}
+          ATTEMPT: ${{ steps.gate.outputs.attempt }}
+          TEST_CERT: ${{ vars.WEIBU_DEBUG_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          python tools/delivery.py build --proof "$RUNNER_TEMP/proof" --out "$RUNNER_TEMP/bundles" \
+            --variants debug --push-run "$CI_ID" "$ATTEMPT"
+          if [[ -n "$TEST_CERT" ]]; then
+            test "$(jq -r .certificate_sha256 "$RUNNER_TEMP/bundles/debug/BUILD-INFO.json")" = "$TEST_CERT"
+          fi
+
+      - name: Stop if main or the successful check moved during the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_ID: ${{ steps.gate.outputs.id }}
+          ATTEMPT: ${{ steps.gate.outputs.attempt }}
+        run: |
+          python tools/main_gate.py --sha "$TARGET_SHA" --run "$CI_ID" "$ATTEMPT"
           {
-            echo "### Android acceptance APK"
-            echo "Source SHA: `$TARGET_SHA`"
-            echo "Artifact: `weibu-android-acceptance-$GITHUB_RUN_ID`"
-            echo "The APK is debug-signed and is not a public release."
+            echo '### Android 测试包'
+            cat "$RUNNER_TEMP/bundles/debug/BUILD-INFO.txt"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - id: main_apk
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: weibu-android-acceptance-${{ github.run_id }}
-          path: dist/
+          name: weibu-android-acceptance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/bundles/debug/
           retention-days: 30
+          compression-level: 0
           if-no-files-found: error
+      - name: Link main test package
+        env:
+          ARTIFACT_URL: ${{ steps.main_apk.outputs.artifact-url }}
+        run: printf '[下载主线 Android 调试包](%s)\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"

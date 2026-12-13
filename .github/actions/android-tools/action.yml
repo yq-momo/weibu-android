@@ -1,0 +1,21 @@
+name: Android test toolchain
+description: Prepare a Java 17, Gradle 8.9 and SDK 35 build without signing credentials.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: '17'
+    - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      with:
+        gradle-version: '8.9'
+        cache-read-only: ${{ github.event_name != 'workflow_run' }}
+    - name: Ensure Android SDK packages
+      shell: bash
+      run: |
+        set -euo pipefail
+        sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+        if [[ ! -s "$sdk/platforms/android-35/android.jar" || ! -s "$sdk/build-tools/35.0.0/lib/apksigner.jar" ]]; then
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+        fi

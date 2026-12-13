@@ -2,9 +2,15 @@
 
 目标：每次主线产品更新后，用同一个 main SHA 完成两种真实验收。Web 负责快速业务/界面体验；APK 负责 Android WebView、系统 UI、输入法、生命周期和本地持久化。它们互补，不互相替代。
 
+## 合入前先体验
+
+PR 详情打开通过的 `weibu-quality` 运行。核对模拟合并提交和 PR 的最新提交后，在 Artifacts 下载 `weibu-review-运行号-轮次`。解压后先选 `preview/`，离线体验一周虚构生活记录。`candidate/` 用来核对全新安装的空库。两者都可以与原应用并存。只用虚构数据，不输入真实模型密钥。
+
+验收者只需说明符合或不符合预期的体验。AI 负责核对来源、诊断失败和回归。体验认可、允许合并和允许正式发布分别确认。
+
 ## 每轮自动流程
 
-1. PR 合入 main。
+1. 用户明确批准合并后，整合负责人复核最新候选并合入 main。
 2. `Weibu browser acceptance (isolated)` 对 main push SHA 运行后端、真实 HTTP、手机宽度和 RC8 集成验收。
 3. 只有上述工作流对该 SHA 的 push CI 成功，Codespaces 预览监督器才将 Web 预览切换到该 SHA；Android 工作流也只在同一成功事件后构建 APK。
 4. Web 预览页显示实际运行 SHA；APK 的 `BUILD-INFO.json` / `BUILD-INFO.txt` 记录相同来源 SHA。两边 SHA 不一致时，不开始体验验收。
@@ -34,8 +40,8 @@ bash tools/start_preview_supervisor.sh
 - main 的预览 CI 成功后，`Build Weibu Android acceptance APK` 自动构建同一 SHA 的 debug APK。
 - 打开 [Android APK 构建记录](https://github.com/yq-momo/weibu-android/actions/workflows/android.yml)，进入最新成功的运行，在 Artifacts 下载 `weibu-android-acceptance-...`，解压后安装其中的 APK。
 - 包内 `BUILD-INFO.txt`、`BUILD-INFO.json` 和 `SHA256SUMS` 记录来源 SHA、版本及校验值。安装前将 SHA 与 Web 预览页对照。
-- Artifact 保留 30 天。构建会缓存测试专用 Android debug keystore，正常连续使用时可覆盖安装并保留 APK 本地数据；GitHub 缓存若长期未使用而过期，签名可能轮换，届时需要卸载旧测试包。需要重新生成当前 main 的 APK 时，在 Actions 中手动运行同一工作流，选择 `main`；工作流会再次核对该精确 SHA 已有成功的 main push CI。
-- APK 使用仅供测试的 debug 签名，不是正式发布包。工作流缓存测试签名以支持重复覆盖安装；若缓存过期或签名不一致，Android 会要求先卸载旧测试包。卸载会清除该 APK 的本地数据。
+- 主线测试包保留 30 天。手动重建要选择 `main`，仅接受当前主线最近一次 push 验证成功且证据仍完整的版本。证据过期时重跑对应 push CI，不能复用过期报告。
+- 所有验收包都使用测试签名。不同运行默认可能更换签名。若提示签名不一致，保留原安装和数据，请研发者核对签名或改用隔离设备。卸载会清除本地数据。连续覆盖测试需要维护者在主线单独配置[稳定的测试签名](QUALITY.md#测试签名与授权)。
 
 ## 每轮验收分工
 

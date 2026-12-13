@@ -8,9 +8,17 @@ EVENTS={'input':('raw_inputs','recorded_at'),'decision':('decision_log','created
 OBJECTS={'item':'items','action':'actions','calendar':'calendar_events','knowledge':'personal_knowledge','unit':'plan_units','day':'day_plans','direction':'day_directions'}
 class Review:
  def __init__(self,path,visible_chat_input=None):
-  self.c=sqlite3.connect(Path(path).resolve().as_uri()+'?mode=ro',uri=True,isolation_level=None);self.c.row_factory=sqlite3.Row;self.c.execute('PRAGMA query_only=ON');self.c.execute('PRAGMA busy_timeout=5000')
-  self.version=self.c.execute('PRAGMA user_version').fetchone()[0]
-  if self.version not in (6,7,8,9,10):raise ValueError('requires v0.6–0.10')
+  self.c = sqlite3.connect(Path(path).resolve().as_uri() + '?mode=ro', uri=True, isolation_level=None)
+  try:
+   self.c.row_factory = sqlite3.Row
+   self.c.execute('PRAGMA query_only=ON')
+   self.c.execute('PRAGMA busy_timeout=5000')
+   self.version = self.c.execute('PRAGMA user_version').fetchone()[0]
+   if self.version not in (6, 7, 8, 9, 10):
+    raise ValueError('requires v0.6–0.10')
+  except BaseException:
+   self.c.close()
+   raise
   self.visible_chat_input=visible_chat_input
   self.events=dict(EVENTS);self.objects=dict(OBJECTS)
   if self.version==10:

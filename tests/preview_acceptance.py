@@ -1,5 +1,5 @@
 """Real HTTP browser acceptance, no bridge or real AI credentials."""
-import json, os, shutil, sys, tempfile, threading, traceback
+import json, os, sys, tempfile, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
@@ -7,6 +7,7 @@ sys.path[:0] = [str(ROOT), str(ROOT/'modules')]
 from gateway import GatewayBusiness, init_db
 from server import make_server
 from preview_fixtures import build_fixture
+from trace_evidence import export_trace
 
 OUT = Path(os.environ.get('WEIBU_PREVIEW_OUT', str(ROOT/'preview-evidence'))).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
@@ -23,6 +24,7 @@ def run(db):
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
+            report['chromium'] = browser.version
             try:
                 context = browser.new_context(viewport={'width':WIDTH,'height':HEIGHT}, device_scale_factor=2,
                     is_mobile=True, has_touch=True, locale='zh-CN', timezone_id='Asia/Shanghai',
@@ -109,7 +111,7 @@ def run(db):
                     except Exception: pass
                     raise
                 finally:
-                    try: context.tracing.stop(path=str(OUT/'trace.zip'))
+                    try: export_trace(context.tracing, OUT/'trace.zip', server.token)
                     finally: context.close()
             finally: browser.close()
     finally:

@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, 'dev/**', 'fix/**', 'integration/**']
   pull_request:
-    branches: [main, dev/rc7-baseline, 'dev/integration/**', 'integration/**']
+    branches: [main, dev/rc7-baseline, 'dev/integration/**', 'integration/**', 'acceptance/**']
     types: [opened, synchronize, reopened]
   workflow_dispatch:
 permissions:
@@ -16,22 +16,28 @@ jobs:
   browser:
     name: weibu-quality
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 30
     env:
       PYTHONUTF8: '1'
       TZ: Asia/Shanghai
       WEIBU_PR_HEAD: ${{ github.event.pull_request.head.sha || '' }}
       WEIBU_PR_BASE: ${{ github.event.pull_request.base.sha || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
-      - name: Verify exact checkout identity
-        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Verify exact checkout and PR merge parents
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            test "$(git rev-parse HEAD^1)" = "$WEIBU_PR_BASE"
+            test "$(git rev-parse HEAD^2)" = "$WEIBU_PR_HEAD"
+          fi
       - name: Compare active work and recall relevant regressions
         if: github.event_name == 'pull_request'
         continue-on-error: true
@@ -41,10 +47,6 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          if [ "$(git rev-parse HEAD^1)" != "$WEIBU_PR_BASE" ] || [ "$(git rev-parse HEAD^2)" != "$WEIBU_PR_HEAD" ]; then
-            echo "无法核对模拟合并提交的两个父提交，本次未生成变更摘要。" >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
           peers="$RUNNER_TEMP/weibu-peers.json"
           options=()
           if timeout 15s gh pr list -R "$GITHUB_REPOSITORY" --base "$GITHUB_BASE_REF" --state open --limit 100 \
@@ -60,65 +62,77 @@ jobs:
             python tools/iteration.py --committed --base "$WEIBU_PR_BASE" --summary > "$report"
           fi
           cat "$report" >> "$GITHUB_STEP_SUMMARY"
-      - name: Prepare evidence directory
-        run: echo "WEIBU_PREVIEW_OUT=$RUNNER_TEMP/weibu-preview-evidence" >> "$GITHUB_ENV"
       - name: Install browser and Chinese fonts
         run: |
           python -m pip install playwright==1.57.0
           python -m playwright install --with-deps chromium
           sudo apt-get install -y fonts-noto-cjk
           echo "CHROMIUM=$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')" >> "$GITHUB_ENV"
-      - name: Verify seed has no personal records
+      - name: Full checks on the exact checkout
+        id: full
+        run: python tools/quality.py full --out "$RUNNER_TEMP/proof"
+      - name: Reconcile evidence before upload
         run: |
-          PYTHONPATH=tests python -c 'import tempfile; from pathlib import Path; from preview_fixtures import copy_empty_seed; t=tempfile.TemporaryDirectory(); copy_empty_seed(Path(t.name)/"verified.sqlite"); t.cleanup()'
-      - name: Backend tests
-        id: backend
-        run: |
-          mkdir -p "$WEIBU_PREVIEW_OUT"
-          set -o pipefail
-          python -m unittest discover -s tests -v 2>&1 | tee "$WEIBU_PREVIEW_OUT/backend.txt"
-      - name: Real HTTP browser acceptance
-        run: python tests/preview_acceptance.py
-      - name: Compact phone browser acceptance
-        if: ${{ !cancelled() && steps.backend.outcome == 'success' }}
-        run: WEIBU_VIEWPORT=320x640 WEIBU_PREVIEW_OUT="$WEIBU_PREVIEW_OUT/compact" python tests/preview_acceptance.py
-      - name: RC8 integrated feature regressions
-        if: ${{ !cancelled() && steps.backend.outcome == 'success' }}
-        run: |
-          set -o pipefail
-          mkdir -p "$WEIBU_PREVIEW_OUT/rc8"
-          failed=0
-          for test in browser_ui_rc8 browser_adaptive_actions_rc8 browser_adaptive_intake_rc8 browser_experience_rc8 browser_reflection_rc8 browser_week; do
-            mkdir -p "$WEIBU_PREVIEW_OUT/rc8/$test"
-            WEIBU_SCREENSHOTS="$WEIBU_PREVIEW_OUT/rc8/$test" python "tests/$test.py" 2>&1 | tee "$WEIBU_PREVIEW_OUT/rc8/$test.log" || failed=1
-          done
-          python tests/browser_chat_queue.py "$WEIBU_PREVIEW_OUT/rc8/chat-queue" 2>&1 | tee "$WEIBU_PREVIEW_OUT/rc8/chat-queue.log" || failed=1
-          python tests/adversarial_recovery.py . "$WEIBU_PREVIEW_OUT/rc8/adversarial" 2>&1 | tee "$WEIBU_PREVIEW_OUT/rc8/adversarial.log" || failed=1
-          python tests/adversarial_crash.py . "$WEIBU_PREVIEW_OUT/rc8/crash" 2>&1 | tee "$WEIBU_PREVIEW_OUT/rc8/crash.log" || failed=1
-          exit "$failed"
-      - name: Record acceptance summary
-        if: always()
-        run: |
-          echo "### Isolated browser acceptance" >> "$GITHUB_STEP_SUMMARY"
-          echo "Commit: $GITHUB_SHA (event: $GITHUB_EVENT_NAME)" >> "$GITHUB_STEP_SUMMARY"
-          echo "PR head: $WEIBU_PR_HEAD; PR base: $WEIBU_PR_BASE" >> "$GITHUB_STEP_SUMMARY"
-          if [ -f "$WEIBU_PREVIEW_OUT/result.json" ]; then
-            echo '~~~json' >> "$GITHUB_STEP_SUMMARY"
-            cat "$WEIBU_PREVIEW_OUT/result.json" >> "$GITHUB_STEP_SUMMARY"
-            echo '~~~' >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Browser evidence missing; not an acceptance pass." >> "$GITHUB_STEP_SUMMARY"
-          fi
-          if [ -f "$WEIBU_PREVIEW_OUT/compact/result.json" ]; then
-            echo '### Compact phone (320×640)' >> "$GITHUB_STEP_SUMMARY"
-            echo '~~~json' >> "$GITHUB_STEP_SUMMARY"
-            cat "$WEIBU_PREVIEW_OUT/compact/result.json" >> "$GITHUB_STEP_SUMMARY"
-            echo '~~~' >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - uses: actions/upload-artifact@v4
-        if: always()
+          python tools/quality.py verify --out "$RUNNER_TEMP/proof"
+          cat "$RUNNER_TEMP/proof/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: weibu-preview-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/weibu-preview-evidence/
+          path: ${{ runner.temp }}/proof/
+          retention-days: ${{ github.ref == 'refs/heads/main' && 30 || 3 }}
+          if-no-files-found: error
+      - name: Keep partial diagnostics separate from acceptance
+        if: failure() && steps.full.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: weibu-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/proof/*.log
+            ${{ runner.temp }}/proof/*.json
+            ${{ runner.temp }}/proof/http-*/failure.png
+            ${{ runner.temp }}/proof/http-*/trace.zip
           retention-days: 3
           if-no-files-found: warn
+
+      # Keep a single required check. The main debug build has a separate trusted gate.
+      - uses: ./.github/actions/android-tools
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+      - name: Compile and inspect both isolated apps before integration
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        run: |
+          python tools/delivery.py build --proof "$RUNNER_TEMP/proof" --out "$RUNNER_TEMP/acceptance"
+      - name: Refuse superseded PR packages
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq -e \
+            --arg base "$WEIBU_PR_BASE" --arg head "$WEIBU_PR_HEAD" --arg tested "$GITHUB_SHA" \
+            '.state == "open" and .base.sha == $base and .head.sha == $head and .merge_commit_sha == $tested'
+      - name: Upload offline week and empty candidate
+        id: packages
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: weibu-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/acceptance/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - name: Link the reviewed build to its evidence
+        if: steps.packages.outcome == 'success'
+        env:
+          ARTIFACT_URL: ${{ steps.packages.outputs.artifact-url }}
+          ARTIFACT_DIGEST: ${{ steps.packages.outputs.artifact-digest }}
+        run: |
+          {
+            echo '### 手机体验'
+            printf '[下载两个 Android 测试包](%s)\n\n' "$ARTIFACT_URL"
+            echo '解压后用 preview 体验离线的一周，用 candidate 核对全新安装的空库。请只用虚构数据。'
+            echo
+            printf '验证提交 `%s`。压缩包 SHA-256 为 `%s`。\n' "$GITHUB_SHA" "$ARTIFACT_DIGEST"
+            echo
+            echo '签名冲突时保留原安装和数据。实际设备体验及合并授权由产品负责人确认。'
+          } >> "$GITHUB_STEP_SUMMARY"
