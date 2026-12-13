@@ -42,7 +42,7 @@ python server.py --db /tmp/weibu-dev.sqlite --port 8765
 
 终端输出的本机 session URL 用于打开页面。`python server.py --help` 是当前命令行参数来源；服务不配置真实模型。Python 3.13 与工作流保持一致。
 
-浏览器验收的本地依赖和命令：
+日常验证使用 [持续质量与交付](QUALITY.md) 的 `python tools/quality.py quick`。干净提交交付前运行 `python tools/quality.py full`。以下命令用于准备浏览器环境和单独定位失败，单项成功不能用于发包。
 
 ```sh
 python -m pip install playwright==1.57.0 tzdata==2025.2

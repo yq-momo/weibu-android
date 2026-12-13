@@ -90,8 +90,7 @@ def verify_bundles(out, variants, origin):
     return packages
 
 
-def build(out, proof, origin, variants, offline):
-    require(not os.path.lexists(out), "Use a new output directory")
+def assemble(proof, origin, variants, offline):
     gradle = shutil.which("gradle")
     require(gradle, "Install Gradle 8.9")
     tasks = [":app:assemble" + v.capitalize() for v in variants]
@@ -100,6 +99,11 @@ def build(out, proof, origin, variants, offline):
         args.append("--offline")
     subprocess.run([*args, *tasks], cwd=ROOT, check=True)
     require(provenance(proof) == origin, "Source or proof changed during Android build")
+
+
+def build(out, proof, origin, variants, offline):
+    require(not os.path.lexists(out), "Use a new output directory")
+    assemble(proof, origin, variants, offline)
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out.parent) as temp:
         root = Path(temp) / "bundles"

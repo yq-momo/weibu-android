@@ -10,7 +10,7 @@ FAULTS = ("adversarial_recovery", "adversarial_crash")
 # Extra cross-layer checks which a syntactic import graph cannot infer.
 AREAS = {
     "knowledge": "test_knowledge_navigation test_development_skills test_health",
-    "delivery": "test_preview_sync test_preview_infrastructure test_android_mirror test_quality test_delivery",
+    "delivery": "test_preview_sync test_preview_infrastructure test_android_mirror test_quality test_delivery test_release",
     "android": "test_android_startup test_android_mirror test_offline_preview test_seed_integrity",
     "recovery": "test_recovery",
     "preview": "test_preview_infrastructure test_offline_preview test_seed_integrity",
@@ -23,7 +23,7 @@ AREAS = {
     "permissions": "test_permissions_rc6 test_chat_writer_boundary browser_permissions_rc6",
     "planning": "test_week_reads_r1 browser_adaptive_actions_rc8 browser_experience_rc8",
     "growth": "test_rc5_progress_growth test_reflection_skill browser_reflection_rc8",
-    "feedback": "test_release_feedback_rc7 browser_release_feedback_rc7",
+    "feedback": "test_release_feedback_rc7 test_release browser_release_feedback_rc7",
     "page": "test_page_assets http-320x640",
 }
 
@@ -51,6 +51,10 @@ def _areas(path, available):
     name = Path(path)
     if path.endswith(".md") or path.startswith(".agents/"):
         return {"knowledge"}
+    if path == "tools/release.py":
+        return {"delivery", "feedback"}
+    if path == "tools/health.py":
+        return {"knowledge", "delivery"}
     if path == "tools/db_snapshot.py":
         return {"recovery"}
     if path == "tests/android_smoke.py":

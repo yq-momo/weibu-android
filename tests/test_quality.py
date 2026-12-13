@@ -21,6 +21,9 @@ class SelectionTests(unittest.TestCase):
             "frontend/views/permissions.js": {"test_permissions_rc6", "browser_permissions_rc6",
                                               "test_chat_writer_boundary", "http-320x640"},
             "tools/preview_sync.py": {"test_preview_sync"},
+            "tools/health.py": {"test_quality", "test_health"},
+            "tools/release.py": {"test_release", "test_release_feedback_rc7", "browser_release_feedback_rc7"},
+            "modules/release_info.py": {"test_release", "test_release_feedback_rc7"},
             "tools/db_snapshot.py": {"test_recovery"},
             "modules/business.py": {"adversarial_crash", "test_recovery", "test_read_consistency"},
             "android/app/src/main/java/com/weibu/local/MainActivity.java": {"test_android_startup"},
@@ -69,6 +72,27 @@ class ProofTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.out = Path(tmp.name)
 
+    def test_review_hints_do_not_block_but_health_errors_stop_preflight(self):
+        findings = dict(review=["review callers"], errors=[])
+        with patch.object(quality.health, "inspect", return_value=findings), patch("builtins.print"):
+            quality.preflight(self.out, ["modules/service.py"])
+            self.assertEqual(evidence.read(self.out / "health.json"), findings)
+            findings["errors"].append("runtime cycle")
+            with self.assertRaisesRegex(ValueError, "runtime cycle"):
+                quality.preflight(self.out, [])
+            self.assertEqual(evidence.read(self.out / "health.json"), findings)
+
+    def test_missing_image_body_wrong_dimensions_and_corrupt_chunk_are_rejected(self):
+        # A real 1x1 PNG, with a deliberately different expected viewport.
+        from base64 import b64decode
+        data = b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+        with self.assertRaisesRegex(ValueError, "viewport"):
+            evidence.check_screenshot(data, (320, 640))
+        with self.assertRaisesRegex(ValueError, "Truncated"):
+            evidence.check_screenshot(data[:8], (320, 640))
+        with self.assertRaisesRegex(ValueError, "Corrupt"):
+            evidence.check_screenshot(data[:30] + b"\xff" * 3 + data[33:], (320, 640))
+
     def test_pr_identity_must_include_the_tested_merge_parents_in_order(self):
         events = {"GITHUB_SHA": "merge", "GITHUB_EVENT_NAME": "pull_request",
                   "WEIBU_PR_BASE": "main", "WEIBU_PR_HEAD": "tip"}
@@ -89,8 +113,9 @@ class ProofTests(unittest.TestCase):
                 evidence.check_units({**result, **change}, {"test_x"}, "linux")
 
     def test_one_green_line_cannot_hide_omitted_browser_checks(self):
+        (self.out / "browser_chat_queue.log").write_text("PASS one line\n")
         with self.assertRaisesRegex(ValueError, "checkpoints"):
-            evidence.check_browser("browser_chat_queue", "PASS one line\n")
+            evidence.check_scenarios(self.out, "sha", {"browser_chat_queue"})
         with self.assertRaisesRegex(ValueError, "viewport"):
             evidence.check_browser("browser_week", "Chromium 1 / 320x640 / HTTP preview\nPASS")
 

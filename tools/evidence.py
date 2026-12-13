@@ -1,5 +1,6 @@
 """Reconcile a full run with the checked-out commit and its actual evidence files."""
 import ast
+from binascii import crc32
 from collections import Counter
 from html import escape
 import hashlib
@@ -7,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+from struct import pack
 from urllib.parse import urlsplit
 from zipfile import ZipFile
 
@@ -110,8 +112,35 @@ def check_trace(path, viewport):
         require([c["type"] for c in commands] == ["editAction", "complete", "undoComplete"]
                 and len({c["actionId"] for c in commands}) == 1 and feedback == 1,
                 "Missing, repeated or misdirected browser write")
-        require(any(n.endswith(".jpeg") for n in trace.namelist()) and trace.testzip() is None,
-                "Missing or corrupt trace frames")
+        frames = [n for n in trace.namelist() if n.endswith(".jpeg")]
+        require(frames and trace.testzip() is None, "Missing or corrupt trace frames")
+        for name in frames:
+            frame = trace.read(name)
+            require(frame.startswith(b"\xff\xd8\xff") and frame.endswith(b"\xff\xd9"),
+                    "Truncated trace frame")
+
+
+def check_screenshot(data, viewport):
+    """Check the recorded 2x viewport and PNG chunk boundaries, including the final CRC."""
+    require(data.startswith(b"\x89PNG\r\n\x1a\n"), "Expected PNG screenshot")
+    offset, image_bytes = 8, 0
+    while offset + 12 <= len(data):
+        length = int.from_bytes(data[offset:offset+4], "big")
+        kind = data[offset+4:offset+8]
+        end = offset + 8 + length
+        require(end + 4 <= len(data) and
+                crc32(data[offset+4:end]) == int.from_bytes(data[end:end+4], "big"), "Corrupt screenshot")
+        if offset == 8:
+            width, height = viewport
+            require(kind == b"IHDR" and length == 13 and
+                    data[16:24] == pack(">II", 2 * width, 2 * height), "Wrong screenshot viewport")
+        if kind == b"IDAT":
+            image_bytes += length
+        offset = end + 4
+        if kind == b"IEND":
+            require(length == 0 and offset == len(data) and image_bytes, "Invalid screenshot ending")
+            return
+    raise ValueError("Truncated screenshot")
 
 
 def check_http(folder, commit, stage):
@@ -122,9 +151,12 @@ def check_http(folder, commit, stage):
             "Missing or stale HTTP results")
     check_trace(folder / "trace.zip", viewport)
     for name in SCREENSHOTS:
-        require((folder / (name + ".png")).read_bytes().startswith(b"\x89PNG\r\n\x1a\n"),
-                "Expected PNG screenshot")
-    require(any(p.stat().st_size > 100 for p in (folder / "video").glob("*.webm")), "Missing video")
+        check_screenshot((folder / (name + ".png")).read_bytes(), viewport)
+    recordings = list((folder / "video").glob("*.webm"))
+    require(len(recordings) == 1, "Missing or duplicate video")
+    webm = recordings[0].read_bytes()
+    require(webm.startswith(b"\x1a\x45\xdf\xa3") and b"webm" in webm[:64]
+            and b"\x1f\x43\xb6\x75" in webm[:-100], "Missing WebM header or video cluster")
 
 
 def check_faults(folder, stage):
@@ -191,6 +223,18 @@ def summary(out, report):
     (out / "summary.md").write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
+def check_scenarios(out, commit, stages):
+    """The development loop and acceptance use the same success criteria for selected stages."""
+    for stage in sorted(stages):
+        if stage in HTTP:
+            check_http(out / stage, commit, stage)
+        elif stage in FAULTS:
+            check_faults(out / stage, stage)
+        else:
+            log = (out / (stage + ".log")).read_text(encoding="utf-8")
+            check_browser(stage, log)
+
+
 def verify(out: Path, source, *, expected_run=None):
     """File digests detect drift. Trust in the producer comes from the workflow, not JSON."""
     report = read(out / "report.json")
@@ -208,11 +252,5 @@ def verify(out: Path, source, *, expected_run=None):
     require(set(report["stages"]) == steps and all(
         value["exit"] == 0 for value in report["stages"].values()), "Missing or failed stages")
     check_units(read(out / "units.json"), units, report["platform"])
-    for stage in HTTP:
-        check_http(out / stage, source["commit"], stage)
-    for stage in FAULTS:
-        check_faults(out / stage, stage)
-    for stage in checks - units - set(HTTP + FAULTS):
-        log = (out / (stage + ".log")).read_text(encoding="utf-8")
-        check_browser(stage, log)
+    check_scenarios(out, source["commit"], checks - units)
     return report

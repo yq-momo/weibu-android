@@ -19,6 +19,8 @@
 - [SQLite 在线备份](https://www.sqlite.org/backup.html)避免简单拷贝主文件时漏掉 WAL。[完整性检查](https://www.sqlite.org/pragma.html#pragma_integrity_check)与外键检查互补。分发种子另核对未经修改的文件摘要。
 - [apksigner 验证](https://developer.android.com/studio/command-line/apksigner#usage-verify)和证书指纹可以确认签名情况。继续检查应用 ID、资源、嵌入的来源记录和模块，以免把另一个合法签署的 APK 交给用户。
 
+[Android 版本控制](https://developer.android.com/studio/publish/versioning)、[应用签名](https://developer.android.com/studio/publish/app-signing)和 [APK 签名方案 v2](https://source.android.com/docs/security/features/apksigning/v2)决定了更新检查中的版本递增、证书固定和签名前后条目比对。当前只生成本地发布草稿。若日后启用在线发布，优先使用[受保护环境](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)隔离密钥并要求独立审批。需要对外证明构建者身份时再评估[产物证明](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)，不能用自行计算的文件摘要代替。
+
 ## 何时追加投入
 
 先从 `report.json` 判断哪些阶段变慢，比较相同平台和缓存条件。对用户可感知的启动、交互卡顿再采样，不能把 CI 墙钟时间当成应用性能。真实模型评测需独立授权、合成输入、固定预算、重复采样和最终状态评分。数据库版本变更前先补真实历史 schema 的迁移与回退演练。只有定位到具体瓶颈后，才考虑分片、完整依赖锁或更昂贵的分析工具。

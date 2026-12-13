@@ -171,6 +171,22 @@ class RecoveryTests(unittest.TestCase):
             snapshot(source, self.root / "wrong.sqlite")
         self.assertFalse((self.root / "wrong.sqlite").exists())
 
+    def test_missing_objects_are_not_a_usable_v010_snapshot(self):
+        for i, statement in enumerate((
+            "DROP TABLE calendar_events",
+            "ALTER TABLE actions RENAME COLUMN title TO lost_title",
+            "DROP TRIGGER track_general_rules_update",
+        )):
+            with self.subTest(statement=statement):
+                path = self.make_database(f"partial-{i}.sqlite")
+                with closing(sqlite3.connect(path)) as db, db:
+                    db.execute(statement)
+                    self.assertEqual(db.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
+                target = self.root / f"bad-{i}.sqlite"
+                with self.assertRaisesRegex(ValueError, "schema"):
+                    snapshot(path, target)
+                self.assertFalse(target.exists())
+
     def test_integrity_and_foreign_key_checks_cover_different_damage(self):
         path = self.make_database()
         with closing(sqlite3.connect(path)) as db, db:

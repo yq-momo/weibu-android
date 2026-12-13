@@ -57,36 +57,54 @@ def check_contents(path, variant, receipt):
 
 
 def check_badging(text, variant):
-    app_id, version, label = VARIANTS[variant]
+    app_id, version, label = VARIANTS['debug' if variant == 'release' else variant]
     package = PACKAGE + app_id
     expected = (f"package: name='{package}' versionCode='{VERSION_CODE}' "
                 f"versionName='{VERSION_NAME}{version}'")
     require(text.startswith(expected), "Wrong application ID or version")
-    for required in ("application-debuggable", "sdkVersion:'24'", "targetSdkVersion:'35'",
+    require(("application-debuggable" in text.splitlines()) == (variant != "release"),
+            "Wrong APK debug flag")
+    for required in ("sdkVersion:'24'", "targetSdkVersion:'35'",
                      "native-code: 'arm64-v8a' 'x86_64'", f"application-label:'{label}'"):
         require(required in text.splitlines(), "APK metadata mismatch: " + required)
     return package
 
 
-def check_signature(text):
+def check_signature(text, *, release_pin=None):
     certificate = re.search(r"Signer #1 certificate SHA-256 digest: ([a-f0-9]{64})\b", text)
     require("Verified using v2 scheme (APK Signature Scheme v2): true" in text
             and "Number of signers: 1" in text.splitlines()
-            and re.search(r"Signer #1 certificate DN: .*CN=Android Debug(?:,|$)", text, re.M)
-            and certificate, "Expected a single verified test signature")
-    return certificate.group(1)
+            and certificate, "Expected a single verified signature")
+    debug = re.search(r"Signer #1 certificate DN: .*CN=Android Debug(?:,|$)", text, re.M)
+    fingerprint = certificate.group(1)
+    if release_pin is None:
+        require(debug, "Expected an Android Debug certificate")
+    else:
+        require(not debug and fingerprint == release_pin, "Release signing identity mismatch")
+    return fingerprint
+
+
+def build_tools():
+    sdk = Path(os.environ.get("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"])
+    return sdk / "build-tools/35.0.0"
+
+
+def signature_report(path):
+    return subprocess.check_output(
+        ["java", "-jar", build_tools() / "lib/apksigner.jar", "verify", "--verbose",
+         "--print-certs", path], encoding="utf-8")
+
+
+def inspect_package(path, variant):
+    aapt = build_tools() / ("aapt.exe" if os.name == "nt" else "aapt")
+    badging = subprocess.check_output([aapt, "dump", "badging", path], encoding="utf-8")
+    return check_badging(badging, variant)
 
 
 def inspect(path, variant, receipt):
-    sdk = Path(os.environ.get("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"])
-    build_tools = sdk / "build-tools/35.0.0"
-    aapt = build_tools / ("aapt.exe" if os.name == "nt" else "aapt")
-    signature = subprocess.check_output(
-        ["java", "-jar", build_tools / "lib/apksigner.jar", "verify", "--verbose",
-         "--print-certs", path], encoding="utf-8")
+    signature = signature_report(path)
     cert = check_signature(signature)
-    badging = subprocess.check_output([aapt, "dump", "badging", path], encoding="utf-8")
-    package = check_badging(badging, variant)
+    package = inspect_package(path, variant)
     count = check_contents(path, variant, receipt)
     return {
         "apk": path.name, "sha256": digest(path), "package": package, "build_type": variant,

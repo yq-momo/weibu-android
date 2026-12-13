@@ -26,22 +26,25 @@ def eligible(repo, target, current, runs, expected=None):
     return run
 
 
+def current_run(repo, sha, expected=None):
+    require(identity()["commit"] == sha, "Wrong checkout")
+
+    def api(path):
+        return json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/{path}"], timeout=45))
+
+    response = api(f"actions/workflows/preview-ci.yml/runs?head_sha={sha}&branch=main&event=push&per_page=100")
+    require(response["total_count"] == len(response["workflow_runs"]), "Incomplete CI history")
+    current = api("git/ref/heads/main")["object"]["sha"]
+    return eligible(repo, sha, current, response["workflow_runs"], expected)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sha", required=True)
     parser.add_argument("--run", nargs=2, metavar=("ID", "ATTEMPT"))
     args = parser.parse_args()
-    require(identity()["commit"] == args.sha, "Wrong checkout")
-    repo = os.environ["GITHUB_REPOSITORY"]
-
-    def api(path):
-        return json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/{path}"], timeout=45))
-
-    response = api(f"actions/workflows/preview-ci.yml/runs?head_sha={args.sha}&branch=main&event=push&per_page=100")
-    require(response["total_count"] == len(response["workflow_runs"]), "Incomplete CI history")
-    current = api("git/ref/heads/main")["object"]["sha"]
-    run_id, attempt = eligible(repo, args.sha, current, response["workflow_runs"],
-                               tuple(args.run) if args.run else None)
+    run_id, attempt = current_run(os.environ["GITHUB_REPOSITORY"], args.sha,
+                                  tuple(args.run) if args.run else None)
     print(f"id={run_id}\nattempt={attempt}")
 
 

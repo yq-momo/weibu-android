@@ -4,10 +4,26 @@ from contextlib import closing
 import os
 from pathlib import Path
 import sqlite3
+import sys
 import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from modules.seed_guard import require_seed_digest
+
+
+def schema(db):
+    # The runtime may add tables on startup. All shipped objects and columns must remain.
+    objects = set(db.execute("""
+        SELECT type, name, tbl_name FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'
+    """))
+    columns = set(db.execute("""
+        SELECT s.name, c.name, c.type, c.[notnull], c.pk
+        FROM sqlite_schema AS s JOIN pragma_table_info(s.name) AS c
+        WHERE s.type = 'table' AND s.name NOT GLOB 'sqlite_*'
+    """))
+    return objects | columns
 
 
 def validate(db):
@@ -20,8 +36,12 @@ def validate(db):
     if (len(states) != 1 or states[0][0] != 1
             or not isinstance(states[0][1], int) or states[0][1] < 0):
         raise ValueError("Unexpected application state")
-    for table in ("items", "actions", "command_receipts", "change_log"):
-        db.execute(f"SELECT 1 FROM {table} LIMIT 1")
+    seed = (ROOT / "weibu-v0.10.sqlite").read_bytes()
+    require_seed_digest(seed)
+    with closing(sqlite3.connect(":memory:")) as reference:
+        reference.deserialize(seed)
+        if not schema(reference) <= schema(db):
+            raise ValueError("Incomplete or incompatible v0.10 schema")
 
 
 def snapshot(source: Path, target: Path):
@@ -60,6 +80,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         snapshot(args.source, args.target)
-    except (ValueError, sqlite3.Error, OSError) as exc:
+    except (ValueError, RuntimeError, sqlite3.Error, OSError) as exc:
         raise SystemExit(f"Snapshot stopped ({type(exc).__name__}): {exc}") from exc
     print("Verified a new v0.10 snapshot. Keep this unencrypted file private.")

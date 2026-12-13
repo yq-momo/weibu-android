@@ -105,6 +105,8 @@ def run(out, *, quick=None, changed=()):
         require(not failures, f"Failed checks: {failures}")
         if full:
             require(evidence.context(evidence.identity()) == source, "Source changed during tests")
+        else:
+            evidence.check_scenarios(out, source["commit"], checks - units)
         evidence.summary(out, report)
         report["files"] = evidence.manifest(out)
     finally:
