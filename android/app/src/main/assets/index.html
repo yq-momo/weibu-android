@@ -549,10 +549,10 @@ main::-webkit-scrollbar, .matrix-scroll::-webkit-scrollbar { display: none }
   .banked .almanac { position: relative; top: auto; left: auto; width: 46% }
   .banked h1 { font-size: min(9vw,2.2rem); line-height: 1.23 }
   .banked .almanac time {
-    line-height: 1.5; font-size: min(.845rem,3.95vw); font-weight: 500; letter-spacing: 0;
+    line-height: 1.5; font-size: .845rem; font-weight: 500; letter-spacing: 0;
     flex-wrap: wrap; gap: 0 .6em; color: var(--deep);
   }
-  .banked .almanac time span { white-space: nowrap }
+  .banked .almanac time span { white-space: nowrap; flex: none; width: max-content }
   .banked .today-events { position: relative; margin-top: 15px; padding: 0; width: 44%; border: 0 }
   .banked .agenda-pair { grid-template-columns: 100%; gap: 10px }
   .banked .event-info { min-height: 41px }
@@ -565,6 +565,19 @@ main::-webkit-scrollbar, .matrix-scroll::-webkit-scrollbar { display: none }
   .banked .event-info time::before { display: none }
   .banked .event-copy { margin: 0 }
   .banked .event-copy strong { line-height: 1.5; font-size: .94rem }
+  /* A short date stays by the water. The same two appointments now take
+     the full line under it, retaining both selection targets and focus. */
+  .greeting.banked.large-type { min-height: 0; padding-top: min(4vw,27px); padding-bottom: 12px }
+  .banked.large-type .river-scene { height: min(52vw,348px) }
+  .banked.large-type .almanac { min-height: min(44vw,296px) }
+  .banked.large-type h1 { font-size: min(6.45vw,1.55rem) }
+  .banked.large-type .almanac time { display: block; margin-top: 5px; line-height: 1.38 }
+  .banked.large-type .almanac time span { display: block; margin-left: 0 }
+  .banked.large-type .today-events { width: 100%; margin-top: min(4vw,27px) }
+  .banked.large-type .agenda-pair { gap: 7px }
+  .banked.large-type .event-info { display: flex; min-height: 0 }
+  .banked.large-type .event-info time { max-width: 100%; padding-right: 12px }
+  .banked.large-type .event-copy { flex: 1 1 auto; text-wrap: balance }
   .banked + .today-events { padding: 0 0 12px }
   .banked + .today-path .sectiontitle:not(.pinned) { padding-top: 6px; min-height: 48px }
   .banked .sundrop::after {
@@ -600,6 +613,7 @@ main::-webkit-scrollbar, .matrix-scroll::-webkit-scrollbar { display: none }
   .quiet-day .river-scene { background-position-x: 73% }
 }
 @media (max-width: 359px) {
+  .banked .almanac time { font-size: .79rem }
   .task { padding: 12px 0; grid-template-columns: 34px minmax(0,1fr) }
   .action-name .plan-card-title { font-size: 1rem }
   .action-name { column-gap: 7px }
@@ -612,12 +626,13 @@ main::-webkit-scrollbar, .matrix-scroll::-webkit-scrollbar { display: none }
   .check { margin-left: -9px }
 }
 @media (max-height: 510px) {
-  .greeting { min-height: 78px; background: var(--air); margin: 0 calc(-1 * var(--gutter)); color: var(--ink) }
-  .greeting .river-scene { width: 42%; padding-top: 20%; margin-left: auto }
+  .greeting { display: grid; grid-template-columns: 58% 42%; align-items: center; min-height: 78px; background: var(--air); color: var(--ink) }
+  .greeting .river-scene { grid-area: 1 / 2 }
+  .greeting .almanac { position: static; grid-area: 1 / 1; padding: 7px 0 7px var(--gutter) }
   .greeting h1 { font-size: 1.45rem }
   .greeting.night { color: var(--ink) }
-  .almanac time { margin-top: .3em; font-size: .8rem }
-  .greeting .today-events { padding: 8px var(--gutter); background: var(--paper) }
+  .almanac time { margin-top: .3em; font-size: .8rem; flex-wrap: wrap }
+  .greeting .today-events { grid-column: 1 / -1; padding: 8px var(--gutter); background: var(--paper) }
   .today-events { padding: 8px 0 }
   .sectiontitle, .today-events + section .sectiontitle { min-height: 44px; padding: 8px 0 }
   .today-empty { padding: 16px 0 }
@@ -1471,10 +1486,11 @@ button.primary, .strength-options button[aria-pressed=true], .duration-options b
 .letter-sheet .sheet-head h2 { display: flex; align-items: center; gap: 12px; color: inherit; min-width: 0 }
 .letter-sheet .sheet-head #close { margin-right: -9px; border-radius: 50%; color: var(--water) }
 .print-name {
-  flex: none; display: inline-block; padding: 5px 4px;
-  font: 600 min(.78rem,3.5vw)/1 var(--song); letter-spacing: .12em;
+  /* One upright character per line. A vertical flex child can form three
+     separate right-to-left columns on Android 11's original WebView. */
+  flex: none; width: min-content; word-break: break-all; padding: 5px 4px;
+  font: 600 min(.78rem,3.5vw)/1.14 var(--song); text-align: center; letter-spacing: 0;
   color: #fff5d9; background: #a64222; border-radius: 3px 2px 3px 2px;
-  writing-mode: vertical-rl; text-orientation: upright;
 }
 .letter-date {
   display: flex; flex-wrap: wrap; align-items: center; font: 600 min(1.7rem,7vw)/1.42 var(--song);
@@ -1583,7 +1599,7 @@ button.primary, .strength-options button[aria-pressed=true], .duration-options b
 @media(max-height:440px) {
   .overlay.letter-open { padding-top: 6px; padding-bottom: 6px }
   .letter-sheet .sheet-head, .letter-foot { padding-top: 0; padding-bottom: 0 }
-  .letter-sheet .print-name { writing-mode: horizontal-tb }
+  .letter-sheet .print-name { width: max-content; letter-spacing: .08em }
   .letter-page { padding-bottom: 8px }
 }
 
@@ -3458,8 +3474,26 @@ function drawStem(list) {
   }).join('');
 }
 
+// Android font scaling can enlarge the glyphs, leaving vw and the CSS
+// viewport unchanged. When seven weekday labels no longer fit across the
+// sheet, there isn't room for a short appointment on the bank. Measure
+// the same unbroken text in either layout, so switching cannot oscillate.
+function fitAgenda() {
+  const bank = $('.greeting.banked');
+  if (!bank) return;
+  const day = bank.querySelector('.almanac time span');
+  bank.classList.toggle('large-type', day.getBoundingClientRect().width * 7 > bank.clientWidth);
+}
+const dayObserver = new ResizeObserver(fitAgenda);
+window.addEventListener('resize', fitAgenda, {passive:true});
 const stemObserver = new ResizeObserver(([entry]) => drawStem(entry.target));
-function observeStem() {
+function observeToday() {
+  dayObserver.disconnect();
+  const weekday = $('.greeting.banked .almanac time span');
+  if (weekday) {
+    fitAgenda();
+    dayObserver.observe(weekday);
+  }
   stemObserver.disconnect();
   const list = $('.todo-list');
   if (list && list.querySelector('.vine-svg')) stemObserver.observe(list);
@@ -4270,7 +4304,7 @@ function render(keep = '') {
     root.innerHTML = page === 'today' ? today() : page === 'plan' ? plan() : growth();
   }
   syncNav(page);
-  observeStem();
+  observeToday();
   syncPinned();
   updateSelection();
   bindPage();
@@ -7397,6 +7431,13 @@ function restoreDraft(draft) {
   state.draftRefs = draft?.refs.slice() || [];
   state.draftContext = draft?.context || null;
 }
+function parkAndResume(matches) {
+  const i = state.parkedDrafts.findIndex(matches);
+  const next = i < 0 ? null : state.parkedDrafts.splice(i, 1)[0];
+  const draft = currentDraft();
+  if (draft) state.parkedDrafts.unshift(draft);
+  restoreDraft(next);
+}
 function draftName(entry) {
   if (entry?.type === 'review') return '复盘';
   if (entry?.type === 'correctPreference') return '纠正理解';
@@ -7407,17 +7448,21 @@ function openChat(refs = [], prefill = '', entry = null, extend = false) {
   // Quoting a new object from the app begins an ordinary message. Only
   // the composer's own reference picker extends a special draft. Never
   // classify the user's words to decide whether a review may write data.
-  if (!extend && refs.length && !entry && !prefill && state.draftContext?.entry) {
-    const ordinary = state.parkedDrafts.findIndex(d => !d.context?.entry);
-    const next = ordinary < 0 ? null : state.parkedDrafts.splice(ordinary,1)[0];
-    const draft = currentDraft();
-    if (draft) state.parkedDrafts.unshift(draft);
-    restoreDraft(next);
+  if (!extend && state.draftContext?.entry) {
+    if (entry) {
+      // A correction must never inherit a read-only review's words or
+      // references. Returning to the very same subject resumes any edits.
+      const target = JSON.stringify([entry, refs.map(refKey)]);
+      const matches = d => d && JSON.stringify([d.context?.entry, d.refs.map(refKey)]) === target;
+      if (!matches(currentDraft())) parkAndResume(matches);
+      if (state.draftContext?.entry) {
+        refs = [];
+        prefill = '';
+        entry = null;
+      }
+    } else if (refs.length && !prefill) parkAndResume(d => !d.context?.entry);
   }
-  const samePrompt = prefill === state.draft &&
-    JSON.stringify(state.draftContext?.entry || null) === JSON.stringify(entry) &&
-    JSON.stringify(state.draftRefs.map(refKey)) === JSON.stringify(refs.map(refKey));
-  const deferPrompt = Boolean(prefill && currentDraft() && !samePrompt);
+  const deferPrompt = Boolean(prefill && currentDraft());
   const mergeRefs = (a, b) => [...new Map([...a, ...b].map(r => [refKey(r), r])).values()];
   let entryContext = currentDraft() && state.draftContext
     ? { ...state.draftContext }

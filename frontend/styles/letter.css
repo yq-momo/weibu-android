@@ -57,10 +57,11 @@
 .letter-sheet .sheet-head h2 { display: flex; align-items: center; gap: 12px; color: inherit; min-width: 0 }
 .letter-sheet .sheet-head #close { margin-right: -9px; border-radius: 50%; color: var(--water) }
 .print-name {
-  flex: none; display: inline-block; padding: 5px 4px;
-  font: 600 min(.78rem,3.5vw)/1 var(--song); letter-spacing: .12em;
+  /* One upright character per line. A vertical flex child can form three
+     separate right-to-left columns on Android 11's original WebView. */
+  flex: none; width: min-content; word-break: break-all; padding: 5px 4px;
+  font: 600 min(.78rem,3.5vw)/1.14 var(--song); text-align: center; letter-spacing: 0;
   color: #fff5d9; background: #a64222; border-radius: 3px 2px 3px 2px;
-  writing-mode: vertical-rl; text-orientation: upright;
 }
 .letter-date {
   display: flex; flex-wrap: wrap; align-items: center; font: 600 min(1.7rem,7vw)/1.42 var(--song);
@@ -169,6 +170,6 @@
 @media(max-height:440px) {
   .overlay.letter-open { padding-top: 6px; padding-bottom: 6px }
   .letter-sheet .sheet-head, .letter-foot { padding-top: 0; padding-bottom: 0 }
-  .letter-sheet .print-name { writing-mode: horizontal-tb }
+  .letter-sheet .print-name { width: max-content; letter-spacing: .08em }
   .letter-page { padding-bottom: 8px }
 }

@@ -141,8 +141,26 @@ function drawStem(list) {
   }).join('');
 }
 
+// Android font scaling can enlarge the glyphs, leaving vw and the CSS
+// viewport unchanged. When seven weekday labels no longer fit across the
+// sheet, there isn't room for a short appointment on the bank. Measure
+// the same unbroken text in either layout, so switching cannot oscillate.
+function fitAgenda() {
+  const bank = $('.greeting.banked');
+  if (!bank) return;
+  const day = bank.querySelector('.almanac time span');
+  bank.classList.toggle('large-type', day.getBoundingClientRect().width * 7 > bank.clientWidth);
+}
+const dayObserver = new ResizeObserver(fitAgenda);
+window.addEventListener('resize', fitAgenda, {passive:true});
 const stemObserver = new ResizeObserver(([entry]) => drawStem(entry.target));
-function observeStem() {
+function observeToday() {
+  dayObserver.disconnect();
+  const weekday = $('.greeting.banked .almanac time span');
+  if (weekday) {
+    fitAgenda();
+    dayObserver.observe(weekday);
+  }
   stemObserver.disconnect();
   const list = $('.todo-list');
   if (list && list.querySelector('.vine-svg')) stemObserver.observe(list);

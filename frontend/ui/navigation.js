@@ -103,7 +103,7 @@ function render(keep = '') {
     root.innerHTML = page === 'today' ? today() : page === 'plan' ? plan() : growth();
   }
   syncNav(page);
-  observeStem();
+  observeToday();
   syncPinned();
   updateSelection();
   bindPage();

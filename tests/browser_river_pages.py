@@ -112,6 +112,61 @@ def grouped_day(page, net, db, day):
     print('PASS no invented baseline, indivisible group, partial completion locks the boundary')
 
 
+def reading_size(page, net):
+    at = page.locator
+    schedule = at('.banked .today-events')
+    expect(schedule).to_be_visible()
+    day = at('.almanac time span')
+    normal = day.bounding_box()['width']
+    assert schedule.bounding_box()['width'] < 160
+
+    def resize(scale):
+        page.evaluate("""n => {
+            document.documentElement.style.fontSize = n ? n+'%' : '';
+            return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+        }""",scale)
+
+    for scale in (155,200):
+        resize(scale)
+        assert schedule.bounding_box()['width'] > 255
+        assert day.bounding_box()['width'] >= normal * scale / 105
+        assert at('.almanac h1').evaluate("""e => e.offsetHeight < 1.1 * parseFloat(getComputedStyle(e).lineHeight)""")
+        scene = at('.river-scene').bounding_box()
+        assert schedule.bounding_box()['y'] >= scene['y'] + scene['height'] - 1
+        expect(schedule.locator('[data-ref]')).to_have_count(2)
+        aligned(page)
+    resize(0)
+    assert schedule.bounding_box()['width'] < 160
+    assert not net.writes and not net.messages
+    print('PASS large weekday moves the schedule off the image and returns without losing references')
+
+
+def separate_drafts(page):
+    at = page.locator
+    review = '这一步里最费时间的是什么？'
+    correction = '上午只适合安静阅读。'
+    at('#input').fill(review)
+    at('#closeChat').tap()
+    at('.growth-pref-action').tap()
+    expect(at('#modeName')).to_have_text('纠正理解')
+    expect(at('#refs .chip')).to_have_count(1)
+    expect(at('#refs .chip')).to_contain_text('上午')
+    expect(at('#input')).to_have_value('我想纠正微步对我的这条理解。')
+    at('#input').fill(correction)
+    at('#closeChat').tap()
+    at('[data-review-last]').tap()
+    expect(at('#modeName')).to_have_text('复盘 · 只读')
+    expect(at('#input')).to_have_value(review)
+    expect(at('#refs .chip')).to_have_count(1)
+    expect(at('#refs .chip')).to_contain_text('把共读的页码发给大家')
+    expect(at('#appendPrompt')).to_be_hidden()
+    at('#swapDraft').tap()
+    expect(at('#modeName')).to_have_text('纠正理解')
+    expect(at('#input')).to_have_value(correction)
+    expect(at('#refs .chip')).to_contain_text('上午')
+    print('PASS edited review and correction keep separate texts, objects and modes')
+
+
 def paper(page, net):
     at = page.locator
     # Updating the greeting must not duplicate appointments or recreate
@@ -140,6 +195,15 @@ def paper(page, net):
     expect(at('.river-day.active [data-boat]')).to_have_count(5)
     expect(at('.begin-review')).to_contain_text('把共读的页码发给大家')
     at('[data-letter]').tap()
+    # The old WebView wrapped each glyph into its own right-to-left column.
+    assert at('.print-name').evaluate("""e => {
+        const range = document.createRange(), text = e.firstChild;
+        const y = [...text.data].map((_,i) => {
+            range.setStart(text,i); range.setEnd(text,i+1);
+            return range.getBoundingClientRect().top;
+        });
+        return y.length === 3 && y[0] < y[1] && y[1] < y[2];
+    }""")
     slider = at('.minute-track input')
     expect(slider).to_have_value('4')
     slider.press('Home')
@@ -158,6 +222,7 @@ def paper(page, net):
     at('[data-review-last]').tap()
     expect(at('#modeName')).to_have_text('复盘 · 只读')
     expect(at('#refs .chip')).to_contain_text('把共读的页码发给大家')
+    separate_drafts(page)
     at('#closeChat').tap()
     assert not net.writes and not net.messages
     print('PASS appointment reference, trail origin, open keepsake, personal reading and dated review draft')
@@ -276,6 +341,7 @@ def main():
                 paper(page,net)
                 change_goal(page, net, db, data)
             with session(browser, db, 320, 568) as (page,net):
+                reading_size(page, net)
                 long_week(page, db)
             db = Path(folder)/'pair.db'
             build_fixture(db,'empty')

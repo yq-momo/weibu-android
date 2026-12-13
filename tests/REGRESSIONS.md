@@ -135,3 +135,5 @@
 | WB-RIVER-017 | 改时长并跨日时要能读出原行动、日期与基本目标归属。提交中锁住两个决定，模拟失败后没有写入或成功回执，重试同一提案只生效一次 | `browser_receipts.py`、`test_riverside.py` |
 | WB-RIVER-018 | 依次展开三条引用中的两条，前一条收起，移除按钮保持独立。关闭再打开草稿后，提交的对象顺序与数量不变 | `browser_week.py` |
 | WB-RIVER-019 | 完成或撤销已经写入，但响应与操作回执都丢失。若后台先同步，原位置只核对当前状态，不能把重试误写为反向操作。若没有新快照，重试仍使用原操作 ID，版本只加一 | `browser_river_pages.py`、`adversarial_recovery.py` 的 A03–A05 |
+| WB-RIVER-020 | 320 宽度放大字号时问候保持整行，短日程移至图下。恢复字号后仍能引用。一日笺的题签按从上到下的顺序阅读。Android 11 WebView 83 需另核系统字号及竖排 | `browser_river_pages.py` |
+| WB-RIVER-021 | 复盘一步时留下文字，再去纠正一条理解。两个入口分别恢复用户的文字、引用和用途，不能把复盘内容追加进可写的纠正草稿 | `browser_river_pages.py` |

@@ -112,6 +112,13 @@ function restoreDraft(draft) {
   state.draftRefs = draft?.refs.slice() || [];
   state.draftContext = draft?.context || null;
 }
+function parkAndResume(matches) {
+  const i = state.parkedDrafts.findIndex(matches);
+  const next = i < 0 ? null : state.parkedDrafts.splice(i, 1)[0];
+  const draft = currentDraft();
+  if (draft) state.parkedDrafts.unshift(draft);
+  restoreDraft(next);
+}
 function draftName(entry) {
   if (entry?.type === 'review') return '复盘';
   if (entry?.type === 'correctPreference') return '纠正理解';
@@ -122,17 +129,21 @@ function openChat(refs = [], prefill = '', entry = null, extend = false) {
   // Quoting a new object from the app begins an ordinary message. Only
   // the composer's own reference picker extends a special draft. Never
   // classify the user's words to decide whether a review may write data.
-  if (!extend && refs.length && !entry && !prefill && state.draftContext?.entry) {
-    const ordinary = state.parkedDrafts.findIndex(d => !d.context?.entry);
-    const next = ordinary < 0 ? null : state.parkedDrafts.splice(ordinary,1)[0];
-    const draft = currentDraft();
-    if (draft) state.parkedDrafts.unshift(draft);
-    restoreDraft(next);
+  if (!extend && state.draftContext?.entry) {
+    if (entry) {
+      // A correction must never inherit a read-only review's words or
+      // references. Returning to the very same subject resumes any edits.
+      const target = JSON.stringify([entry, refs.map(refKey)]);
+      const matches = d => d && JSON.stringify([d.context?.entry, d.refs.map(refKey)]) === target;
+      if (!matches(currentDraft())) parkAndResume(matches);
+      if (state.draftContext?.entry) {
+        refs = [];
+        prefill = '';
+        entry = null;
+      }
+    } else if (refs.length && !prefill) parkAndResume(d => !d.context?.entry);
   }
-  const samePrompt = prefill === state.draft &&
-    JSON.stringify(state.draftContext?.entry || null) === JSON.stringify(entry) &&
-    JSON.stringify(state.draftRefs.map(refKey)) === JSON.stringify(refs.map(refKey));
-  const deferPrompt = Boolean(prefill && currentDraft() && !samePrompt);
+  const deferPrompt = Boolean(prefill && currentDraft());
   const mergeRefs = (a, b) => [...new Map([...a, ...b].map(r => [refKey(r), r])).values()];
   let entryContext = currentDraft() && state.draftContext
     ? { ...state.draftContext }

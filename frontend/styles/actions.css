@@ -257,10 +257,10 @@
   .banked .almanac { position: relative; top: auto; left: auto; width: 46% }
   .banked h1 { font-size: min(9vw,2.2rem); line-height: 1.23 }
   .banked .almanac time {
-    line-height: 1.5; font-size: min(.845rem,3.95vw); font-weight: 500; letter-spacing: 0;
+    line-height: 1.5; font-size: .845rem; font-weight: 500; letter-spacing: 0;
     flex-wrap: wrap; gap: 0 .6em; color: var(--deep);
   }
-  .banked .almanac time span { white-space: nowrap }
+  .banked .almanac time span { white-space: nowrap; flex: none; width: max-content }
   .banked .today-events { position: relative; margin-top: 15px; padding: 0; width: 44%; border: 0 }
   .banked .agenda-pair { grid-template-columns: 100%; gap: 10px }
   .banked .event-info { min-height: 41px }
@@ -273,6 +273,19 @@
   .banked .event-info time::before { display: none }
   .banked .event-copy { margin: 0 }
   .banked .event-copy strong { line-height: 1.5; font-size: .94rem }
+  /* A short date stays by the water. The same two appointments now take
+     the full line under it, retaining both selection targets and focus. */
+  .greeting.banked.large-type { min-height: 0; padding-top: min(4vw,27px); padding-bottom: 12px }
+  .banked.large-type .river-scene { height: min(52vw,348px) }
+  .banked.large-type .almanac { min-height: min(44vw,296px) }
+  .banked.large-type h1 { font-size: min(6.45vw,1.55rem) }
+  .banked.large-type .almanac time { display: block; margin-top: 5px; line-height: 1.38 }
+  .banked.large-type .almanac time span { display: block; margin-left: 0 }
+  .banked.large-type .today-events { width: 100%; margin-top: min(4vw,27px) }
+  .banked.large-type .agenda-pair { gap: 7px }
+  .banked.large-type .event-info { display: flex; min-height: 0 }
+  .banked.large-type .event-info time { max-width: 100%; padding-right: 12px }
+  .banked.large-type .event-copy { flex: 1 1 auto; text-wrap: balance }
   .banked + .today-events { padding: 0 0 12px }
   .banked + .today-path .sectiontitle:not(.pinned) { padding-top: 6px; min-height: 48px }
   .banked .sundrop::after {
@@ -308,6 +321,7 @@
   .quiet-day .river-scene { background-position-x: 73% }
 }
 @media (max-width: 359px) {
+  .banked .almanac time { font-size: .79rem }
   .task { padding: 12px 0; grid-template-columns: 34px minmax(0,1fr) }
   .action-name .plan-card-title { font-size: 1rem }
   .action-name { column-gap: 7px }
@@ -320,12 +334,13 @@
   .check { margin-left: -9px }
 }
 @media (max-height: 510px) {
-  .greeting { min-height: 78px; background: var(--air); margin: 0 calc(-1 * var(--gutter)); color: var(--ink) }
-  .greeting .river-scene { width: 42%; padding-top: 20%; margin-left: auto }
+  .greeting { display: grid; grid-template-columns: 58% 42%; align-items: center; min-height: 78px; background: var(--air); color: var(--ink) }
+  .greeting .river-scene { grid-area: 1 / 2 }
+  .greeting .almanac { position: static; grid-area: 1 / 1; padding: 7px 0 7px var(--gutter) }
   .greeting h1 { font-size: 1.45rem }
   .greeting.night { color: var(--ink) }
-  .almanac time { margin-top: .3em; font-size: .8rem }
-  .greeting .today-events { padding: 8px var(--gutter); background: var(--paper) }
+  .almanac time { margin-top: .3em; font-size: .8rem; flex-wrap: wrap }
+  .greeting .today-events { grid-column: 1 / -1; padding: 8px var(--gutter); background: var(--paper) }
   .today-events { padding: 8px 0 }
   .sectiontitle, .today-events + section .sectiontitle { min-height: 44px; padding: 8px 0 }
   .today-empty { padding: 16px 0 }
