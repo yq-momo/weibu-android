@@ -25,7 +25,7 @@
 ### 写入如何抵达页面
 
 1. [HTTP 适配器](../frontend/core/http.js) 负责本机会话、可用命令和传输。[projection](../frontend/core/projection.js) 将 `/api/state` 映射成页面可读结构。优先使用服务的 `readyActionIds`、`overdueActions` 和 `nextDecisions`。未知时长保持空值。
-2. [business](../frontend/core/business.js) 保存当前快照，读请求按发起顺序丢弃过时结果。写入携带 `opId` 与 `expectedRevision`，回执丢失时查 `/api/command-status`。事务由 [服务](TECHNICAL_ARCHITECTURE.md#tx) 处理。验证见 [丢失回执](../tests/browser_lost_response_rc2.py)。
+2. [business](../frontend/core/business.js) 保存当前快照，读请求按发起顺序丢弃过时结果。写入携带 `opId` 与 `expectedRevision`，回执丢失时由发起写入的适配器查询。默认 HTTP 适配器在同一 API 根路径下请求 `command-status?opId=…`。通过 `weibuData.mount(adapter)` 接入的宿主可提供 `commandStatus(opId) → {committed, state}`。只有明确提交并带快照时才确认成功。缺少回执接口或查询失败时保留原错误，同版本同载荷重试复用操作 ID，禁止切回默认库取快照。事务由 [服务](TECHNICAL_ARCHITECTURE.md#tx) 处理。验证见 [手动命令丢回执](../tests/adversarial_recovery.py) 与 [适配器隔离](../tests/browser_week.py) 的 `adapter_receipts`。
 3. 只有 pending 可编辑。`minutes` 可清空为 `null`。表单保存期间锁住退出，失败保留输入。`renderUpdates` 更新当下所见视图，尽量保留滚动位置和已展开的行动。
 4. 交流使用另一条通路。输入交给持久发件箱后才消耗引用和草稿。例如，页面选中的日程、行动和日期以 `event`、`action`、`date` 发出，服务将其存为 `calendar`、`action`、`day`。消息到达服务后按请求 ID 去重，得到持久化回执再移出发件箱。浏览器使用同源存储，Android 使用应用私有的 `WeibuPendingChat`，重启后不依赖原端口。已读跟踪 `jobId/replyVersion` 对应的可见回复。处理状态、待确认、已提交各有依据。详见 [JOB](TECHNICAL_CHAT.md#job)。
 5. 展示层不直接调用外部模型。正式队列经过 [gateway](../modules/gateway.py) 执行、校验和结算。反馈走单独接口。浏览器和离线体验包的样例通过真实命令构造，存放在独立数据库。常规页面不在读失败时补演示数据。
@@ -35,7 +35,7 @@
 - [index.html](../frontend/index.html) 是有序清单。`core` 管理状态、字段投影和数据边界，`views` 放页面与设置，`ui` 放导航和共享行为，`chat` 放对话，`styles` 与 [assets](../frontend/assets/) 放样式及离线素材。脚本仍共享同一页面作用域。增加文件时同步更新清单，避免重复顶层名字。
 - [page_assets.py](../modules/page_assets.py) 的 `read_template` 读原始清单，`render_source` 顺序展开 CSS、JS、字体和插画，`render_page` 在唯一的 `</body>` 前加入一次队列。桥接测试使用 `render_source` 验证兼容接口，完整 HTTP 页面另验。历史上 [旧消费端字段丢失](https://github.com/yq-momo/weibu-android/commit/ceb68a098eb939de2f409560e19a3bf4fde7c5ed) 就需要两侧同时检查。
 - 浏览器请求到达时组装。Android 在构建前用 [prepare_android.py](../prepare_android.py) 同步 Python、已组装页面、干净种子和版本渠道。服务使用显式 `html_path` 时只替换本机会话。`python prepare_android.py --check` 检查字节差异，保留并报告多余的 Python 文件。[页面测试](../tests/test_page_assets.py) 覆盖各类资源漂移、重复、缺失及真实 HTTP，另有 [镜像检查](../tests/test_android_mirror.py)。
-- [LocalRuntime](../android/app/src/main/java/com/weibu/local/LocalRuntime.java) 串行完成资源准备与 Python 启动。页面和版本渠道随包刷新。已有数据库不被种子替换。体验版独用 [preview_runtime](../preview/preview_runtime.py) 与 [week](../preview/week.py)。[本机浏览器预览](../tools/preview_local.py) 复用离线策略，用完清理临时库。
+- [LocalRuntime](../android/app/src/main/java/com/weibu/local/LocalRuntime.java) 串行完成资源准备与 Python 启动。页面和版本渠道随包刷新。已有数据库不被种子替换。体验版独用 [preview_runtime](../preview/preview_runtime.py) 与 [week](../preview/week.py)。[本机浏览器预览](../tools/preview_local.py) 复用离线策略，用完清理临时库。打包前、体验版首次生成样例前与测试夹具复用 [空种子检查](../modules/seed_guard.py)，已存在的体验库直接保留。
 
 ### 取舍与参照
 

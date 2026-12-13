@@ -53,11 +53,18 @@ WEIBU_PREVIEW_OUT=/tmp/weibu-preview-evidence python tests/preview_acceptance.py
 WEIBU_VIEWPORT=320x640 WEIBU_PREVIEW_OUT=/tmp/weibu-preview-compact python tests/preview_acceptance.py
 ```
 
-本机环境若禁止 Chromium 访问环回地址，使用 GitHub Actions 的真实 HTTP 浏览器任务；不能将桥接测试写成浏览器验收通过。基本验收产物写入 `WEIBU_PREVIEW_OUT`，默认目录为 `tests/preview-evidence`；分享前确认截图、Trace、视频与日志不含会话信息或个人数据。
+本机环境若禁止 Chromium 访问环回地址，使用 GitHub Actions 的真实 HTTP 浏览器任务；不能将桥接测试写成浏览器验收通过。基本验收产物写入 `WEIBU_PREVIEW_OUT`，默认目录为 `preview-evidence`；分享前确认截图、Trace、视频与日志不含会话信息或个人数据。
+
+真实 HTTP 页面保留内容安全策略（CSP）。优先用 Playwright 的定位器断言等待界面就绪，再读实际几何值。页面内反复执行字符串的 `wait_for_function` 可能触发 CSP，不能靠开启 `unsafe-eval`、绕过 CSP 或固定休眠解决。本机无头浏览器与 CI 的完整 Chromium 可能表现不同。复现 CI 时先按工作流指定浏览器，再运行同一脚本。
+
+```sh
+export CHROMIUM="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+python tests/browser_week.py
+```
 
 ## Android 准备与构建
 
-`prepare_android.py` 将当前模块、服务、界面和种子拷入 Android 源码目录。`python prepare_android.py --check` 只读比较 Android 镜像与当前源文件的字节内容，并报告缺失、不同及多余的顶层 Python 镜像；它不检查源种子是否含个人数据，也不编译或安装 APK。仓库一致性单测校验 Python、界面与种子，渠道配置在资源准备后用完整的 `--check` 核对。要实际刷新镜像，运行不带参数的准备命令；随后构建命令为：
+`prepare_android.py` 将当前模块、服务、界面和种子拷入 Android 源码目录。写入任何镜像前，先检查即将打包的种子副本，拒绝业务表非空或初始应用状态异常。此检查不审计通用规则正文。`python prepare_android.py --check` 只读比较 Android 镜像与当前源文件的字节内容，并报告缺失、不同及多余的顶层 Python 镜像；它不检查源种子是否含个人数据，也不编译或安装 APK。仓库一致性单测校验 Python、界面与种子，渠道配置在资源准备后用完整的 `--check` 核对。要实际刷新镜像，运行不带参数的准备命令；随后构建命令为：
 
 ```sh
 python prepare_android.py

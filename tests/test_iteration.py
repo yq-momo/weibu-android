@@ -45,6 +45,14 @@ class IterationTests(unittest.TestCase):
                 self.assertFalse(combined["mirror_without_source"])
         self.assertFalse(iteration.touches_page({"frontend/assets/README.md"}))
 
+    def test_offline_preview_inputs_recall_isolation_without_false_mirrors(self):
+        for source in ("preview/preview_runtime.py", "preview/week.py", "tools/preview_local.py",
+                       "tests/weekday_fixture.py", "tests/preview_fixtures.py", "modules/seed_guard.py"):
+            with self.subTest(source=source):
+                report = iteration.analyze({"preview": {source}})
+                self.assertIn("WB-PREVIEW-007", report["cases"])
+                self.assertEqual(report["prepare_android"], source == "modules/seed_guard.py")
+
     def test_pr_list_excludes_self_and_marks_incomplete_input(self):
         paths = {"design/DEV_PREVIEW.md", "android/app/src/main/python/gateway.py"}
         entries = [{"number": n, "files": [{"path": p} for p in paths],

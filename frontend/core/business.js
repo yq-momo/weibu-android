@@ -31,7 +31,8 @@ async function refreshBusiness(silent = false) {
 const pendingOps = new Map();
 async function commandBusiness(type, payload) {
   if (!businessSnapshot || businessBusy) throw Error('请等待当前操作完成');
-  if (!window.weibuDataAdapter.commands?.includes(type)) throw Error('业务接口尚未开放此项修改');
+  const adapter = window.weibuDataAdapter;
+  if (!adapter.commands?.includes(type)) throw Error('业务接口尚未开放此项修改');
   businessBusy = true;
   ++businessReadEpoch;
   const revision = businessSnapshot.revision,
@@ -42,24 +43,24 @@ async function commandBusiness(type, payload) {
         'op-' + Date.now() + '-' + Math.random().toString(36).slice(2));
   pendingOps.set(fingerprint, opId);
   try {
-    const result = await window.weibuDataAdapter.command({
+    const result = await adapter.command({
       type,
       opId,
       expectedRevision: revision,
       ...payload,
     });
-    const fresh = result?.state ?? (await window.weibuDataAdapter.read());
+    const fresh = result?.state ?? (await adapter.read());
     applyBusiness(fresh);
     pendingOps.delete(fingerprint);
     return true;
   } catch (e) {
     try {
-      const r = await fetch('/api/command-status?opId=' + encodeURIComponent(opId));
-      if (r.ok) {
-        const v = await r.json();
-        applyBusiness(v.state);
+      // A receipt and its snapshot belong to the adapter that received the write.
+      const receipt = await adapter.commandStatus?.(opId);
+      if (receipt?.state) {
+        applyBusiness(receipt.state);
         renderUpdates();
-        if (v.committed) {
+        if (receipt.committed === true) {
           pendingOps.delete(fingerprint);
           return true;
         }

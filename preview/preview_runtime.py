@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from gateway import init_db
+from seed_guard import require_empty_seed
 from server import Handler, make_server
 
 _server = None
@@ -37,6 +38,7 @@ def prepare_demo(seed: Path, destination: Path):
     with tempfile.TemporaryDirectory(dir=destination.parent) as folder:
         database = Path(folder) / 'examples.sqlite'
         shutil.copyfile(seed, database)
+        require_empty_seed(database)
         init_db(database)
         populate_week(database)
         database.rename(destination)

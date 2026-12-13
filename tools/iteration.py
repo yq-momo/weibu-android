@@ -48,6 +48,11 @@ def cases(paths):
     if touches_page(paths):
         tests.update(("test_page_assets.py", "browser_adaptive_actions_rc8.py",
                       "browser_chat_queue.py", "browser_week.py", "preview_acceptance.py"))
+    # Preview entry points and fixtures are outside the mirrored Python tree.
+    if paths.intersection({"preview/week.py", "preview/preview_runtime.py", "tools/preview_local.py",
+                           "tests/weekday_fixture.py", "tests/preview_fixtures.py", "modules/seed_guard.py",
+                           "weibu-v0.10.sqlite", "prepare_android.py", "android/app/build.gradle"}):
+        tests.add("test_offline_preview.py")
     if "weibu-v0.10.sqlite" in paths:
         tests.update(("test_journal_fields.py", "test_preview_infrastructure.py"))
     found = {}

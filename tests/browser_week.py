@@ -133,7 +133,13 @@ def session(browser, db, width, height, empty=False):
     if empty:
         network.fail_next = '/api/state'
     try:
-        page.goto(f'{origin}/?session={server.token}')
+        try:
+            response = page.goto(f'{origin}/?session={server.token}')
+        except Exception as exc:
+            # Playwright includes the complete session URL in navigation errors.
+            raise RuntimeError(str(exc).replace(server.token, '[session]')) from None
+        policy = response.headers.get('content-security-policy', '')
+        assert 'script-src' in policy and "'unsafe-eval'" not in policy, policy
         yield page, network
         assert not errors, errors
         assert not network.foreign, network.foreign
@@ -349,10 +355,17 @@ def planning(page, data, db, width):
     for phrase in ('确定影集顺序', '准备花盆和土'):
         expect(at('.matrix')).to_contain_text(phrase)
     if width == 320:
+        # Synchronize on the scroll handler, then verify the actual geometry.
+        # wait_for_function re-evaluates strings in the page under its CSP.
+        back = at('[data-column="-1"]')
+        matrix = at('.matrix-scroll')
+        expect(back).to_be_disabled()
         at('[data-column="1"]').tap()
-        page.wait_for_function("document.querySelector('.matrix-scroll').scrollLeft>1")
-        at('[data-column="-1"]').press('Enter')
-        page.wait_for_function("document.querySelector('.matrix-scroll').scrollLeft<1")
+        expect(back).to_be_enabled(timeout=8000)
+        assert matrix.evaluate('el => el.scrollLeft') > 1
+        back.press('Enter')
+        expect(back).to_be_disabled(timeout=8000)
+        assert matrix.evaluate('el => el.scrollLeft') < 1
     else:
         expect(at('.matrix-navigation')).to_be_hidden()
     aligned(page)
@@ -450,8 +463,10 @@ def settings(page, network):
     at('[data-set="connection"]').tap()
     expect(at('#modelName')).to_be_enabled()
     at('#modelName').fill('demo-typed')
-    network.on_hold.fulfill(json={'model': 'late-read', 'configured': True, 'endpoint': 'https://example.invalid'})
-    page.wait_for_function("document.querySelector('#modelStatus').textContent.includes('已修改')")
+    stale = network.on_hold
+    with page.expect_event('requestfinished', predicate=lambda req: req == stale.request):
+        stale.fulfill(json={'model': 'late-read', 'configured': True, 'endpoint': 'https://example.invalid'})
+    expect(at('#modelStatus')).to_contain_text('已修改', timeout=8000)
     expect(at('#modelName')).to_have_value('demo-typed')
     at('#testModel').tap()
     expect(at('#modelStatus')).to_contain_text('HTTPS')
@@ -565,6 +580,33 @@ def empty_state(page):
     print('PASS failed initial read, retry, empty states, reference entry and exit')
 
 
+def adapter_receipts(page):
+    # A host can mount a different data source. Its failures must not import
+    # a snapshot from the default local service, even if that service is live.
+    result = page.evaluate("""async () => {
+      const raw = await window.weibuDataAdapter.read();
+      const revision = raw.revision + 1000;
+      const ids = [];
+      const adapter = {
+        commands: ['complete'],
+        read: async () => ({...raw, revision}),
+        command: async cmd => { ids.push(cmd.opId); throw Error('lost receipt'); },
+      };
+      await window.weibuData.mount(adapter);
+      const submit = () => commandBusiness('complete', {actionId: 'fixture'});
+      const error = await submit().catch(e => e.message);
+      const after = window.weibuData.revision();
+      adapter.commandStatus = async opId => ({
+        committed: opId === ids[0], state: {...raw, revision: revision + 1},
+      });
+      const confirmed = await submit().catch(() => false);
+      return {error, unchanged: after === revision, confirmed,
+              applied: window.weibuData.revision() === revision + 1};
+    }""")
+    assert result == {'error': 'lost receipt', 'unchanged': True, 'confirmed': True, 'applied': True}, result
+    print('PASS adapter receipt isolation, same operation retry and confirmed revision')
+
+
 def main():
     with sync_playwright() as play:
         browser = play.chromium.launch(executable_path=os.getenv('CHROMIUM') or None)
@@ -586,6 +628,7 @@ def main():
                 build_fixture(empty, 'empty')
                 with session(browser, empty, width, height, empty=True) as (page, network):
                     empty_state(page)
+                    adapter_receipts(page)
         browser.close()
 
 

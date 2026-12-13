@@ -8,12 +8,33 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import test_gateway_rc1 as base
 from chat_queue import init_queue, submit
 from gateway import GatewayBusiness, run_chat
-from server import Handler, make_server
+from server import Handler, _bind_loopback, make_server
+
+
+class BrowserPortTests(unittest.TestCase):
+    def test_random_port_retried_before_startup_but_explicit_port_preserved(self):
+        blocked, usable = Mock(server_port=2049), Mock(server_port=50001)
+        with patch('server.LocalServer', side_effect=[blocked, usable]) as bind:
+            self.assertIs(_bind_loopback(0), usable)
+            blocked.server_close.assert_called_once_with()
+            usable.server_close.assert_not_called()
+            self.assertEqual(bind.call_count, 2)
+            bind.assert_called_with(('127.0.0.1', 0), Handler)
+        with patch('server.LocalServer', return_value=blocked) as bind:
+            self.assertIs(_bind_loopback(2049), blocked)
+            bind.assert_called_once_with(('127.0.0.1', 2049), Handler)
+
+    def test_repeated_blocked_ports_are_closed_and_retries_are_bounded(self):
+        with patch('server.LocalServer', return_value=Mock(server_port=6000)) as bind:
+            with self.assertRaisesRegex(OSError, 'browser-compatible'):
+                _bind_loopback(0)
+            self.assertEqual(bind.call_count, 8)
+            self.assertEqual(bind.return_value.server_close.call_count, bind.call_count)
 
 
 class RuntimeBoundaries(unittest.TestCase):

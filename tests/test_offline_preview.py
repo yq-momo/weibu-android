@@ -50,6 +50,26 @@ class OfflinePreviewTests(unittest.TestCase):
             with closing(sqlite3.connect(path)) as db:
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM actions WHERE title='个人编辑示例'").fetchone(), (1,))
 
+    def test_preview_and_packaging_reject_unrelated_records_before_publishing(self):
+        from prepare_android import prepare_android
+        from test_android_mirror import copy_minimal_package
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            copy_minimal_package(root)
+            seed = root / 'weibu-v0.10.sqlite'
+            with closing(sqlite3.connect(seed)) as db, db:
+                db.execute('CREATE TABLE unrelated_notes (body TEXT)')
+                db.execute("INSERT INTO unrelated_notes VALUES ('synthetic marker')")
+            destination = root / 'preview-week.sqlite'
+            for name, action in [('preview', lambda: prepare_demo(seed, destination)),
+                                 ('package', lambda: prepare_android(root))]:
+                with self.subTest(name=name):
+                    with self.assertRaisesRegex(RuntimeError, 'Nonempty seed'):
+                        action()
+                    self.assertFalse(destination.exists())
+                    self.assertFalse((root / 'android').exists())
+
     def test_desktop_preview_is_serving_when_opened_and_disposes_on_enter(self):
         def open_page(url):
             with urllib.request.urlopen(url, timeout=5) as page:

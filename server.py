@@ -247,10 +247,28 @@ class Handler(BaseHTTPRequestHandler):
   except RuntimeError:self.reply(502,{'ok':False,'error':'AI 处理未完成，已接收的原话保留在数据库；请勿盲目重复提交'})
   finally:
    if b:b.c.close()
+# Browsers reject these ports even on loopback. Some hosts allocate ephemeral
+# ports in the low thousands (observed ERR_UNSAFE_PORT on 2049).
+_BROWSER_BLOCKED_PORTS = {
+ 1719, 1720, 1723, 2049, 3659, 4045, 5060, 5061, 6000, 6566,
+ *range(6665, 6670), 6697, 10080,
+}
+
+
+def _bind_loopback(port):
+ """Only retry OS-selected ports, before ownership or workers are attached."""
+ for _ in range(8):
+  server = LocalServer(('127.0.0.1', port), Handler)
+  if port or (server.server_port >= 1024 and server.server_port not in _BROWSER_BLOCKED_PORTS):
+   return server
+  server.server_close()
+ raise OSError('No browser-compatible loopback port allocated')
+
+
 def make_server(db,port=0,model=None,config_path=None,html_path=None,version_name=VERSION_NAME,version_code=VERSION_CODE,release_channel=None):
  owner=lock_database(db)
  try:
-  init_db(db);init_feedback(db);init_queue(db);s=LocalServer(('127.0.0.1',port),Handler);s.owner_lock=owner
+  init_db(db);init_feedback(db);init_queue(db);s=_bind_loopback(port);s.owner_lock=owner
  except BaseException:
   owner.close();raise
  s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_generation=0;s.config_path=Path(config_path) if config_path else None;s.config={};s.config_error=False;s.model=model;s.html_path=Path(html_path) if html_path else None

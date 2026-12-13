@@ -33,6 +33,13 @@ window.createWeibuDataAdapter = function (base = '/api', extensions = []) {
       if (!r.ok) throw Error('读取失败 (' + r.status + ')');
       return r.json();
     },
+    async commandStatus(opId) {
+      const response = await fetch(root + '/command-status?opId=' + encodeURIComponent(opId), {
+        cache: 'no-store', credentials: 'same-origin',
+      });
+      if (!response.ok) throw Error('未能读取操作回执');
+      return response.json();
+    },
     async command(cmd) {
       let r = await fetch(root + '/command', {
         method: 'POST',
