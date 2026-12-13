@@ -68,5 +68,27 @@
 | WB-TEAM-01 | 同基线创建隔离工作树，拒绝占用的名称和目录，保留已有工作 | `test_team_worktrees.py` |
 | WB-TEAM-02 | 源码交集和 Android 派生文件分别处理。落后基线、未提交工作与不完整的 PR 列表均有提示 | `test_iteration.py` |
 | WB-TEAM-03 | 同目录第二次运行来源检查曾把上轮生成的字节码当作新增源码。只排除缓存目录里的 .pyc，新增源码仍要核对 | `test_development_skills.py` |
+| WB-TEAM-04 | Windows 开启自动换行转换时，固定来源的 21 个文件仍逐字节匹配上游 Git 对象 | `test_development_skills.py` 中的 `test_discovery_entries_and_source_lock`，在全新 Windows 检出中复验 |
 | WB-DATA-01 | 新建行动记录所选业务字段。改标题后可还原两个版本，漏记字段必须暴露 | `test_journal_fields.py` |
 | WB-GW-004 | 普通模型的四个读取工具各自返回对应回执，最终提案只结算一次。使用模拟提供方 | `test_tool_dispatch.py` |
+
+## 跨页面与移动端
+
+| ID | 操作与预期 | 可复验入口 |
+|---|---|---|
+| WB-UI-003 | 已完成条目只读。只改标题时保留备注空白。取消不写，保存进行中不接受关闭 | `browser_week.py` 中的 `editor`，`browser_rc1.py` |
+| WB-UI-004 | 合并单元全部完成只计一片叶。完成请求延迟时切页，落库后当前页和生长同步 | `browser_week.py` 中的 `completion` |
+| WB-UI-005 | 同日两个推进方向均保留，矩阵小屏可横移。真实 CSP 下点按前进、键盘返回，分别核对按钮状态与实际滚动位置。过去日期和满额日期不写入，成功排期实际入库 | `browser_week.py` 中的 `planning` |
+| WB-UI-006 | 引用模式不误完成，普通续聊不带上次引用。引用对象与常用表达可按分组名称找到。关闭重开保留草稿，发出后刷新能读到引用 | `browser_week.py` 中的 `conversation`，`browser_chat_queue.py` |
+| WB-UI-007 | 旧模型读取不覆盖新表单，脏草稿需要明确取消。权限修改与反馈提交中不能返回。建议开头换行保留，16000 个 Unicode 码点可写，16001 个须提示 | `browser_week.py` 中的 `settings` 和 `settings_writes` |
+| WB-UI-008 | 首屏读取失败可重试。无行动、无未定待办、无生长事实时没有虚构记录，空白日可以带日期打开交流 | `browser_week.py` 中的 `empty_state` |
+| WB-UI-009 | 模拟移除部分新版 DOM 接口，编辑取消后弹层清空、主页可访问、系统返回不再被拦截。另在 Android 11 的 WebView 83 实测，不以模拟代替兼容验证 | `browser_week.py` 中的 `session` 和 `editor` |
+| WB-UI-010 | 从数据管理进入建议后返回原页。安卓导出取消、成功、失败的结果回到发起页面，离开后回执不改写另一页。浏览器下载的 Markdown 排除其他任务 | `browser_week.py` 中的 `settings`、`settings_writes`（系统选择器模拟），`browser_release_feedback_rc7.py`。原生流程另需 Android 实操 |
+| WB-UI-011 | 568×320 横屏首屏完整显示至少一条日程。140% 字号聊天快捷入口之间保留空隙。日程时刻不压到文字，放大到 200% 后日期仍在对应列内 | `browser_week.py` 中的 `short_screen`、`large_text`。系统字体另在 Android 11 上复验 |
+| WB-UI-012 | 四组成就的 17 个等级和未获奖时的幼芽各有对应图案。点开已获成就核对事实，不能把未达成的里程碑列作已获得 | `browser_week.py` 中的 `award_art`、`empty_state` |
+| WB-UI-013 | 切换数据适配器后模拟写回执丢失，不能把默认服务的快照写入当前页。同一操作重试从原适配器取回执并应用新版本 | `browser_week.py` 中的 `adapter_receipts` |
+| WB-PKG-004 | 设计规范的基础颜色与 CSS 同名变量一致。离线插画保留生成提示和时间 | `test_page_assets.py` 中的 `test_design_palette_and_illustration_sources` |
+| WB-PKG-003 | 页面清单顺序唯一，样式、脚本及插画漂移触发镜像差异。缺失、空文件和错误标记阻止打包 | `test_page_assets.py` |
+| WB-PREVIEW-007 | 浏览器预览临时库隔离，体验 APK 首启建样例，重启不覆盖修改，拒绝模型和版本外连。额外表含合成记录时，打包和首次样例生成均在写出前拒绝 | `test_offline_preview.py` |
+| WB-HTTP-002 | 系统分配浏览器禁用的 2049 等端口时先关闭再重选，重试有上限。显式端口不被替换 | `test_runtime_boundaries.py` 中的 `BrowserPortTests` |
+| WB-HTTP-001 | 刚超限的请求获得可读 400。声明超大长度而未上传正文也立即拒绝。普通模式、优化模式均无原话写入 | `test_runtime_boundaries.py` |

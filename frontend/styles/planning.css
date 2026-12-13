@@ -1,0 +1,119 @@
+.page-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 27px 0 19px; min-height: 88px;
+}
+.page-head h1 { color: var(--deep); font-size: 1.875rem }
+.plan-map { width: 117px; height: 50px; object-fit: contain; margin: -4px 0 }
+.switcher {
+  position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: repeat(3,1fr);
+  background: var(--paper); border-bottom: 1px solid var(--line);
+}
+.switcher button { position: relative; z-index: 1; min-height: 46px; padding: 8px 0; color: var(--muted); font-size: .95rem; text-wrap: balance; border-radius: 8px }
+.switcher button.active { color: var(--pine); font-weight: 700 }
+.view-indicator {
+  position: absolute; left: 0; bottom: -1px; height: 3px; width: 33.333%;
+  display: flex; justify-content: center; transform: translateX(calc(var(--view-index,0) * 100%));
+  transition: transform .25s var(--ease);
+}
+.view-indicator::after { content:''; height: 100%; width: 28px; border-radius: 3px; background: var(--pine) }
+.week-head { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; gap: 4px; align-items: center; margin: 12px 0 6px }
+.week-head strong { font-size: .9375rem; font-weight: 600; text-align: center; line-height: 1.48 }
+.range-date { display: inline-block; overflow-wrap: normal }
+.week-head button { display: grid; place-items: center; height: 44px; border-radius: 50%; color: var(--pine) }
+.dates { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); margin: 0; gap: 2px }
+.dates button { display: grid; justify-items: center; align-content: center; gap: 4px; color: var(--muted); min-height: 75px; border-radius: 16px; padding: 7px 0 6px }
+.dates small { font-size: min(.75rem,5.15vw); line-height: 1.4; white-space: nowrap }
+.dates b { font-size: min(1.09rem,8.1vw); line-height: 1.35; white-space: nowrap; font-weight: 600; color: var(--ink) }
+.dates button.active { background: var(--pine); color: white }
+.dates button.active b { color: white }
+.date-dot { width: 5px; height: 5px; border-radius: 50% }
+.date-dot.has-plan { background: var(--sun) }
+.dates .active .has-plan { background: #ffcf91 }
+.day-context { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin: 13px 0 4px }
+.day-reference { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: .875rem; font-weight: 600; padding: 0 2px; color: var(--muted) }
+.day-reference.selectable-ref { padding: 0 24px 0 8px }
+.back-today { color: var(--pine); font-weight: 600; min-height: 44px; padding: 0 6px; font-size: .875rem }
+.schedule-block { padding: 13px 0 19px; border-bottom: 1px solid var(--line) }
+.schedule-block .empty { padding-top: 0; padding-bottom: 8px }
+.action-block, .day-direction { margin-top: 21px }
+.action-block .subhead, .day-direction .subhead { margin-bottom: 6px }
+.ordered { display: grid; grid-template-columns: 36px minmax(0,1fr); align-items: baseline; padding-top: 15px; padding-bottom: 15px; position: relative }
+.ordered .num { color: var(--water); font-size: .8125rem; font-weight: 600 }
+.ordered .content { min-width: 0 }
+.ordered [data-edit], .pool [data-edit] { min-height: 44px; padding: 9px 0; margin-top: -9px; margin-bottom: -9px }
+.matrix-scroll {
+  max-width: 100%; overflow: auto; margin-top: 19px; isolation: isolate;
+  --date-width: max(48px,3.05rem,var(--label-width,0px));
+  scroll-padding-inline-start: var(--date-width,48px); overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+}
+.matrix {
+  border-collapse: separate; border-spacing: 0; table-layout: fixed;
+  --min-item-width: 98px;
+  font-size: .85rem; width: 100%; min-width: calc(var(--date-width) + var(--min-item-width) * var(--columns));
+}
+.matrix-date-col { width: var(--date-width) }
+.matrix th, .matrix td {
+  vertical-align: top; padding: 11px 4px; font-weight: 500; text-align: left;
+  border-bottom: 1px solid var(--line); overflow-wrap: anywhere;
+}
+.matrix th.matrix-date, .matrix th.matrix-corner {
+  position: sticky; left: 0; z-index: 2; padding-left: 0; color: var(--muted);
+  background-color: var(--paper);
+}
+.matrix-date span, .matrix-date small { display: block; width: max-content; white-space: nowrap }
+.matrix-date span { font-weight: 600 }
+.matrix-date small { margin-top: 3px; font-size: .75rem }
+.matrix-today .matrix-date span { color: var(--clay) }
+.matrix .matrix-group { scroll-snap-align: start; color: var(--deep); font-weight: 600; padding-left: 9px; padding-right: 9px; text-align: center }
+.matrix-group > span { display: block; overflow-wrap: anywhere }
+.matrix-group > .selectable-ref { padding: 18px 3px 4px; min-height: 44px }
+.matrix-group .ref-indicator { top: -5px; right: 0 }
+.matrix-precise { height: 78px }
+.matrix-action { border-radius: 9px; padding: 9px 7px 8px; background: var(--air) }
+.matrix td:nth-of-type(3n+2) .matrix-action { background: var(--wash) }
+.matrix td:nth-of-type(3n) .matrix-action { background: #f6ecdf }
+.matrix-action + .matrix-action { margin-top: 7px }
+.matrix-action .plan-card-title { font-size: .875rem; font-weight: 500; line-height: 1.5 }
+.matrix .task-info-compact { padding: 0 }
+.matrix .task-info-compact.has-details { padding-bottom: 33px }
+.matrix .plan-card-extra summary { top: auto; bottom: -7px; right: 0; width: 100%; height: 41px; justify-content: center; padding-right: 0; border-radius: 6px }
+.matrix .task-detail-body { margin: 7px 0 0; padding: 6px 0 0; border-radius: 0; background: none; border-top: 1px solid var(--rim) }
+.matrix .task-edit-detail { font-size: .8125rem; gap: 3px; justify-content: center; width: 100% }
+.matrix .task-detail-body p span { display: block }
+.matrix .plan-card-meta, .matrix .task-fact { font-size: .75rem }
+.matrix .fact-time { gap: 3px }
+.matrix-navigation { display: flex; justify-content: flex-end; align-items: center; gap: 7px; margin: 7px 0 -13px; font-size: .8125rem; color: var(--muted) }
+.matrix-navigation button { flex: none; height: 44px; width: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--pine) }
+.matrix-navigation button:disabled { color: var(--muted); opacity: .45 }
+.matrix-action.selectable-ref { padding-top: 22px }
+.direction-start th { padding: 17px 0 11px; font-size: .875rem; color: var(--water); font-weight: 600 }
+.matrix .direction-span { vertical-align: middle; color: var(--muted) }
+.direction-visible { display: block; position: sticky; left: calc(var(--date-width) + 4px); width: calc(var(--visible-width, 100%) - 8px) }
+.direction-start .direction-visible { left: 0 }
+.direction-band { color: var(--ink); font-weight: 500; line-height: 1.6 }
+.direction-band span { color: var(--water); font-size: .8125rem; display: inline-block; margin-right: 10px }
+.direction-band + .direction-band { margin-top: 8px }
+.plan-prompt { display: flex; align-items: center; gap: 7px; font-size: .9375rem; padding-left: 0; padding-right: 0 }
+.pool-empty { padding: 62px 0; text-align: center }
+.pool-empty .plan-prompt { margin: 10px auto }
+.selecting-mode [data-open-chat] { visibility: hidden }
+.pool-list section { margin-top: 28px }
+.pool-list .subhead { display: flex; align-items: baseline; gap: 9px; margin-bottom: 8px }
+.pool-list .subhead span { font: 500 .875rem var(--sans); color: var(--muted) }
+.pool { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: flex-start; gap: 12px; padding: 18px 0 }
+.pool + .pool { border-top: 1px solid var(--line) }
+.pool-content { min-width: 0 }
+.pool-arrow {
+  display: flex; align-items: center; gap: 5px; padding: 0 9px; min-height: 44px;
+  margin-top: -8px; border-radius: 11px; color: var(--pine); font-weight: 600;
+  font-size: .84375rem; background: var(--mist);
+}
+.pool-status { display: block; margin-top: 5px; color: var(--clay) }
+@media (max-width:359px) {
+  .page-head { min-height: 76px; padding-top: 22px; padding-bottom: 12px }
+  .dates { gap: 0 }
+  .dates button { min-height: 68px; border-radius: 13px }
+  .pool { gap: 6px }
+  .pool-arrow { padding-left: 7px; padding-right: 7px }
+}

@@ -23,7 +23,7 @@
 
 工作流没有路径过滤。CI checkout 后要求 `git rev-parse HEAD == GITHUB_SHA`。PR 结果对应 GitHub 生成的 PR 测试提交；记录 run 页面展示的实际 SHA、事件、PR head/base、各测试步骤结论和 artifact。只看绿色徽章不足以证明预期测试或产物已成功。新推送会取消同组旧运行，旧截图不能充当新 SHA 的证据。
 
-当前 `preview-ci.yml` 使用 Ubuntu 24.04、Python 3.13、Playwright 1.57.0 和 Chromium。它依次运行 `unittest discover`、真实 HTTP 浏览器验收（默认 390×844）、紧凑视口验收（320×640），并启动 RC8 UI/情境待办/体验/自省、队列与崩溃恢复专项脚本。专项脚本独立于 `unittest discover`；本地只运行 unittest 不代表这些浏览器专项已通过。失败运行也尝试上传当次已有证据；artifact 保留 3 天，实际可见范围遵循仓库 Actions 权限。
+当前 `preview-ci.yml` 使用 Ubuntu 24.04、Python 3.13、Playwright 1.57.0 和 Chromium。它依次运行 `unittest discover`、真实 HTTP 浏览器验收（默认 390×844）、紧凑视口验收（320×640），并启动一周场景、RC8 UI/情境待办/体验/自省、队列与崩溃恢复专项脚本。专项脚本独立于 `unittest discover`；本地只运行 unittest 不代表这些浏览器专项已通过。失败运行也尝试上传当次已有证据；artifact 保留 3 天，实际可见范围遵循仓库 Actions 权限。
 
 `tests/preview_acceptance.py` 的可见断言包括：典型夹具下经真实 HTTP 编辑行动并核对 SQLite，完成/刷新/撤销/刷新并核对反向事件，计划与生长页导航，以及反馈写入 SQLite。该脚本中的“计划/生长”检查只核对导航页状态，不证明计划或生长数据写入。案例索引见 `tests/REGRESSIONS.md` 的 WB-E2E-003。
 
@@ -31,7 +31,9 @@ CI 绿色也不等同于 Android WebView/真机、真实供应商模型、真实
 
 ## 本地 Web 开发和自动化验收
 
-从仓库根目录运行。使用空种子副本，以免服务修改仓库内的数据库：
+快速预览用 `python tools/preview_local.py --open`，空库加 `--empty`。程序每次创建临时目录，只提供本机随机端口，阻止配置模型、测试连接和版本检查。它使用正式队列和 SQLite。浏览器中的编辑可以刷新验证，结束预览后会清理临时数据库。不要分享带 session 的地址。
+
+若需保留多次启动间的记录，从仓库根目录复制空种子到新的开发目录后单独启动服务。请确认目标路径未使用。
 
 ```sh
 cp weibu-v0.10.sqlite /tmp/weibu-dev.sqlite
@@ -43,24 +45,49 @@ python server.py --db /tmp/weibu-dev.sqlite --port 8765
 浏览器验收的本地依赖和命令：
 
 ```sh
-python -m pip install playwright==1.57.0
+python -m pip install playwright==1.57.0 tzdata==2025.2
 python -m playwright install --with-deps chromium
 python -m unittest discover -s tests -v
+python tests/browser_week.py
 WEIBU_PREVIEW_OUT=/tmp/weibu-preview-evidence python tests/preview_acceptance.py
 WEIBU_VIEWPORT=320x640 WEIBU_PREVIEW_OUT=/tmp/weibu-preview-compact python tests/preview_acceptance.py
 ```
 
-本机环境若禁止 Chromium 访问环回地址，使用 GitHub Actions 的真实 HTTP 浏览器任务；不能将桥接测试写成浏览器验收通过。基本验收产物写入 `WEIBU_PREVIEW_OUT`，默认目录为 `tests/preview-evidence`；分享前确认截图、Trace、视频与日志不含会话信息或个人数据。
+本机环境若禁止 Chromium 访问环回地址，使用 GitHub Actions 的真实 HTTP 浏览器任务；不能将桥接测试写成浏览器验收通过。基本验收产物写入 `WEIBU_PREVIEW_OUT`，默认目录为 `preview-evidence`；分享前确认截图、Trace、视频与日志不含会话信息或个人数据。
+
+真实 HTTP 页面保留内容安全策略（CSP）。优先用 Playwright 的定位器断言等待界面就绪，再读实际几何值。页面内反复执行字符串的 `wait_for_function` 可能触发 CSP，不能靠开启 `unsafe-eval`、绕过 CSP 或固定休眠解决。本机无头浏览器与 CI 的完整 Chromium 可能表现不同。复现 CI 时先按工作流指定浏览器，再运行同一脚本。
+
+```sh
+export CHROMIUM="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+python tests/browser_week.py
+```
 
 ## Android 准备与构建
 
-`prepare_android.py` 将当前模块、服务、界面和种子拷入 Android 源码目录。`python prepare_android.py --check` 只读比较 Android 镜像与当前源文件的字节内容，并报告缺失、不同及多余的顶层 Python 镜像；它不检查源种子是否含个人数据，也不编译或安装 APK。仓库一致性单测校验 Python、界面与种子，渠道配置在资源准备后用完整的 `--check` 核对。要实际刷新镜像，运行不带参数的准备命令；随后构建命令为：
+`prepare_android.py` 将当前模块、服务、界面和种子拷入 Android 源码目录。写入任何镜像前，先检查即将打包的种子副本，拒绝业务表非空或初始应用状态异常。此检查不审计通用规则正文。`python prepare_android.py --check` 只读比较 Android 镜像与当前源文件的字节内容，并报告缺失、不同及多余的顶层 Python 镜像；它不检查源种子是否含个人数据，也不编译或安装 APK。仓库一致性单测校验 Python、界面与种子，渠道配置在资源准备后用完整的 `--check` 核对。要实际刷新镜像，运行不带参数的准备命令；随后构建命令为：
 
 ```sh
 python prepare_android.py
 python prepare_android.py --check
 gradle -p android :app:assembleDebug --no-daemon
 ```
+
+在 JDK 17、Gradle 8.9、Android SDK 35 和 Python 3.13 下，还可以单独构建两个本机验收包。
+
+```sh
+gradle -p android :app:assemblePreview :app:assembleCandidate --no-daemon
+gradle -p android :app:lintDebug :app:lintPreview :app:lintCandidate --no-daemon
+```
+
+| 产物，位于 `android/app/build/outputs/apk/` | 应用 ID | 可验证的范围 |
+|---|---|---|
+| `preview/app-preview.apk` | `com.weibu.local.preview` | 首次启动生成一周虚构记录。重开保留修改。消息只保存，模型配置和外部版本检查关闭 |
+| `candidate/app-candidate.apk` | `com.weibu.local.candidate` | 从干净种子开始，保留原有模型配置与业务接口。未配置时消息会排队 |
+| `debug/app-debug.apk` | `com.weibu.local` | 沿用原应用 ID。覆盖回归只在专用测试设备和虚构库进行 |
+
+三个本机构建都用调试签名，支持 x86_64 和 arm64-v8a。前两者可与原应用并排安装。调试包仅供评估，请使用虚构记录，不要填写正式模型密钥。体验包的 `preview/` Python 源集独立于 `src/main`，候选包和发布包不打入一周样例。
+
+验收证据需要分别说明浏览器 CSS 视口、Android dp 与实际像素、WebView 版本、系统键盘和所用模型。`browser_week.py` 走完整 HTTP 页面，设定 320×640 与 390×844，使用同一套独立样例。需要连接模型的分支另用受控替身验证。桌面 Windows 上跳过的 POSIX 文件锁与权限案例应在 POSIX 环境复验。
 
 手机 Web + APK 的自动构建规则、同 SHA 核验、APK 下载与验收分工，统一见[产品验收流程](PRODUCT_ACCEPTANCE.md)。本节只说明本地 Android 准备与构建命令；工作流或本地构建成功不代表 APK 已在真机安装。
 

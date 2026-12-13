@@ -33,6 +33,26 @@ class IterationTests(unittest.TestCase):
         self.assertFalse(iteration.analyze({"docs": {"README.md"}})["prepare_android"])
         self.assertFalse(iteration.analyze({"ui": {page, "modules/chat_queue_ui.js"}})["mirror_without_source"])
 
+    def test_ui_fragments_and_artwork_are_page_inputs(self):
+        page = "android/app/src/main/assets/index.html"
+        for source in ("frontend/views/today.js", "frontend/styles/base.css",
+                       "frontend/assets/old.webp", "frontend/assets/display.ttf"):
+            with self.subTest(source=source):
+                report = iteration.analyze({"ui": {source}})
+                self.assertTrue(report["prepare_android"])
+                self.assertEqual(report["cases"], iteration.cases({"frontend/index.html"}))
+                combined = iteration.analyze({"ui": {source, page}})
+                self.assertFalse(combined["mirror_without_source"])
+        self.assertFalse(iteration.touches_page({"frontend/assets/README.md"}))
+
+    def test_offline_preview_inputs_recall_isolation_without_false_mirrors(self):
+        for source in ("preview/preview_runtime.py", "preview/week.py", "tools/preview_local.py",
+                       "tests/weekday_fixture.py", "tests/preview_fixtures.py", "modules/seed_guard.py"):
+            with self.subTest(source=source):
+                report = iteration.analyze({"preview": {source}})
+                self.assertIn("WB-PREVIEW-007", report["cases"])
+                self.assertEqual(report["prepare_android"], source == "modules/seed_guard.py")
+
     def test_pr_list_excludes_self_and_marks_incomplete_input(self):
         paths = {"design/DEV_PREVIEW.md", "android/app/src/main/python/gateway.py"}
         entries = [{"number": n, "files": [{"path": p} for p in paths],

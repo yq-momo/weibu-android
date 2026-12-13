@@ -12,6 +12,6 @@
 
 **证据与变更方式**
 
-固定历史验收、整合只在线上修复的行为见 [ARCHITECTURE_WAVE1](ARCHITECTURE_WAVE1.md)「合并验收记录」「给开发 Harness 的反馈」。#14 的整合、模拟合并、实际合并树一致才允许继承该批证据；当前主线有独立 [weibu-quality 运行](https://github.com/yq-momo/weibu-android/actions/runs/48793678881)（35b8d49，已核对 16 步通过）。它证明对应 SHA 的自动化环境，不是本知识候选的 CI 结果，更不证明真机或真实供应商模型。
+固定历史验收、整合只在线上修复的行为见 [ARCHITECTURE_WAVE1](ARCHITECTURE_WAVE1.md)「合并验收记录」「给开发 Harness 的反馈」。#14 的整合、模拟合并、实际合并树一致才允许继承该批证据。当时主线在 `35b8d4908abf94aa406648639d93a82654a3c17f` 上的 [weibu-quality 运行](https://github.com/yq-momo/weibu-android/actions/runs/48793678881) 已核对 16 步通过；这是该 SHA 的历史验收记录，不代表当前主线或本候选已通过 CI。它也不证明真机或真实供应商模型。
 
 跨专项重叠网关、模板和镜像时，由整合者接入共同调用点，最后统一生成资产、检验树。按 [DEV_PREVIEW](DEV_PREVIEW.md) 与 [REGRESSIONS](../tests/REGRESSIONS.md) 从同一干净候选复验。发现问题保留最小复现、实际输入/断言、环境与版本；不要把无法复现的旧失败当当前缺陷，也不降低断言来换绿色。

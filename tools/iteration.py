@@ -17,6 +17,12 @@ ASSETS = {
 }
 
 
+def touches_page(paths):
+    """Include a removed or renamed source even when it no longer exists on disk."""
+    return any(p in PAGE or (p.startswith("frontend/") and
+               PurePosixPath(p).suffix in {".js", ".css", ".webp", ".ttf"}) for p in paths)
+
+
 def sources(path):
     """Generated destinations are integrated once, never assigned as source work."""
     relative = PurePosixPath(path)
@@ -39,9 +45,14 @@ def cases(paths):
                                script.read_text(encoding="utf-8"), re.M)
             if modules.intersection(names):
                 tests.add(script.name)
-    if paths & PAGE:
+    if touches_page(paths):
         tests.update(("test_page_assets.py", "browser_adaptive_actions_rc8.py",
-                      "browser_chat_queue.py", "preview_acceptance.py"))
+                      "browser_chat_queue.py", "browser_week.py", "preview_acceptance.py"))
+    # Preview entry points and fixtures are outside the mirrored Python tree.
+    if paths.intersection({"preview/week.py", "preview/preview_runtime.py", "tools/preview_local.py",
+                           "tests/weekday_fixture.py", "tests/preview_fixtures.py", "modules/seed_guard.py",
+                           "weibu-v0.10.sqlite", "prepare_android.py", "android/app/build.gradle"}):
+        tests.add("test_offline_preview.py")
     if "weibu-v0.10.sqlite" in paths:
         tests.update(("test_journal_fields.py", "test_preview_infrastructure.py"))
     found = {}
@@ -62,13 +73,15 @@ def analyze(lanes):
             original = sources(path)
             if original:
                 mirrors.add(path)
-                if not original.intersection(files) and "prepare_android.py" not in files:
+                page_sources = original is PAGE and touches_page(files)
+                if not (page_sources or original.intersection(files) or "prepare_android.py" in files):
                     orphan.add(path)
             else:
                 owners[path].append(name)
     paths = set(owners)
-    sync = bool(mirrors or paths & (PAGE | {"weibu-v0.10.sqlite", "release-channel.json",
-                                          "prepare_android.py", "server.py"})
+    sync = bool(mirrors or touches_page(paths)
+                or paths & {"weibu-v0.10.sqlite", "release-channel.json",
+                            "prepare_android.py", "server.py"}
                 or any(PurePosixPath(p).parent == PurePosixPath("modules")
                        and p.endswith(".py") for p in paths))
     return {

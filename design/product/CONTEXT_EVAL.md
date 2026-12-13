@@ -1,6 +1,6 @@
 # 任务级上下文优化｜L1/L2/L3 设计、评估与交接
 
-状态：知识专项候选。对照固定 [#20 初版 945fe87](https://github.com/yq-momo/weibu-android/tree/945fe87d654aa6d550f0171296e84c5013dfa48e/design/product)，业务实现仍是 [main 35b8d49](https://github.com/yq-momo/weibu-android/commit/35b8d4908abf94aa406648639d93a82654a3c17f)。本轮未改变产品行为、共享入口或运行时；以下是整理者静态取证与程序化检索量/必要条款覆盖核验，不是独立模型盲评或新业务回归通过证明。
+状态：知识专项候选。对照固定 [#20 初版 945fe87](https://github.com/yq-momo/weibu-android/tree/945fe87d654aa6d550f0171296e84c5013dfa48e/design/product)，业务实现的静态核对基线为固定历史提交 [35b8d49](https://github.com/yq-momo/weibu-android/commit/35b8d4908abf94aa406648639d93a82654a3c17f)，不代表当前主线。本轮未改变产品行为、共享入口或运行时；以下是整理者静态取证与程序化检索量/必要条款覆盖核验，不是独立模型盲评或新业务回归通过证明。
 
 ## 一、设计评审与取舍
 

@@ -9,13 +9,35 @@ android {
         applicationId 'com.weibu.local'
         minSdk 24
         targetSdk 35
+        resValue 'string', 'app_name', '微步'
+        resValue 'string', 'server_module', 'server'
         versionCode 7
         versionName '0.1-rc7'
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
     }
+    // Both local evaluation builds install alongside the existing application.
+    // Only the preview APK includes the sample week or blocks model configuration.
+    buildTypes {
+        candidate {
+            initWith debug
+            applicationIdSuffix '.candidate'
+            versionNameSuffix '-candidate'
+            resValue 'string', 'app_name', '微步 · 候选'
+        }
+        preview {
+            initWith debug
+            applicationIdSuffix '.preview'
+            versionNameSuffix '-preview'
+            resValue 'string', 'app_name', '微步 · 体验'
+            resValue 'string', 'server_module', 'preview_runtime'
+        }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 chaquopy {
+    sourceSets {
+        getByName('preview') { srcDir '../../preview' }
+    }
     defaultConfig {
         version = '3.13'
         pip { install 'tzdata==2025.2' }

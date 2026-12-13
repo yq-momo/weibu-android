@@ -8,6 +8,7 @@
 | 产品意图、用户行为、业务规则 | [产品任务路由](product/README.md) | 选择主业务单元，命中条件才补读 |
 | 源码故障、架构实现、代码符号 | [技术任务路由](TECHNICAL_TASKS.md) | 按症状/符号定位技术单元及条件依赖 |
 | 同时改变产品行为与实现 | [跨域任务路由](TASK_CONTEXT.md) | 选择产品与技术主单元，再补条件依赖 |
+| 界面样式、组件状态与插画 | [设计规范](../DESIGN.md) + [页面定位](TECHNICAL_PAGE.md#page) | 色彩与组件取值核对 [基础样式](../frontend/styles/base.css)，素材来源见 [字体与插画](../frontend/assets/README.md)，业务语义另查产品规则 |
 | 运行、测试、候选验收 | [开发与验收](DEV_PREVIEW.md) + [回归索引](../tests/REGRESSIONS.md) | 只在需要验证时读取，并核对当前候选 CI |
 | 手机 Web 与 APK 真实验收 | [产品验收流程](PRODUCT_ACCEPTANCE.md) | 用户验收入口；Web 与 APK 对齐同一 main SHA |
 | 修改知识、路由或维护机制 | [知识治理](KNOWLEDGE_GOVERNANCE.md) + [上下文评估](CONTEXT_EVALUATION.md) | 维护者按需读取 |

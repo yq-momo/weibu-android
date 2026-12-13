@@ -1,20 +1,14 @@
 """Reusable synthetic fixtures: no personal records, keys or production writes."""
-import shutil, sqlite3
-from contextlib import closing
+import shutil
 from pathlib import Path
+
+from modules.seed_guard import require_empty_seed
+
 ROOT=Path(__file__).resolve().parents[1]
 
 def copy_empty_seed(path, source=None):
     shutil.copyfile(source or ROOT/'weibu-v0.10.sqlite',path)
-    # Refuse a populated seed instead of sharing historical/private records.
-    with closing(sqlite3.connect(path)) as c:
-        allowed={'general_rules','app_state','sqlite_sequence'}
-        for (table,) in c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
-            if table not in allowed and c.execute('SELECT 1 FROM "'+table.replace('"','""')+'" LIMIT 1').fetchone():
-                raise RuntimeError('Nonempty seed rejected: '+table)
-        state=c.execute('SELECT revision,target_intensity,timezone FROM app_state WHERE id=1').fetchone()
-        if state != (0,None,None) or c.execute('SELECT count(*) FROM app_state').fetchone()[0] != 1:
-            raise RuntimeError('Nondefault app state rejected')
+    require_empty_seed(path)
 
 
 def build_fixture(path, scenario='typical'):

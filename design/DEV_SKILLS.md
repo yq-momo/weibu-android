@@ -21,6 +21,8 @@
 
 ## 来源与采用取舍
 
+Windows 检出时，Git 自动转换 CRLF 会改变上游文件的字节并导致来源校验失败。`.gitattributes` 对技能目录指定 LF。已有工作树若仍失败，用 `git ls-files --eol .agents/skills` 区分索引与工作文件，再用全新检出复验。保留本地修改和原始来源锁，勿将转换后的哈希写回清单。
+
 `.agents/skills/sources.json` 记录固定 commit、原始路径、Git blob SHA 及许可证。三个 Skill 是固定上游的薄适配入口；UPSTREAM.md、GH-FIX-CI.md、参考资料及脚本均为上游原始字节（21 个 blob）。第四项 `weibu-knowledge-architecture` 是本仓库原创 Skill，不在上游来源锁中；其方法参考见该 Skill 的 `references/architecture-method.md`。保留各上游许可证；无 hooks、远程安装动作、自动合并或产品加载路径。
 
 - [Superpowers](https://github.com/obra/superpowers/tree/22f0b463e7a5e579904dd6211a520321035526f7/skills/systematic-debugging)（MIT）：排障最普遍，复用其四阶段和时序参考；npm/TypeScript 示例不执行。暂不引入整套规划/TDD/完成指令，已有验收规范。

@@ -1,6 +1,7 @@
 """Independent black-box UI fault injection. Usage: python regression.py /path/to/source /path/to/evidence"""
 import http.client, urllib.parse
 import sys, json, shutil, sqlite3, threading, tempfile, time, os, traceback, subprocess, hashlib
+from contextlib import closing
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(sys.argv[1]).resolve(); OUT=Path(sys.argv[2]).resolve(); OUT.mkdir(parents=True,exist_ok=True)
@@ -12,7 +13,7 @@ results=[]; events=[]
 def record(case,ok,**detail):
  r=dict(case=case,status='PASS' if ok else 'FAIL',**detail);results.append(r);print(json.dumps(r,ensure_ascii=False),flush=True)
 def query(sql,args=()):
- with sqlite3.connect(db) as c: c.row_factory=sqlite3.Row;return [dict(r) for r in c.execute(sql,args)]
+ with closing(sqlite3.connect(db)) as c: c.row_factory=sqlite3.Row;return [dict(r) for r in c.execute(sql,args)]
 def action():return query('select title,status,note from actions where id=?',(aid,))[0]
 def executions():return query('select kind,actor from execution_events where action_id=? order by occurred_at',(aid,))
 def raw(text):return query('select id,text from raw_inputs where text=?',(text,))

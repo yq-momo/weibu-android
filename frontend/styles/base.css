@@ -1,0 +1,240 @@
+/* Shared surface, controls and navigation. Custom type covers display copy only. */
+@font-face {
+  font-family: 'Weibu Song';
+  font-weight: 600;
+  font-display: swap;
+  src: url('@asset(noto-serif-sc-600.ttf)') format('truetype');
+}
+
+:root {
+  color-scheme: light;
+  --paper: #faf9f4;
+  --surface: #fffefa;
+  --ink: #1d332f;
+  --muted: #586b67;
+  --pine: #146657;
+  --deep: #114e45;
+  --mist: #e3efe9;
+  --air: #edf4ef;
+  --water: #356177;
+  --wash: #e9f1f4;
+  --clay: #a04529;
+  --sun: #df7749;
+  --danger: #a03532;
+  --line: #dce2db;
+  --rim: #bdccc4;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --song: "Weibu Song", "Songti SC", "Noto Serif CJK SC", "STSong", serif;
+  --gutter: clamp(17px, 5.6vw, 30px);
+  --wrap: 680px;
+  --ease: cubic-bezier(.18,.8,.25,1);
+  --nav-height: 76px;
+  --inset: env(safe-area-inset-bottom, 0px);
+  --sheet-shadow: 0 -8px 48px rgb(20 54 44 / 10%);
+  font: 100%/1.55 var(--sans);
+  color: var(--ink);
+  background: #e8eeea;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; scrollbar-width: thin; scrollbar-color: var(--rim) transparent }
+body, h1, h2, h3, h4, p, figure, ul, ol, button { margin: 0; padding: 0 }
+body { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none }
+[hidden] { display: none !important }
+button, input, textarea, select {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  min-width: 0;
+}
+textarea, input, select { caret-color: var(--pine); font-size: 1rem }
+textarea { resize: none }
+input::placeholder, textarea::placeholder { color: #63736e; opacity: 1 }
+button, summary, [role=button] { cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none }
+button { transition: background-color 150ms, color 150ms, transform 160ms var(--ease); line-height: 1.4 }
+button:disabled { opacity: .5; cursor: default }
+button:not(:disabled):active { transform: scale(.97) }
+a { color: var(--pine); text-underline-offset: .2em }
+summary { list-style: none }
+summary::-webkit-details-marker { display: none }
+summary::marker { content: '' }
+:focus { outline: 2px solid var(--water); outline-offset: 2px }
+:focus:not(:focus-visible) { outline: none }
+.touch-focus button:focus, .touch-focus summary:focus, .touch-focus [tabindex]:focus { outline: none }
+::selection { background: #c5e6dd; color: var(--deep) }
+svg { display: block; flex: none }
+h1, h2, h3, h4 { text-wrap: balance; line-height: 1.35; font-weight: 600 }
+h1, .display { font-family: var(--song); font-size: 2rem; letter-spacing: .025em }
+h2, .subhead { font-size: 1.125rem; letter-spacing: .015em }
+h3 { font-size: 1rem }
+small { font-size: .8125rem }
+#app {
+  margin: 0 auto;
+  width: min(100%, var(--wrap));
+  height: 100%;
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  overflow: hidden;
+}
+main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  scroll-padding: 76px 0 28px;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+main::-webkit-scrollbar, .matrix-scroll::-webkit-scrollbar { display: none }
+.page-root { min-height: 100%; padding: 0 var(--gutter) 52px; overflow-wrap: anywhere }
+.nav {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  padding: 5px 23% calc(5px + var(--inset)) 2%;
+  min-height: calc(72px + var(--inset));
+  color: var(--muted);
+  background-color: var(--surface);
+  border-top: 1px solid var(--line);
+  z-index: 5;
+}
+.nav button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  font-size: .75rem;
+  font-weight: 500;
+  min-height: 56px;
+  letter-spacing: .04em;
+}
+.nav button.active { color: var(--pine); font-weight: 700 }
+.nav .glyph { display: grid; place-items: center; width: 44px; height: 28px; border-radius: 18px; transition: background-color 170ms }
+.nav .active .glyph { background: var(--mist) }
+.nav .active svg { stroke-width: 1.95 }
+.fab {
+  position: absolute;
+  bottom: calc(var(--inset) + 17px);
+  right: var(--gutter);
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: clamp(50px,14vw,56px);
+  height: clamp(50px,14vw,56px);
+  border-radius: 50%;
+  background: var(--pine);
+  color: white;
+  box-shadow: 0 5px 14px rgb(13 83 70 / 21%);
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+.fab.selecting:not(.has-selection) { background: var(--mist); color: var(--deep); box-shadow: none }
+.fab.wb-unread:not(.selecting)::after {
+  content: ''; position: absolute; right: 1px; top: 0; width: 11px; height: 11px;
+  background: var(--sun); border: 2px solid var(--surface); border-radius: 50%;
+  animation: news 2.5s ease-in-out infinite alternate;
+}
+@keyframes news { to { transform: scale(.8) } }
+.seed-count, .seed-target, .seed-confirm, .selecting .seed-chat, .has-selection .seed-target { display: none }
+.selecting:not(.has-selection) .seed-target, .has-selection .seed-confirm { display: block }
+.has-selection .seed-count {
+  position: absolute; top: -4px; right: -4px; display: grid; place-items: center; padding: 2px;
+  min-width: 23px; min-height: 23px; border-radius: 16px; background: var(--clay); color: white; font-size: min(.75rem,16px); line-height: 1.15; font-weight: 700;
+}
+#hint {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex: none;
+  padding: 0 var(--gutter); background: var(--air); color: var(--deep);
+  border-top: 1px solid var(--line); font-size: .875rem;
+}
+#selection-count { min-width: 0; overflow-wrap: anywhere }
+#cancel-selection { flex: none; min-height: 46px; font-size: .875rem; font-weight: 600; color: var(--pine); white-space: nowrap }
+.selectable-ref {
+  position: relative;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color .18s;
+}
+.selectable-ref.chosen { background-color: var(--mist); box-shadow: 0 0 0 3px var(--mist) }
+.selectable-ref .event-info { padding-right: 31px }
+.selectable-ref .task-name { color: var(--ink) }
+.ref-indicator {
+  display: grid; place-items: center; position: absolute; width: 20px; height: 20px; border-radius: 50%;
+  right: 4px; top: 10px; z-index: 2; background: var(--surface); border: 1px solid var(--pine); color: transparent;
+}
+.chosen > .ref-indicator { background: var(--pine); color: white }
+.task > .ref-indicator { top: 17px }
+.matrix .ref-indicator { width: 16px; height: 16px; top: 5px }
+.day-reference > .ref-indicator { top: 12px }
+.selectable-ref button, .selectable-ref summary { pointer-events: none }
+.selectable-ref .check, .selectable-ref .pool-arrow, .selectable-ref .growth-pref-action { visibility: hidden }
+.selectable-ref.task { grid-template-columns: 34px minmax(0, 1fr) }
+.selectable-ref.task > .ref-indicator { left: 2px }
+.selecting-mode .vine-svg { visibility: hidden }
+.selectable-ref.pool .pool-arrow { width: 30px; overflow: hidden }
+.selectable-ref.growth-pref { padding-right: 34px }
+.selectable-ref .plan-card-extra summary { visibility: hidden }
+.selectable-ref .task-info.has-details { padding-right: 4px }
+.selectable-ref.ordered .task-info { padding-right: 29px }
+.selectable-ref .task-detail-body { margin-right: 0 }
+.selectable-ref .task-edit-detail { display: none }
+.selectable-ref .plan-card-extra:not([open]) { visibility: hidden }
+.selectable-ref:focus-visible { outline: 3px solid var(--water); outline-offset: 1px }
+.empty, .growth-empty, .data-state { color: var(--muted); font-size: .9375rem; line-height: 1.75 }
+.empty { padding: 16px 0 }
+.data-state { display: grid; place-content: center; justify-items: center; gap: 16px; min-height: 60vh }
+.data-loading { color: var(--pine); animation: news 1s ease-in-out infinite alternate }
+.text-button { min-height: 44px; padding-left: 12px; padding-right: 12px; font-weight: 600; color: var(--pine) }
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--nav-height) + 14px);
+  z-index: 50; transform: translate(-50%,8px); opacity: 0; pointer-events: none;
+  max-width: min(88vw,510px); width: max-content; padding: 11px 18px;
+  font-size: .875rem; border-radius: 14px; color: white; background: #203e38;
+  transition: transform .2s var(--ease), opacity .16s; overflow-wrap: anywhere;
+}
+.toast.on { transform: translate(-50%,0); opacity: 1 }
+.overlay.open ~ .toast { bottom: auto; top: max(10px,env(safe-area-inset-top)); }
+@media (hover:hover) {
+  button:not(:disabled):hover { color: var(--deep); background-color: var(--air) }
+  button.fab:not(:disabled):hover { background: var(--deep); color: white }
+}
+@media (min-width: 680px) {
+  #app { box-shadow: 0 0 52px rgb(21 65 52 / 7%) }
+  .nav { padding-right: 19%; padding-left: 6% }
+  .fab { right: 7% }
+}
+@media (max-height: 510px) {
+  .nav { min-height: 54px; padding-top: 2px; padding-bottom: 2px }
+  .nav button { min-height: 48px; flex-direction: row }
+  .nav .glyph { width: 30px }
+  .fab { width: 44px; height: 44px; bottom: 5px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The Android 11 stock WebView predates gap in flex layouts. */
+.no-flex-gap .greeting time span, .no-flex-gap .day-reference span,
+.no-flex-gap .leafrow .leaves, .no-flex-gap .pool-list .subhead span,
+.no-flex-gap .goal-line::after { margin-left: 7px }
+.no-flex-gap .fact-time svg, .no-flex-gap .task-edit-detail svg,
+.no-flex-gap .quick-actions button svg, .no-flex-gap .ref-link,
+.no-flex-gap .pool-arrow svg, .no-flex-gap .text-button svg,
+.no-flex-gap .queue-status > svg { margin-right: 5px }
+.no-flex-gap .settings-row svg:first-child { margin-right: 10px }
+.no-flex-gap .settings-row svg:last-child { margin-left: 8px }
+.no-flex-gap .strength-options button + button, .no-flex-gap .panel-actions button + button,
+.no-flex-gap .duration-options button + button, .no-flex-gap .sheet-head .head-save { margin-left: 8px }
+.no-flex-gap .refs .chip { margin-bottom: 4px; margin-right: 4px }
+.no-flex-gap .leaves .leaf + .leaf { margin-left: 1px }

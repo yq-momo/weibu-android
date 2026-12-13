@@ -1,0 +1,151 @@
+.greeting {
+  display: grid;
+  grid-template-columns: max-content minmax(0,1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 20px 0 23px;
+  min-height: 146px;
+}
+.greeting h1 { font-size: clamp(2rem, 9.8vw, 2.65rem); line-height: 1.42; color: var(--deep) }
+.greeting time { display: flex; align-items: center; gap: .5em; margin-top: 7px; color: var(--muted); font-size: .875rem; white-space: nowrap }
+.greeting time span { font-size: inherit }
+.greeting .coast { width: calc(100% + var(--gutter) * .8); max-width: 336px; justify-self: end; margin-right: calc(var(--gutter) * -.63); pointer-events: none }
+.today-events { padding-bottom: 18px }
+.today-events .subhead, .schedule-block .subhead { margin-bottom: 9px }
+.event { min-width: 0 }
+.event-info {
+  /* A WebView can magnify glyphs while resolving em tracks at normal size.
+     Reserve the actual time string and let a very narrow title start below it. */
+  display: flex; flex-wrap: wrap;
+  align-items: baseline;
+  font-size: .9375rem;
+  padding: 8px 0;
+  position: relative;
+}
+.event-info time {
+  color: var(--water); letter-spacing: .005em; font-size: .875rem; font-weight: 600;
+  flex: none; min-width: 7.875em; padding-right: 12px;
+  line-height: 1.6; white-space: nowrap;
+}
+.event-copy { flex: 1 1 7em; min-width: 0; padding-left: 14px; position: relative; overflow-wrap: anywhere }
+.event-copy::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%;
+  position: absolute; left: 0; top: .59em; background: var(--sun);
+}
+.event-copy strong { display: block; font-weight: 500; font-size: .975rem }
+.event-detail { color: var(--muted); font-size: .875rem }
+.event-detail summary { padding: 8px 0; color: var(--pine) }
+.sectiontitle {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: 56px;
+  gap: 6px;
+  z-index: 3;
+  padding: 14px 0 12px;
+  background: var(--paper);
+}
+.today-events + section .sectiontitle { border-top: 1px solid var(--line); padding-top: 19px }
+.sectiontitle.pinned {
+  box-shadow: 0 8px 10px -10px rgb(19 57 49 / 22%);
+}
+.sectiontitle h2, .subhead { font-size: 1.18rem; font-family: var(--song); font-weight: 600; letter-spacing: .035em }
+.leafrow, .leaves { display: flex; align-items: center; gap: 2px }
+.leafrow { gap: 8px; color: var(--pine) }
+.leafrow .count { font-size: .8125rem; font-weight: 600 }
+.leaf { width: clamp(12px,3.5vw,16px); height: 20px; fill: transparent; stroke: #87a89c; stroke-width: 1.3 }
+.leaf.filled { fill: var(--pine); stroke: var(--pine) }
+.leaf.filled .vein { stroke: var(--paper); stroke-width: 1.05 }
+.just-grown { transform-origin: bottom left; animation: unfurl .43s var(--ease) }
+@keyframes unfurl { 0% { transform: scale(.4) rotate(-22deg) } 60% { transform: scale(1.18) rotate(5deg) } }
+.todo-list { position: relative }
+.vine-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; stroke: var(--rim); stroke-dasharray: 2 4 }
+.vine-svg .same-unit { stroke: #659885; stroke-width: 1.6; stroke-dasharray: none }
+.task {
+  display: grid;
+  grid-template-columns: 36px minmax(0,1fr);
+  align-items: flex-start;
+  padding: 15px 0;
+  position: relative;
+}
+.task + .task::before, .ordered + .ordered::before {
+  content: ''; position: absolute; left: 36px; top: 0; right: 0; height: 1px; background: var(--line);
+}
+.check, .plan-card-extra summary { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50% }
+.check { margin: -9px 0 -9px -10px }
+.checkmark {
+  display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  border: 1.6px solid #74928a; color: white; background: var(--surface);
+}
+.done .checkmark { background: var(--pine); border-color: var(--pine) }
+.checkmark svg { stroke-width: 2.5 }
+.just-checked { animation: check-in .32s var(--ease) }
+@keyframes check-in { 40% { transform: scale(1.14) } }
+.task-info { position: relative; min-width: 0; text-align: left; overflow-wrap: anywhere }
+.task-info.has-details { padding-right: 44px }
+.plan-card-title {
+  display: block; max-width: 100%; color: var(--ink); font-size: 1.03rem; line-height: 1.55;
+  font-weight: 600; text-align: left; white-space: normal; text-wrap: pretty; overflow-wrap: anywhere;
+}
+.task-name { min-height: 42px; padding-top: 8px; padding-bottom: 8px; margin-top: -8px; margin-bottom: -8px; width: 100%; border-radius: 6px }
+.done .plan-card-title, .done-text .plan-card-title, .matrix-done .plan-card-title {
+  color: var(--muted); text-decoration: line-through; text-decoration-color: #819992; font-weight: 500;
+}
+.plan-card-criterion { margin-top: 4px; color: var(--muted); font-size: .9rem; line-height: 1.6 }
+.plan-card-meta { margin-top: 6px; font-size: .8125rem; line-height: 1.5; color: var(--water) }
+.fact-time { display: inline-flex; align-items: center; gap: 5px }
+.done .fact-time, .done-text .fact-time, .matrix-done .fact-time { color: var(--muted) }
+.task-important { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 5px }
+.task-fact { min-width: 0; font-size: .8125rem; font-weight: 500; color: var(--water) }
+.fact-parent, .fact-deadline { color: var(--clay) }
+.fact-deadline { font-weight: 600 }
+.fact-condition { color: var(--muted) }
+.plan-card-extra summary {
+  position: absolute; top: -9px; right: 0; justify-content: flex-end; padding-right: 5px; color: var(--muted); list-style: none;
+}
+.plan-card-extra summary svg, .disclosure .chev { transition: transform .22s var(--ease); stroke-width: 1.8 }
+.plan-card-extra[open] summary svg { transform: rotate(180deg) }
+.task-detail-body {
+  margin: 11px -39px 1px 0; padding: 11px 14px;
+  color: var(--ink); background: var(--air); border-radius: 12px; text-align: left;
+  font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere;
+}
+.task-detail-body p { white-space: pre-wrap }
+.task-detail-body p + p { margin-top: 7px }
+.task-detail-body p > span { display: inline-block; color: var(--muted); font-weight: 500; margin-right: 10px; font-size: .8125rem }
+.task-edit-detail { display: flex; align-items: center; gap: 7px; min-height: 44px; color: var(--pine); font-weight: 600; margin: 4px 0 -6px }
+.goal-line { display: flex; gap: 9px; align-items: center; margin-top: 3px; margin-bottom: 3px; color: var(--muted); font-size: .75rem }
+.goal-line::after { content:''; flex: 1; border-bottom: 1px dashed var(--rim) }
+.goal-line.achieved { color: var(--pine) }
+.today-empty { padding: clamp(34px,9vh,92px) 0; text-align: center }
+.today-empty p { color: var(--muted); font-size: .95rem }
+.today-empty button { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; font-size: .9375rem; border-radius: 10px }
+@media (max-width: 359px) {
+  .greeting { min-height: 124px; gap: 10px; padding: 17px 0 }
+  .greeting time { font-size: .8rem }
+  .event-info { font-size: .9rem }
+  .event-info time { min-width: 7.64em; font-size: .8125rem }
+  .task { grid-template-columns: 32px minmax(0,1fr) }
+  .task-info.has-details { padding-right: 40px }
+  .plan-card-title { font-size: 1rem }
+  .leafrow { gap: 5px }
+  .leaves { gap: 1px }
+}
+
+/* A landscape phone still needs usable space for its schedule and actions. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .greeting { padding: 7px 0; min-height: 70px; grid-template-columns: minmax(0,1fr) min(30vw,152px) }
+  .greeting > div { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 13px }
+  .greeting h1 { font-size: 1.65rem }
+  .greeting time { margin: 0; font-size: .8125rem }
+  .no-flex-gap .greeting h1 { margin-right: 12px }
+  .greeting .coast { width: 100%; height: 61px; margin: 0; object-fit: contain; object-position: right center }
+  .today-events { padding-bottom: 7px }
+  .today-events .subhead { margin-bottom: 3px }
+  .today-events .event-info { padding: 4px 0 }
+  .sectiontitle, .today-events + section .sectiontitle { min-height: 44px; padding: 8px 0 }
+  .today-empty { padding-top: 14px; padding-bottom: 14px }
+}

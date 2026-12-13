@@ -1,18 +1,44 @@
 # 技术契约｜前端与 Android 组装
 
-取证：`35b8d4908abf94aa406648639d93a82654a3c17f`；查实现先核对当前工作树。任务定位：[TECHNICAL_TASKS](TECHNICAL_TASKS.md)。可直读相关单元。
+[任务定位](TECHNICAL_TASKS.md) · [交互规则](product/interaction.md) · [界面设计规范](../DESIGN.md) · [运行与验收](DEV_PREVIEW.md) · [回归案例](../tests/REGRESSIONS.md)
 
 ## PAGE
 
-**前端、回执与单一组装（F1）**
+界面按操作定位。先看产品规则，再从表里选一个入口。只改排版时，通常只需看同名样式和视图。
 
-- UI 的权威数据为 /api/state 的 projection，经 frontend/index.html 的 projectBusiness/applyBusiness 映射。真实业务模式使用服务数据，不能将演示/本地状态回写成事实；优先尊重 readyActionIds/overdueActions/nextDecisions 等权威字段。未知时长可清空为 null；不因旧桥接字段兼容而造时间。refreshBusiness 用读取 epoch 阻止迟到刷新覆盖较新状态，commandBusiness 以 opId、expectedRevision 提交，丢回执走 command-status；见 [写事务](TECHNICAL_ARCHITECTURE.md#tx)。
-- 聊天 JS 的 outbox 仅为本地环回失败的持久化缓冲，服务保存后才移除；Android 使用私有 WeibuPendingChat（SharedPreferences，不随随机端口改变），浏览器 localStorage 回退。请求 ID 防重；未读是 jobId/replyVersion 对应的实际可见回执，不靠页面打开就全部清除。输入限制按 Unicode 码点，超限保留草稿，不能把下一条消息堵死。普通业务投影与发件箱/历史刷新是不同职责，F2 尚未统一订阅。
-- 修改源码从 frontend/index.html、modules/chat_queue_ui.js 或 modules/*.py/server.py 入手，不直接维护 android 镜像。render_source 只读模板；render_page 在唯一 </body> 前注入一次队列脚本；缺源码、模板闭合标记不合法或已嵌入同一脚本均失败。Web 服务调用 render_page，显式 html_path（Android）已经预制，服务最后注入 session，不二次组装。无队列旧桥接测试刻意使用 render_source，不能用其代替正式队列验收。
-- prepare_android.py 从唯一映射生成受控 Python/HTML/洁净 seed/channel；--check 只读字节核对，发现额外 .py 时报告而不擅删。MainActivity 初始化时只在数据库不存在才复制 seed，页面/版本通道每次覆盖资产；这解释为何不应通过重置用户数据库解决 UI 问题。WebView 仅本机同端口导航，外部用户手势 HTTPS 交外部浏览器。实际 Android 构建、覆盖升级保留、后台/前台机会仍需真机验收。
+| 想改什么 | 视图与事件 | 数据接口或回归 |
+|---|---|---|
+| 今日、日程、行动信息和叶片 | [today](../frontend/views/today.js)、[actions](../frontend/views/actions.js)、[样式](../frontend/styles/actions.css) | [projection](../frontend/core/projection.js) 负责从平台字段得到行动、单元和日期。[字段测试](../tests/browser_adaptive_actions_rc8.py) |
+| 完成、撤销、日期切换和弹层 | [page-events](../frontend/ui/page-events.js)、[navigation](../frontend/ui/navigation.js)、[sheets](../frontend/ui/sheets.js) | `complete` 和 `undoComplete` 收到新快照后更新当前页。[跨页测试](../tests/browser_week.py) |
+| 编辑、直接排期与未定待办 | [editor](../frontend/ui/editor.js)、[planning](../frontend/views/planning.js) | `editAction` 仅提交变化字段，`schedule` 由服务校验。[排期与键盘](../tests/browser_experience_rc8.py) |
+| 七日生长、勋章、复盘与个人认知 | [growth](../frontend/views/growth.js)、[medals](../frontend/views/medals.js) | [growth.py](../modules/growth.py) 结算，前端呈现已授予成就。真实记录和推测的区分见 [生长](product/growth.md) |
+| 选择对象、对话、待确认卡 | [selection](../frontend/ui/selection.js)、[dialog](../frontend/chat/dialog.js)、[history](../frontend/chat/history.js)、[approvals](../frontend/chat/approvals.js) | [队列 UI](../modules/chat_queue_ui.js) 对接 [队列服务](../modules/chat_queue.py)。无队列的嵌入宿主通过 [transport](../frontend/chat/transport.js) 发送。[队列测试](../tests/browser_chat_queue.py) |
+| 生长里的设置、权限、模型和建议 | [settings](../frontend/views/settings.js)、[permissions](../frontend/views/permissions.js)、[model-settings](../frontend/views/model-settings.js)、[feedback](../frontend/views/feedback.js) | 通过 [本机服务](../server.py) 分别读取和提交。`readModelConfig()` 只返回公开设置。模型测试、配置保存、真实供应商调用分别验收 |
+| 系统栏、输入法、返回和 WebView | [MainActivity](../android/app/src/main/java/com/weibu/local/MainActivity.java)、[WebBackNavigation](../android/app/src/main/java/com/weibu/local/WebBackNavigation.java) | `window.weibuBack` 与 Escape 共用关闭规则。无弹层或选择时交回 Android。需设备操作验证 |
 
-定位：[frontend/index.html](../frontend/index.html) 的 projectBusiness/refreshBusiness/commandBusiness、[chat_queue_ui.js](../modules/chat_queue_ui.js)、[page_assets](../modules/page_assets.py)、[prepare_android](../prepare_android.py)、[MainActivity](../android/app/src/main/java/com/weibu/local/MainActivity.java)。复验：[test_page_assets](../tests/test_page_assets.py)（模板或脚本漂移、缺失、HTTP 与资产一致）、[test_android_mirror](../tests/test_android_mirror.py)、[browser_projection_rc2](../tests/browser_projection_rc2.py)（旧桥接字段、时长）、[browser_chat_queue](../tests/browser_chat_queue.py)、[browser_lost_response_rc2](../tests/browser_lost_response_rc2.py)。历史反例：状态单测绿但旧页面因 input 改 text 丢原话，[ceb68a0](https://github.com/yq-momo/weibu-android/commit/ceb68a098eb939de2f409560e19a3bf4fde7c5ed) 恢复字段。因此 HTTP 消费契约与真实旧消费端需成对验证。
+### Android 与页面之间
 
-改变发件箱、取消或回执传输时查 [JOB](TECHNICAL_CHAT.md#job)；改变计划事实时查 [WEEK](TECHNICAL_READS.md#week)。
+- [PendingChat](../android/app/src/main/java/com/weibu/local/PendingChat.java) 保留原有 `pending_chat_v1` 私有存储及 `put/remove/list` 接口，WebView 换端口后仍能继续投递。不要把服务器回执与发件箱写入混为一谈。
+- [FeedbackFiles](../android/app/src/main/java/com/weibu/local/FeedbackFiles.java) 发起文档选择并异步写入。选择、取消和写入结果返回发起导出的页面。仅当页面已经离开时用系统提示。浏览器只能确认发起下载，不能替用户确认文件落盘。
+- [WebBackNavigation](../android/app/src/main/java/com/weibu/local/WebBackNavigation.java) 只在弹层或引用选择存在时接管返回。Android 13 起用系统返回回调，旧系统走 Activity。编辑中直接按返回会提示未保存变更，明确取消才放弃。
 
-局部待办显示先定位 frontend/index.html 的 taskInfo（渲染 .fact-time）与 projectBusiness 内 convert（字段投影）；仅改显示不读 commandBusiness。单页含长内嵌资源，按符号定位窄行段，不以固定行数估算上下文大小。若工具仅支持整文件，先本地筛选再返回命中片段。
+### 写入如何抵达页面
+
+1. [HTTP 适配器](../frontend/core/http.js) 负责本机会话、可用命令和传输。[projection](../frontend/core/projection.js) 将 `/api/state` 映射成页面可读结构。优先使用服务的 `readyActionIds`、`overdueActions` 和 `nextDecisions`。未知时长保持空值。
+2. [business](../frontend/core/business.js) 保存当前快照，读请求按发起顺序丢弃过时结果。写入携带 `opId` 与 `expectedRevision`，回执丢失时由发起写入的适配器查询。默认 HTTP 适配器在同一 API 根路径下请求 `command-status?opId=…`。通过 `weibuData.mount(adapter)` 接入的宿主可提供 `commandStatus(opId) → {committed, state}`。只有明确提交并带快照时才确认成功。缺少回执接口或查询失败时保留原错误，同版本同载荷重试复用操作 ID，禁止切回默认库取快照。事务由 [服务](TECHNICAL_ARCHITECTURE.md#tx) 处理。验证见 [手动命令丢回执](../tests/adversarial_recovery.py) 与 [适配器隔离](../tests/browser_week.py) 的 `adapter_receipts`。
+3. 只有 pending 可编辑。`minutes` 可清空为 `null`。表单保存期间锁住退出，失败保留输入。`renderUpdates` 更新当下所见视图，尽量保留滚动位置和已展开的行动。
+4. 交流使用另一条通路。输入交给持久发件箱后才消耗引用和草稿。例如，页面选中的日程、行动和日期以 `event`、`action`、`date` 发出，服务将其存为 `calendar`、`action`、`day`。消息到达服务后按请求 ID 去重，得到持久化回执再移出发件箱。浏览器使用同源存储，Android 使用应用私有的 `WeibuPendingChat`，重启后不依赖原端口。已读跟踪 `jobId/replyVersion` 对应的可见回复。处理状态、待确认、已提交各有依据。详见 [JOB](TECHNICAL_CHAT.md#job)。
+5. 展示层不直接调用外部模型。正式队列经过 [gateway](../modules/gateway.py) 执行、校验和结算。反馈走单独接口。浏览器和离线体验包的样例通过真实命令构造，存放在独立数据库。常规页面不在读失败时补演示数据。
+
+### 从源码到离线页面
+
+- [index.html](../frontend/index.html) 是有序清单。`core` 管理状态、字段投影和数据边界，`views` 放页面与设置，`ui` 放导航和共享行为，`chat` 放对话，`styles` 与 [assets](../frontend/assets/) 放样式及离线素材。脚本仍共享同一页面作用域。增加文件时同步更新清单，避免重复顶层名字。
+- [page_assets.py](../modules/page_assets.py) 的 `read_template` 读原始清单，`render_source` 顺序展开 CSS、JS、字体和插画，`render_page` 在唯一的 `</body>` 前加入一次队列。桥接测试使用 `render_source` 验证兼容接口，完整 HTTP 页面另验。历史上 [旧消费端字段丢失](https://github.com/yq-momo/weibu-android/commit/ceb68a098eb939de2f409560e19a3bf4fde7c5ed) 就需要两侧同时检查。
+- 浏览器请求到达时组装。Android 在构建前用 [prepare_android.py](../prepare_android.py) 同步 Python、已组装页面、干净种子和版本渠道。服务使用显式 `html_path` 时只替换本机会话。`python prepare_android.py --check` 检查字节差异，保留并报告多余的 Python 文件。[页面测试](../tests/test_page_assets.py) 覆盖各类资源漂移、重复、缺失及真实 HTTP，另有 [镜像检查](../tests/test_android_mirror.py)。
+- [LocalRuntime](../android/app/src/main/java/com/weibu/local/LocalRuntime.java) 串行完成资源准备与 Python 启动。页面和版本渠道随包刷新。已有数据库不被种子替换。体验版独用 [preview_runtime](../preview/preview_runtime.py) 与 [week](../preview/week.py)。[本机浏览器预览](../tools/preview_local.py) 复用离线策略，用完清理临时库。打包前、体验版首次生成样例前与测试夹具复用 [空种子检查](../modules/seed_guard.py)，已存在的体验库直接保留。
+
+### 取舍与参照
+
+按操作组织索引参考了 Super Productivity 的 [仓库地图](https://github.com/super-productivity/super-productivity/blob/master/docs/repository-map.md) 与 [职责边界说明](https://github.com/super-productivity/super-productivity/blob/master/src/app/README.md)。微步保留现有 Python 组装和 WebView，前端没有新增运行时依赖。参照其 [端到端测试指引](https://github.com/super-productivity/super-productivity/blob/master/e2e/AGENTS.md)，需要外部服务的验证与本地可重复的测试分别记录。
+
+页面为常用操作预留稳定触点，状态变化靠文字、图形和可访问名称共同表达，系统选择减少动效时保留操作结果。设计参考 Apple HIG 的 [布局](https://developer.apple.com/design/human-interface-guidelines/layout) 和 [反馈](https://developer.apple.com/design/human-interface-guidelines/feedback)。平台行为以 [Android WebView](https://developer.android.com/reference/android/webkit/WebViewClient) 和实际设备表现为准。

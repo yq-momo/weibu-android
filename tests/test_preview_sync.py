@@ -6,6 +6,14 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 import preview_sync
 from preview_sync import choose_run, valid_ref, private_token, child_env, WORKFLOW
+
+
+def supervisor_environment(values):
+    # Work on a Python mapping. patch.dict(os.environ, ...) clears and rebuilds
+    # the process environment, losing inherited empty values on Windows.
+    return patch.object(preview_sync.os, 'environ', dict(values))
+
+
 class PreviewSyncTests(unittest.TestCase):
     def test_only_exact_latest_successful_push(self):
         sha='a'*40
@@ -31,30 +39,57 @@ class PreviewSyncTests(unittest.TestCase):
         self.assertIsNone(choose_run([candidate, {**candidate, 'id': 18,
                           'run_number': 2, 'status': 'in_progress'}], sha, ref)[0])
 
-    def test_refs_and_persistent_secret(self):
+    def test_refs(self):
         self.assertTrue(valid_ref('main'));self.assertTrue(valid_ref('dev/rc8-ui'))
         for ref in ('--foo','refs/heads/main','dev/../main','dev//x','fix/test.lock','other'):
             self.assertFalse(valid_ref(ref))
+    @unittest.skipUnless(os.name == 'posix', 'Requires POSIX private file permissions and flock')
+    def test_persistent_secret_and_exclusive_lock(self):
         with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / 'lock'
+            with path.open('a') as a, path.open('a') as b:
+                preview_sync.lock_supervisor(a)
+                with self.assertRaisesRegex(SystemExit, 'another preview'):
+                    preview_sync.lock_supervisor(b)
             p=Path(td)/'session'
             a=private_token(p)
             self.assertEqual(a,private_token(p))
             self.assertEqual(p.stat().st_mode & 0o777,0o600)
+            p.chmod(0o644)
+            with self.assertRaisesRegex(RuntimeError, 'must be private'):
+                private_token(p)
+
+    def test_non_posix_preview_fails_before_writing_a_secret(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / 'session'
+            with patch.object(preview_sync.os, 'name', 'nt'):
+                with self.assertRaisesRegex(RuntimeError, 'POSIX'):
+                    private_token(p)
+            self.assertFalse(p.exists())
+
+    def isolate_platform(self):
+        if os.name == 'posix':
+            return
+        # Simulate the Codespace's filesystem only for the process lifecycle tests.
+        self.enterContext(patch.object(preview_sync, 'private_token', return_value='x' * 43))
+        self.enterContext(patch.object(preview_sync, 'lock_supervisor'))
+
     def test_child_environment_excludes_credentials(self):
-        with patch.dict(os.environ,{'GH_TOKEN':'fake','GITHUB_TOKEN':'fake','OPENAI_API_KEY':'fake','PATH':'/bin'}):
+        with supervisor_environment({'GH_TOKEN':'fake','GITHUB_TOKEN':'fake','OPENAI_API_KEY':'fake','PATH':'/bin'}):
             env=child_env('x','main','a'*40,1,Path('/tmp/status'),'empty')
             self.assertNotIn('GH_TOKEN',env);self.assertNotIn('GITHUB_TOKEN',env);self.assertNotIn('OPENAI_API_KEY',env)
             self.assertEqual(env['WEIBU_FIXTURE'],'empty')
 
     def test_watch_mode_waits_when_main_ci_is_not_ready_yet(self):
+        self.isolate_platform()
         class StopAfterWait(Exception):
             pass
         with tempfile.TemporaryDirectory() as td:
             with patch.object(preview_sync, 'cmd', return_value='https://github.com/yq-momo/weibu-android.git'), \
                  patch.object(preview_sync, 'inspect_remote', return_value=('unknown',None,'no matching push CI')), \
                  patch.object(Path, 'home', return_value=Path(td)), \
-                 patch.dict(os.environ, {'CODESPACE_NAME':'test-codespace',
-                                         'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN':'example.test'}), \
+                 supervisor_environment({'CODESPACE_NAME':'test-codespace',
+                                   'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN':'example.test'}), \
                  patch('sys.argv', ['preview_sync.py','--watch']), \
                  patch.object(preview_sync.time, 'sleep', side_effect=StopAfterWait) as sleep:
                 with self.assertRaises(StopAfterWait):
@@ -62,6 +97,7 @@ class PreviewSyncTests(unittest.TestCase):
         sleep.assert_called_once_with(120)
 
     def run_supervisor_with_child_exit(self, returncode):
+        self.isolate_platform()
         class FakeProcess:
             def wait(self):
                 return returncode
@@ -84,8 +120,8 @@ class PreviewSyncTests(unittest.TestCase):
                  patch.object(preview_sync, 'inspect_remote', return_value=('a'*40, 17, 'CI passed')), \
                  patch.object(preview_sync, 'Child', side_effect=FakeChild), \
                  patch.object(Path, 'home', return_value=Path(td)), \
-                 patch.dict(os.environ, {'CODESPACE_NAME':'test-codespace',
-                                         'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN':'example.test'}), \
+                 supervisor_environment({'CODESPACE_NAME':'test-codespace',
+                                   'GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN':'example.test'}), \
                  patch('sys.argv', ['preview_sync.py']), \
                  patch('builtins.print'):
                 if returncode:

@@ -5,7 +5,10 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
 from modules.page_assets import render_page
+from modules.seed_guard import require_empty_seed
 
 ANDROID_MAIN = Path("android/app/src/main")
 
@@ -78,7 +81,13 @@ def validate_android(
 def prepare_android(root: Path | str | None = None) -> MirrorReport:
     """Write controlled files only; leave all other files untouched."""
     root = Path(root or Path(__file__).resolve().parent).resolve()
-    for relative, contents in _expected_files(root).items():
+    expected = _expected_files(root)
+    # Validate the exact bytes about to ship, before writing any mirror file.
+    with TemporaryDirectory() as tmp:
+        seed = Path(tmp) / "seed.sqlite"
+        seed.write_bytes(expected[ANDROID_MAIN / "assets/weibu-seed.sqlite"])
+        require_empty_seed(seed)
+    for relative, contents in expected.items():
         destination = root / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(contents)

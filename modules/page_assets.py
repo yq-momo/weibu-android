@@ -1,11 +1,45 @@
-"""Assemble the raw Web template once, before injecting a session token."""
+"""Build one offline page from ordered frontend sources, without a Node build."""
 
+import base64
+import re
 from pathlib import Path
 
 
-def render_source(root: Path | str) -> bytes:
-    """Read the single maintained Web template from a repository root."""
+def read_template(root: Path | str) -> bytes:
     return (Path(root) / 'frontend/index.html').read_bytes()
+
+
+_INCLUDE = re.compile(rb'<!-- include: ([a-z0-9/-]+\.(?:css|js)) -->')
+_ASSET = re.compile(rb'@asset\(([a-z0-9-]+\.(?:ttf|webp))\)')
+_MIME = {'.ttf': b'font/ttf', '.webp': b'image/webp'}
+
+
+def render_source(root: Path | str) -> bytes:
+    """Resolve local parts in template order. Legacy clients omit the queue."""
+    frontend = Path(root) / 'frontend'
+    seen = set()
+
+    def include(match):
+        name = match[1].decode('ascii')
+        if name in seen or name.startswith('/'):
+            raise ValueError(f'invalid or repeated frontend include: {name}')
+        seen.add(name)
+        source = (frontend / name).read_bytes()
+        if not source.strip():
+            raise ValueError(f'empty frontend source: {name}')
+        return source
+
+    def embed(match):
+        path = frontend / 'assets' / match[1].decode('ascii')
+        data = path.read_bytes()
+        if not data:
+            raise ValueError(f'empty frontend asset: {path.name}')
+        return b'data:' + _MIME[path.suffix] + b';base64,' + base64.b64encode(data)
+
+    page = _ASSET.sub(embed, _INCLUDE.sub(include, read_template(root)))
+    if b'<!-- include:' in page or b'@asset(' in page:
+        raise ValueError('unresolved frontend dependency')
+    return page
 
 
 def assemble_page(template: bytes, queue: bytes) -> bytes:

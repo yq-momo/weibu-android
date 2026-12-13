@@ -1,0 +1,118 @@
+.overlay {
+  position: fixed; top: var(--edit-top,0px); left: 0; right: 0; z-index: 20;
+  height: var(--edit-vh,100%); display: none; justify-content: center; align-items: flex-end;
+  background: rgb(13 39 34 / 33%);
+}
+.overlay.open { display: flex }
+.sheet {
+  position: relative; display: flex; flex-direction: column; width: min(100%,var(--wrap));
+  max-height: calc(100% - max(18px,env(safe-area-inset-top)));
+  padding-bottom: var(--inset); border-radius: 24px 24px 0 0;
+  background: var(--surface); box-shadow: var(--sheet-shadow); overflow: hidden;
+  animation: sheet-in .22s var(--ease); overflow-wrap: anywhere;
+}
+.sheet:focus { outline: none }
+@keyframes sheet-in { from { opacity: .82; transform: translateY(17px) } }
+.sheet-head {
+  flex: none; display: flex; align-items: center; gap: 6px; padding: 14px var(--gutter) 13px;
+  border-bottom: 1px solid var(--line); touch-action: none;
+}
+.sheet-head h2 { flex: 1; font-size: 1.17rem; font-weight: 600 }
+.sheet-head button { min-height: 44px; min-width: 44px; display: grid; place-items: center; color: var(--muted); border-radius: 14px }
+.sheet-head #close, .sheet-head #closeChat { margin-right: -9px }
+.sheet-head #cancel { font-size: .9375rem }
+.sheet-head .head-save { padding-left: 15px; padding-right: 15px; color: white; font-size: .9375rem; font-weight: 600; background: var(--pine) }
+.panelbody { padding: 16px var(--gutter) 24px; overflow: auto; overscroll-behavior: contain; scroll-padding: 16px; min-height: 0 }
+.panelbody.settings-list { padding-top: 6px }
+.panelbody p { color: var(--muted); font-size: .9rem; line-height: 1.72; margin-top: 8px; margin-bottom: 8px; white-space: pre-line }
+.panelbody strong { font-weight: 600; color: var(--ink); font-size: 1rem }
+.settings-row {
+  width: 100%; min-height: 64px; text-align: left; display: flex;
+  align-items: center; gap: 12px; font-size: 1rem; font-weight: 500;
+}
+.settings-row + .settings-row { border-top: 1px solid var(--line) }
+.settings-row small { margin-left: auto; color: var(--muted); font-weight: 400 }
+.settings-row > svg:first-child { color: var(--pine) }
+.settings-row > svg:last-child { color: var(--muted) }
+.data-panel { padding-top: 6px }
+.data-panel .text-button { display: flex; align-items: center; gap: 6px; margin-top: 15px }
+.data-panel dl { margin: 12px 0 20px; border-top: 1px solid var(--line) }
+.data-panel dl div { display: flex; justify-content: space-between; padding: 13px 0; border-bottom: 1px solid var(--line) }
+.data-panel dd { margin: 0; color: var(--pine); font-weight: 600 }
+@media (max-width:359px) {
+  .settings-row { gap: 8px; font-size: .9375rem }
+  .settings-row small { font-size: .78rem }
+}
+.panel-actions {
+  flex: none; display: flex; align-items: center; justify-content: stretch; gap: 12px;
+  padding: 14px var(--gutter) 18px; border-top: 1px solid var(--line);
+}
+.panelbody .panel-actions { padding: 12px 0; border-top: 0 }
+.panel-actions button, #testModel, #checkUpdate, .strength-options button, .duration-options button {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 8px 12px; border-radius: 12px; min-height: 46px; font-size: .9375rem; font-weight: 600;
+  background: var(--air); color: var(--deep);
+}
+.panel-actions button, .strength-options button, .duration-options button { flex: 1 }
+button.primary, .strength-options button[aria-pressed=true], .duration-options button[aria-pressed=true] {
+  background: var(--pine); color: white;
+}
+.panel-actions button.primary:not(:disabled):hover, .head-save:not(:disabled):hover,
+.strength-options button[aria-pressed=true]:hover, .duration-options button[aria-pressed=true]:hover {
+  background: var(--deep); color: white;
+}
+.edit-field + .edit-field, .panelbody p + .edit-field, .model-field + .model-field { margin-top: 21px }
+.edit-field label, .model-label label { display: block; margin-bottom: 8px; font-size: .9rem; font-weight: 600 }
+.edit-field label small { color: var(--muted); font-weight: 400; margin-left: 7px }
+.edit-field input, .edit-field textarea {
+  display: block; width: 100%; max-width: 100%; border-radius: 12px; padding: 11px 13px;
+  text-align: left; appearance: none;
+  background: #f4f6f1; line-height: 1.55; min-height: 48px;
+  border: 1px solid transparent;
+}
+.edit-field input[type=date] { min-width: 0; min-height: 50px; max-width: 100%; color: var(--deep) }
+.edit-field input::-webkit-date-and-time-value { text-align: left }
+.edit-field input:focus, .edit-field textarea:focus {
+  outline: none; border-color: var(--pine); background: var(--surface);
+  box-shadow: 0 2px 5px rgb(24 105 82 / 7%);
+}
+.edit-field [aria-invalid=true] { border-color: var(--danger) }
+.time-line { position: relative }
+.time-line input { padding-right: 55px; appearance: textfield }
+.time-line span { position: absolute; top: 50%; right: 14px; transform: translateY(-50%); color: var(--muted); font-size: .875rem; pointer-events: none }
+.time-line input::-webkit-inner-spin-button { appearance: none }
+.duration-options, .strength-options { display: flex; align-items: stretch; gap: 8px; margin-top: 9px }
+.duration-options button { padding: 7px; min-height: 44px; font-size: .9rem }
+.duration-options button:not([aria-pressed=true]) { background: var(--air) }
+.panelbody .field-error, .panelbody .edit-warning, .panelbody [role=alert] { color: var(--danger); font-size: .875rem }
+.panelbody .edit-warning { position: sticky; bottom: 0; padding: 9px 10px; border-radius: 10px; background: #fff1e7 }
+.model-label { display: flex; align-items: center; min-height: 44px }
+.model-label label { margin: 0 }
+.model-help { width: 44px; height: 44px; color: var(--water); display: grid; place-items: center; border-radius: 50% }
+.model-help[aria-expanded=true] { color: var(--pine); background: var(--mist) }
+.model-field + .model-field { margin-top: 8px }
+.model-config .model-hint, #permissionStatus, #feedbackStatus, #updateStatus { border-radius: 12px; color: var(--deep); background: var(--air); padding: 10px 12px }
+#permissionStatus:empty, #feedbackStatus:empty, #updateStatus:empty, #modelStatus:empty { display: none }
+#modelStatus { position: sticky; bottom: 0; background: var(--surface); padding-top: 5px; padding-bottom: 5px }
+#modelStatus.failed { color: var(--danger) }
+.model-config details { margin: 13px 0 }
+.model-config summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--water); font-size: .9375rem }
+.model-config summary::after { content: ''; width: 8px; height: 8px; margin-right: 10px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) }
+.model-config details[open] summary::after { transform: rotate(225deg) }
+.model-config p, #permissionFields p, .panelbody .model-test-note { font-size: .84375rem }
+#testModel { width: 100%; margin-top: 7px }
+#permissionFields { margin: 20px 0 }
+#feedbackRecords .edit-field { padding-top: 16px; border-top: 1px solid var(--line) }
+#feedbackRecords p { color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere }
+#feedbackLimit { color: var(--danger); font-size: .875rem }
+#feedbackText { resize: vertical }
+@media (max-height: 550px) {
+  .sheet { max-height: 100%; border-radius: 12px 12px 0 0 }
+  .sheet-head { padding-top: 5px; padding-bottom: 5px }
+  .panel-actions { padding-top: 7px; padding-bottom: 7px }
+  .panelbody { padding-top: 10px; padding-bottom: 16px }
+}
+@media (min-width: 760px) and (min-height: 580px) {
+  .overlay { align-items: center }
+  .sheet { border-radius: 23px; max-width: 546px; max-height: min(90%,900px) }
+}
