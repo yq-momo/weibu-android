@@ -55,6 +55,8 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(req('/api/command',cmd,origin='https://wrong.example')[0],403)
         self.assertEqual(req('/api/command',cmd)[0],403)
         self.assertEqual(req('/api/command',cmd,origin=s.preview_origin,token=False)[0],403)
+        self.assertEqual(req('/api/model-config',token=False)[0],403)
+        self.assertEqual(json.loads(req('/api/model-config')[1]),{'configured':False,'readOnly':True})
         for p in ('/api/model-config','/api/model-test','/api/version-check'):
             self.assertEqual(req(p,{},origin=s.preview_origin)[0],403)
         self.assertEqual(req('/api/command',cmd,origin=s.preview_origin)[0],200)

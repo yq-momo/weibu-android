@@ -1,1 +1,14 @@
-<resources><style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar"><item name="android:windowLightStatusBar">true</item><item name="android:statusBarColor">#F8F8EE</item><item name="android:navigationBarColor">#F8F8EE</item><item name="android:windowActionModeOverlay">true</item></style></resources>
+<resources>
+    <color name="paper">#FAF9F4</color>
+    <color name="pine">#146657</color>
+    <color name="ink">#1D332F</color>
+    <style name="BaseTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <!-- Android 7 and 8.0 draw white navigation buttons. -->
+        <item name="android:navigationBarColor">@color/ink</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <style name="AppTheme" parent="BaseTheme" />
+</resources>

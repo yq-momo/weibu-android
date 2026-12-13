@@ -1,0 +1,96 @@
+.settings-control {
+  width: 46px; height: 46px; display: grid; place-items: center;
+  color: var(--deep); background: var(--air); border-radius: 50%;
+}
+.garden {
+  background: #e8f1e9;
+  border-radius: 22px;
+  padding: 18px 14px 15px;
+  margin: 1px -4px 20px;
+  color: var(--deep);
+}
+.garden-title { display: flex; align-items: baseline; justify-content: space-between; gap: 9px; padding-left: 4px; padding-right: 4px; flex-wrap: wrap }
+.garden-title h2 { font-family: var(--song); font-size: 1.125rem; letter-spacing: .02em }
+.garden-title time { color: var(--muted); font-weight: 500; font-size: .8125rem; font-variant-numeric: tabular-nums }
+.garden > svg { width: 100%; margin: 12px auto 6px; max-height: 215px; overflow: visible }
+.plant-day > text { font-family: var(--sans); font-weight: 500 }
+.plant-day .plant-select { opacity: 0 }
+.plant-day.active .plant-select { opacity: 1; fill: var(--pine) }
+.plant-day.active text { fill: var(--deep); font-weight: 700 }
+.grow-enter .grow-leaf { transform-box: fill-box; transform-origin: left bottom; animation: unfurl .48s var(--ease) var(--delay) backwards }
+.grow-enter .grow-stem { stroke-dasharray: 1; animation: draw-stem .56s var(--ease) var(--delay) backwards }
+@keyframes draw-stem { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+.garden-note, .growth-detail { text-align: center; font-size: .8125rem; color: #51675d; padding: 6px 0 2px }
+.growth-detail { color: var(--deep); font-weight: 600 }
+.growth-detail:not([hidden]) + .garden-note { display: none }
+.disclosure { border-bottom: 1px solid var(--line) }
+.disclosure > summary {
+  display: grid; grid-template-columns: 44px minmax(0,1fr) 30px; gap: 12px; align-items: center;
+  min-height: 82px; padding: 21px 0;
+}
+.disclosure > summary > svg { color: var(--pine); justify-self: center }
+.growth-review > summary > svg { color: var(--water) }
+.disclosure .chev { display: grid; justify-content: flex-end; color: var(--muted); padding-right: 5px }
+.disclosure[open] > summary .chev svg { transform: rotate(180deg) }
+.summary-body h3 { font-size: 1.0625rem }
+.summary-body p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 5px; font-size: .875rem; color: var(--muted); line-height: 1.6 }
+.growth-understand[open] .summary-body p { display: none }
+.preference-origin { font-size: .8125rem; color: var(--pine); margin-bottom: 6px }
+.preference-origin.inference { color: var(--clay) }
+.growth-expanded { padding-bottom: 20px }
+.growth-choice, .growth-pref-action {
+  display: flex; width: 100%; align-items: center; justify-content: space-between;
+  color: var(--pine); min-height: 48px; padding: 9px 8px; font-size: .9375rem; text-align: left;
+}
+.growth-review .growth-expanded { padding-left: 48px }
+.growth-pref + .growth-pref { margin-top: 12px }
+.growth-pref { padding: 14px; border-radius: 13px; background: var(--air) }
+.growth-pref p, .growth-pref small { margin-top: 6px; color: var(--muted); font-size: .875rem; line-height: 1.7 }
+.growth-pref h4 { font-size: .95rem; font-weight: 500; line-height: 1.65 }
+.growth-pref-action { justify-content: flex-start; gap: 4px; font-size: .875rem; padding: 0; margin-bottom: -8px }
+.growth-understand-actions { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; margin-top: 16px }
+.growth-understand-actions .growth-choice {
+  font-size: .875rem; font-weight: 600; padding: 6px; justify-content: center;
+  background: var(--mist); border-radius: 12px;
+}
+.growth-medal-art {
+  display: block; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--mist) url('@asset(medals.webp)') no-repeat;
+  background-size: 643% auto;
+  box-shadow: inset 0 0 0 1px rgb(40 85 66 / 28%);
+}
+.collection-series + .collection-series { margin-top: 22px }
+.collection-series h4 { display: flex; gap: 8px; align-items: baseline; font-size: .9375rem; padding: 0 4px 10px }
+.collection-series small { color: var(--muted); font-weight: 400 }
+.collection-shelf { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px }
+.collection-item summary { display: grid; place-items: center; gap: 8px; padding: 10px 2px; font-size: .8125rem; font-weight: 500; text-align: center }
+.collection-item summary .growth-medal-art { width: 58px; height: 58px }
+.collection-item[open] { grid-column: 1 / -1; border-radius: 14px; background: var(--air) }
+.collection-item[open] summary { display: flex; padding-left: 12px }
+.collection-fact { padding: 0 16px 16px; color: var(--muted); font-size: .875rem }
+.collection-fact time { color: var(--pine) }
+.achievement-toast {
+  position: fixed; display: grid; grid-template-columns: 46px 1fr 40px; align-items: center; gap: 12px;
+  z-index: 7; top: max(env(safe-area-inset-top),14px); left: 50%; transform: translateX(-50%);
+  width: min(calc(100vw - 24px),460px); padding: 12px 5px 12px 16px; border-radius: 16px;
+  background: var(--surface); box-shadow: 0 10px 35px rgb(20 54 44 / 20%);
+}
+.achievement-toast small, .achievement-toast span { display: block; color: var(--muted); font-size: .8125rem }
+.achievement-toast button { min-height: 44px; color: var(--muted) }
+@media (max-width: 359px) {
+  .garden { padding: 16px 10px 12px; margin-bottom: 12px }
+  .garden-title time, .garden-note { font-size: .75rem }
+  .disclosure > summary { gap: 9px; grid-template-columns: 40px minmax(0,1fr) 22px }
+  .growth-review .growth-expanded { padding-left: 14px }
+  .growth-award > summary .growth-medal-art { width: 40px; height: 40px }
+}
+
+/* 320dp Android devices also reserve room for both system bars. */
+@media (max-width: 359px) and (max-height: 610px) {
+  .growth-head { padding-top: 11px; padding-bottom: 9px; min-height: 64px }
+  .garden { padding-top: 12px; padding-bottom: 10px; margin-bottom: 6px }
+  .garden > svg { margin-top: 4px; margin-bottom: 2px }
+  .garden-note, .growth-detail { padding-top: 2px; padding-bottom: 2px }
+  .disclosure > summary { padding-top: 12px; padding-bottom: 12px; min-height: 64px }
+  .summary-body p { margin-top: 3px }
+}

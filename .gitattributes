@@ -1,0 +1,14 @@
+# The offline page is compared byte for byte with its ordered sources on every platform.
+frontend/**/*.css text eol=lf
+frontend/**/*.js text eol=lf
+frontend/index.html text eol=lf
+modules/chat_queue_ui.js text eol=lf
+frontend/assets/*.ttf binary
+frontend/assets/*.webp binary
+*.sqlite binary
+
+# Review the source modules first. prepare_android.py --check verifies these mirrors.
+android/app/src/main/assets/index.html text eol=lf linguist-generated=true
+android/app/src/main/python/*.py linguist-generated=true
+android/app/src/main/assets/release-channel.json linguist-generated=true
+android/app/src/main/assets/weibu-seed.sqlite linguist-generated=true

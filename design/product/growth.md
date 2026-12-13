@@ -16,4 +16,4 @@
 
 ## L3 证据定位
 
-依据：[RC5](../RC5_持续推进与生长结算.md)、[RC8 整合清单](../RC8_整合清单.md)、[#13](https://github.com/yq-momo/weibu-android/pull/13)；源码 [growth.py](../../modules/growth.py) project_growth/evaluate、[business.py](../../modules/business.py) state、[frontend/index.html](../../frontend/index.html) today/growthData/growth；复验 [test_rc5_progress_growth.py](../../tests/test_rc5_progress_growth.py) test_growth_midnight_reversal_overdue_and_restart、test_achievement_thresholds_and_gap。
+依据：[RC5](../RC5_持续推进与生长结算.md)、[RC8 整合清单](../RC8_整合清单.md)、[#13](https://github.com/yq-momo/weibu-android/pull/13)；源码 [growth.py](../../modules/growth.py) project_growth/evaluate、[business.py](../../modules/business.py) state、[今日与进度](../../frontend/views/today.js)、[生长页面](../../frontend/views/growth.js) growthData/growth；复验 [test_rc5_progress_growth.py](../../tests/test_rc5_progress_growth.py) test_growth_midnight_reversal_overdue_and_restart、test_achievement_thresholds_and_gap。

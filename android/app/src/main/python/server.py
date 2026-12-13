@@ -1,5 +1,6 @@
 """Single-device loopback service; local API token, no public deployment."""
 import argparse,json,sqlite3,sys,os,secrets,threading,urllib.parse,hmac,re,hashlib
+import time
 from pathlib import Path
 from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 ROOT=Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT/'modules'))
@@ -68,11 +69,50 @@ def lock_database(db):
  except BaseException:
   f.close();raise
 
+MAX_REQUEST_BYTES = 200_000
+
+
 class Handler(BaseHTTPRequestHandler):
  def log_message(self,*args):pass # never log local token, prompt or key
  def reply(self,status,body):
-  data=json.dumps(body,ensure_ascii=False).encode();self.send_response(status);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+  data = json.dumps(body, ensure_ascii=False).encode()
+  self.send_response(status)
+  self.send_header('Content-Type', 'application/json; charset=utf-8')
+  self.finish_reply(data)
+
+ def finish_reply(self, data):
+  self.send_header('Cache-Control', 'no-store')
+  self.send_header('Content-Length', str(len(data)))
+  try:
+   self.end_headers()
+   self.wfile.write(data)
+  except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+   # A closed page can cancel reads and lose receipts. Never run the request
+   # again from here. Mutations reconcile via the existing operation ID.
+   self.close_connection = True
+
  def authorized(self):return hmac.compare_digest(self.headers.get('X-Weibu-Session',''),self.server.token)
+ def reject_oversize(self, length):
+  """Reply immediately. Don't reset a client that's still finishing a small overrun."""
+  self.close_connection = True
+  self.reply(400, {'ok': False, 'error': '请求内容过长，请缩短后再试。'})
+  # Closing a socket with unread bytes may discard the 400 response on Windows.
+  # Never parse rejected input, allocate by Content-Length, or wait for a long upload.
+  remaining = min(length, 256 * 1024)
+  deadline = time.monotonic() + 0.25
+  try:
+   while remaining:
+    timeout = deadline - time.monotonic()
+    if timeout <= 0:
+     break
+    self.connection.settimeout(timeout)
+    chunk = self.rfile.read1(min(remaining, 16 * 1024))
+    if not chunk:
+     break
+    remaining -= len(chunk)
+  except OSError:
+   pass  # Timeout or client disconnected after receiving the error.
+
  def do_GET(self):
   u=urllib.parse.urlsplit(self.path)
   if u.path=='/':
@@ -84,7 +124,15 @@ class Handler(BaseHTTPRequestHandler):
    else:
     page=render_page(ROOT)
    data=page.replace(b'__WEIBU_SESSION__',self.server.token.encode())
-   self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Referrer-Policy','no-referrer');self.send_header('Content-Security-Policy',"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'");self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
+   self.send_response(200)
+   self.send_header('Content-Type', 'text/html; charset=utf-8')
+   self.send_header('Referrer-Policy', 'no-referrer')
+   self.send_header('Content-Security-Policy',
+                    "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; "
+                    "style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src 'none'; "
+                    "frame-ancestors 'none'; base-uri 'none'")
+   self.finish_reply(data)
+   return
   if not self.authorized():return self.reply(403,{'error':'local session required'})
   if u.path=='/api/state':
    b=GatewayBusiness(self.server.db)
@@ -127,7 +175,9 @@ class Handler(BaseHTTPRequestHandler):
   b=None
   try:
    n=int(self.headers.get('Content-Length','0'))
-   if not 0 < n <= 200000:
+   if n > MAX_REQUEST_BYTES:
+    return self.reject_oversize(n)
+   if n <= 0:
     raise ValueError('invalid request size')
    p=json.loads(self.rfile.read(n))
    if not isinstance(p,dict):

@@ -1,4 +1,5 @@
 """Protocol checks must survive Python's optimized mode used by some hosts."""
+import http.client
 import json
 import subprocess
 import sys
@@ -7,11 +8,12 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest.mock import Mock
 
 import test_gateway_rc1 as base
 from chat_queue import init_queue, submit
 from gateway import GatewayBusiness, run_chat
-from server import make_server
+from server import Handler, make_server
 
 
 class RuntimeBoundaries(unittest.TestCase):
@@ -42,6 +44,17 @@ class RuntimeBoundaries(unittest.TestCase):
         run_chat(self.db, self.req(), model)
         self.assertEqual(set(seen[1]), {'error'})
 
+    def test_only_client_disconnects_are_handled_while_writing_response(self):
+        handler = Mock()
+        for failure in (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            handler.close_connection = False
+            handler.wfile.write.side_effect = failure()
+            Handler.finish_reply(handler, b'{}')
+            self.assertTrue(handler.close_connection)
+        handler.wfile.write.side_effect = ValueError('unrelated error')
+        with self.assertRaisesRegex(ValueError, 'unrelated'):
+            Handler.finish_reply(handler, b'{}')
+
     def test_body_limit_and_object_shape_checked_before_dispatch(self):
         server = make_server(self.db)
         self.addCleanup(server.server_close)
@@ -54,6 +67,20 @@ class RuntimeBoundaries(unittest.TestCase):
                 with self.assertRaises(urllib.error.HTTPError) as exc:
                     urllib.request.urlopen(urllib.request.Request(url, body, headers), timeout=3).close()
                 self.assertEqual(exc.exception.code, 400)
+                result = json.load(exc.exception)
+                self.assertFalse(result['ok'])
+                if len(body) > 200000:
+                    self.assertIn('过长', result['error'])
+        # Even a client waiting for a response before uploading anything must
+        # receive a rejection. The declared length must never drive allocation.
+        conn = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=3)
+        try:
+            conn.request('POST', '/api/chat-submit', headers={**headers, 'Content-Length': '9999999999'})
+            reply = conn.getresponse()
+            self.assertEqual(reply.status, 400)
+            self.assertFalse(json.load(reply)['ok'])
+        finally:
+            conn.close()
         b = GatewayBusiness(self.db)
         self.addCleanup(b.c.close)
         self.assertFalse(b.rows('SELECT * FROM raw_inputs'))

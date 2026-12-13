@@ -1,0 +1,137 @@
+.overlay.chat-open {
+  top: var(--chat-top,0px); height: var(--chat-vh,100%); justify-content: center;
+}
+.chat-sheet {
+  width: min(100%,var(--wrap)); height: 94%; max-height: calc(100% - env(safe-area-inset-top));
+  padding-bottom: calc(12px + var(--inset)); background: var(--paper);
+}
+.chat-sheet .sheet-head { padding-top: 10px; padding-bottom: 10px; gap: 2px; flex: none }
+#help[aria-expanded=true] { background: var(--mist); color: var(--pine) }
+.chat-help { margin: 12px var(--gutter) 0; padding: 12px 16px; overflow: auto; flex: none; max-height: 34%; border-radius: 14px; background: var(--air); font-size: .875rem }
+.chat-help p + p { margin-top: 6px }
+.messages {
+  display: flex; flex-direction: column; align-items: stretch; flex: 1; min-height: 0;
+  padding: 18px var(--gutter); overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior: contain; overflow-anchor: none; font-size: 1rem; line-height: 1.7;
+}
+.messages > * { flex: none }
+.chat-empty {
+  margin: auto 0;
+  padding-bottom: 15px;
+  color: var(--muted); text-align: center;
+}
+.chat-empty h3 { color: var(--ink); font-size: 1.18rem; margin-bottom: 9px; font-weight: 600 }
+.chat-empty p { font-size: .875rem; text-wrap: balance }
+.chat-empty .text-button { display: inline-flex; align-items: center; gap: 5px; margin-top: 13px; font-size: .9rem }
+#appendPrompt { flex: none; display: block; padding-left: var(--gutter); padding-right: var(--gutter); line-height: 1.45; max-height: 64px; overflow: auto; text-align: left }
+#historyNotice { color: var(--clay); padding: 6px var(--gutter); font-size: .8125rem; background: #fff2df }
+.msg.user small { display: block; color: var(--water); border-left: 2px solid #6a9b8d; padding-left: 9px; margin: 3px 0 6px; white-space: normal }
+.chat-empty img { display: block; margin: 0 auto 18px; width: 145px; max-height: 112px; object-fit: contain }
+.messages > :not([hidden]) ~ .chat-empty { display: none }
+.msg, .response { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0 }
+.msg.user {
+  margin: 11px 0 4px; padding: 10px 15px; max-width: 88%;
+  border-radius: 17px 17px 4px 17px; background: #d9ede4; color: #123f36;
+  align-self: flex-end;
+}
+.msg.assistant { margin: 15px 0 20px; width: 100%; color: var(--ink) }
+.msg.system, .live-status { color: var(--muted); font-size: .875rem; margin: 8px 0; white-space: pre-wrap }
+.queue-status {
+  display: inline-flex; align-items: center; gap: 5px; align-self: flex-end;
+  margin-bottom: 8px; color: var(--muted); font-size: .8125rem; min-height: 26px;
+}
+.queue-status svg { width: 16px; height: 16px }
+.queue-status button { display: grid; place-items: center; width: 44px; min-height: 44px; color: var(--muted); border-radius: 50% }
+.queue-status.processing svg, .spinner { animation: queue-spin 1s linear infinite }
+@keyframes queue-spin { to { transform: rotate(360deg) } }
+.spinner { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--rim); border-top-color: var(--pine); margin-right: 6px }
+.quick-actions, .refs { display: flex; gap: 6px; min-width: 0; align-items: center }
+.chat-sheet > .quick-actions, .refs { padding-left: 14px; padding-right: 14px; flex: none; max-width: 100% }
+.quick-actions { flex-wrap: wrap }
+.quick-actions button {
+  font-size: .875rem; font-weight: 500; color: var(--deep); display: inline-flex;
+  align-items: center; gap: 4px; justify-content: center; min-height: 44px; border-radius: 12px;
+  padding: 6px 10px; background-color: var(--mist);
+}
+.chat-sheet > .quick-actions {
+  flex-wrap: wrap; gap: 0; padding-bottom: 6px;
+}
+/* At large text sizes, wrap a whole pair rather than squeezing four labels. */
+.quick-pair {
+  display: grid; grid-template-columns: repeat(2,minmax(max-content,1fr));
+  flex: 1 0 auto; min-width: max-content;
+}
+.chat-sheet > .quick-actions button {
+  font-size: .8125rem; padding-left: 5px; padding-right: 5px; white-space: nowrap;
+  color: var(--deep); background: transparent;
+}
+.chat-sheet > .quick-actions svg { width: 16px; height: 16px }
+.refs { flex-wrap: wrap; overflow: auto; margin: 0; padding-top: 5px; padding-bottom: 5px; max-height: 106px; scrollbar-width: thin }
+.refs:empty { display: none }
+.chip {
+  flex: none; display: flex; align-items: center; gap: 5px; max-width: 100%;
+  padding-left: 12px; background: var(--wash); color: var(--water); border-radius: 12px;
+}
+.chip .ref-link { width: 16px; height: 16px }
+.ref-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem }
+.chip button { display: grid; place-items: center; flex: none; width: 42px; height: 42px }
+.chip button svg { width: 17px; height: 17px }
+.composer {
+  display: flex; align-items: flex-end; gap: 5px; flex: none; margin: 0 14px;
+  padding: 6px 6px 6px 13px; border: 1px solid var(--rim); border-radius: 22px; background: var(--surface);
+}
+.composer:focus-within { border-color: var(--pine) }
+.composer textarea {
+  min-width: 0; flex: 1; padding: 7px 0; outline: 0; max-height: 146px; line-height: 1.55;
+  border: 0; margin: 3px 0; user-select: text;
+}
+.send { background: var(--pine); color: white; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; flex: none }
+.send:not(:disabled):hover { background: var(--deep); color: white }
+.send:disabled { opacity: 1; color: #78948a; background: var(--air) }
+.send svg { width: 23px; height: 23px }
+#chatError { flex: none; margin: 4px var(--gutter); font-size: .8125rem; color: var(--danger) }
+.approval-card { margin-top: 14px; margin-bottom: 14px; padding: 16px; border: 1px solid var(--rim); background: var(--surface); border-radius: 16px }
+.approval-card > strong { display: block; color: var(--clay); font-size: 1rem; margin-bottom: 8px }
+.approval-row { margin-top: 12px; padding: 12px 0 8px; border-top: 1px solid var(--line) }
+.approval-action { margin-top: 8px; margin-bottom: 8px }
+.approval-title, .approval-action .plan-card-title { font-size: .975rem; font-weight: 600; line-height: 1.6 }
+.approval-facts, .approval-card [role=status], .approval-kind, .approval-detail {
+  font-size: .875rem; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6;
+}
+.approval-kind { color: var(--water); margin-bottom: 5px }
+.approval-detail summary { color: var(--pine); min-height: 44px; display: flex; align-items: center }
+.approval-detail summary::after { content:''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; margin-left: 9px; transform: rotate(45deg) }
+.approval-detail[open] summary::after { transform: rotate(225deg) }
+.approval-detail > div { padding-bottom: 10px }
+.approval-card > .quick-actions { margin-top: 12px; gap: 8px }
+.approval-card button { flex: 1 }
+.approval-card .quick-actions button:last-child { background: var(--pine); color: white }
+@media (max-width:359px) {
+  .chat-sheet > .quick-actions { padding-left: 7px; padding-right: 7px; gap: 1px }
+  .chat-sheet > .quick-actions button { font-size: .8rem }
+  .chat-sheet > .quick-actions svg { display: none }
+  .composer { margin-left: 10px; margin-right: 10px }
+}
+.overlay.keyboard .chat-sheet { height: 100%; padding-bottom: 7px; border-radius: 0 }
+.overlay.keyboard .chat-sheet .sheet-head { padding-top: 4px; padding-bottom: 4px }
+.overlay.keyboard .refs { flex-wrap: nowrap; overflow-x: auto; max-height: 52px }
+.overlay.keyboard .chat-empty img, .overlay.keyboard .chat-empty p { display: none }
+.overlay.keyboard .chat-empty h3 { font-size: 1rem; color: var(--muted); margin-bottom: 0 }
+@media(max-height:380px) {
+  .overlay.keyboard .chat-empty {
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; column-gap: 16px; padding-bottom: 0;
+  }
+  .overlay.keyboard .chat-empty .text-button { margin-top: 0 }
+  .overlay.keyboard .messages > :not([hidden]) ~ .chat-empty { display: none }
+}
+.overlay.keyboard .chat-help { max-height: 23% }
+.overlay.keyboard .composer textarea { max-height: min(22vh,84px) }
+@media (max-height: 279px), (max-height: 500px) and (max-width: 519px) {
+  .chat-sheet > .quick-actions { display: none }
+}
+@media (max-height: 500px) {
+  .messages { padding-top: 8px; padding-bottom: 8px }
+}
+@media (min-width:760px) and (min-height:580px) {
+  .chat-sheet { height: min(92%,920px); border-radius: 22px; width: 620px }
+}

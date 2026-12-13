@@ -1,0 +1,435 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T20:14:53.298Z",
+  "title": "Design System: 微步",
+  "extensions": {
+    "colorMeta": {
+      "pine": {
+        "role": "primary",
+        "displayName": "瓷釉松绿",
+        "canonical": "#146657",
+        "tonalRamp": [
+          "oklch(15% 0.047 177)",
+          "oklch(26% 0.079 177)",
+          "oklch(37% 0.079 177)",
+          "oklch(48% 0.079 177)",
+          "oklch(59% 0.079 177)",
+          "oklch(70% 0.079 177)",
+          "oklch(81% 0.079 177)",
+          "oklch(95% 0.033 177)"
+        ]
+      },
+      "deep": {
+        "role": "primary",
+        "displayName": "深松绿",
+        "canonical": "#114e45",
+        "tonalRamp": [
+          "oklch(15% 0.037 181)",
+          "oklch(26% 0.062 181)",
+          "oklch(37% 0.062 181)",
+          "oklch(48% 0.062 181)",
+          "oklch(59% 0.062 181)",
+          "oklch(70% 0.062 181)",
+          "oklch(81% 0.062 181)",
+          "oklch(95% 0.026 181)"
+        ]
+      },
+      "water": {
+        "role": "secondary",
+        "displayName": "湖青",
+        "canonical": "#356177",
+        "tonalRamp": [
+          "oklch(15% 0.036 232)",
+          "oklch(26% 0.060 232)",
+          "oklch(37% 0.060 232)",
+          "oklch(48% 0.060 232)",
+          "oklch(59% 0.060 232)",
+          "oklch(70% 0.060 232)",
+          "oklch(81% 0.060 232)",
+          "oklch(95% 0.025 232)"
+        ]
+      },
+      "clay": {
+        "role": "tertiary",
+        "displayName": "陶土赭",
+        "canonical": "#a04529",
+        "tonalRamp": [
+          "oklch(15% 0.077 38)",
+          "oklch(26% 0.128 38)",
+          "oklch(37% 0.128 38)",
+          "oklch(48% 0.128 38)",
+          "oklch(59% 0.128 38)",
+          "oklch(70% 0.128 38)",
+          "oklch(81% 0.128 38)",
+          "oklch(95% 0.053 38)"
+        ]
+      },
+      "sun": {
+        "role": "tertiary",
+        "displayName": "暖橙",
+        "canonical": "#df7749",
+        "tonalRamp": [
+          "oklch(15% 0.086 44)",
+          "oklch(26% 0.143 44)",
+          "oklch(37% 0.143 44)",
+          "oklch(48% 0.143 44)",
+          "oklch(59% 0.143 44)",
+          "oklch(70% 0.143 44)",
+          "oklch(81% 0.143 44)",
+          "oklch(95% 0.060 44)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "状态红",
+        "canonical": "#a03532",
+        "tonalRamp": [
+          "oklch(15% 0.086 26)",
+          "oklch(26% 0.143 26)",
+          "oklch(37% 0.143 26)",
+          "oklch(48% 0.143 26)",
+          "oklch(59% 0.143 26)",
+          "oklch(70% 0.143 26)",
+          "oklch(81% 0.143 26)",
+          "oklch(95% 0.059 26)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "暖纸白",
+        "canonical": "#faf9f4",
+        "tonalRamp": [
+          "oklch(15% 0.004 97)",
+          "oklch(26% 0.007 97)",
+          "oklch(37% 0.007 97)",
+          "oklch(48% 0.007 97)",
+          "oklch(59% 0.007 97)",
+          "oklch(70% 0.007 97)",
+          "oklch(81% 0.007 97)",
+          "oklch(95% 0.003 97)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "瓷白",
+        "canonical": "#fffefa",
+        "tonalRamp": [
+          "oklch(15% 0.003 95)",
+          "oklch(26% 0.005 95)",
+          "oklch(37% 0.005 95)",
+          "oklch(48% 0.005 95)",
+          "oklch(59% 0.005 95)",
+          "oklch(70% 0.005 95)",
+          "oklch(81% 0.005 95)",
+          "oklch(95% 0.002 95)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "松墨",
+        "canonical": "#1d332f",
+        "tonalRamp": [
+          "oklch(15% 0.017 181)",
+          "oklch(26% 0.029 181)",
+          "oklch(37% 0.029 181)",
+          "oklch(48% 0.029 181)",
+          "oklch(59% 0.029 181)",
+          "oklch(70% 0.029 181)",
+          "oklch(81% 0.029 181)",
+          "oklch(95% 0.012 181)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "灰绿",
+        "canonical": "#586b67",
+        "tonalRamp": [
+          "oklch(15% 0.014 181)",
+          "oklch(26% 0.024 181)",
+          "oklch(37% 0.024 181)",
+          "oklch(48% 0.024 181)",
+          "oklch(59% 0.024 181)",
+          "oklch(70% 0.024 181)",
+          "oklch(81% 0.024 181)",
+          "oklch(95% 0.010 181)"
+        ]
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "浅瓷青",
+        "canonical": "#e3efe9",
+        "tonalRamp": [
+          "oklch(15% 0.009 165)",
+          "oklch(26% 0.015 165)",
+          "oklch(37% 0.015 165)",
+          "oklch(48% 0.015 165)",
+          "oklch(59% 0.015 165)",
+          "oklch(70% 0.015 165)",
+          "oklch(81% 0.015 165)",
+          "oklch(95% 0.006 165)"
+        ]
+      },
+      "air": {
+        "role": "neutral",
+        "displayName": "浅雾绿",
+        "canonical": "#edf4ef",
+        "tonalRamp": [
+          "oklch(15% 0.006 155)",
+          "oklch(26% 0.010 155)",
+          "oklch(37% 0.010 155)",
+          "oklch(48% 0.010 155)",
+          "oklch(59% 0.010 155)",
+          "oklch(70% 0.010 155)",
+          "oklch(81% 0.010 155)",
+          "oklch(95% 0.004 155)"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "浅湖雾",
+        "canonical": "#e9f1f4",
+        "tonalRamp": [
+          "oklch(15% 0.006 222)",
+          "oklch(26% 0.009 222)",
+          "oklch(37% 0.009 222)",
+          "oklch(48% 0.009 222)",
+          "oklch(59% 0.009 222)",
+          "oklch(70% 0.009 222)",
+          "oklch(81% 0.009 222)",
+          "oklch(95% 0.004 222)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "纸边灰",
+        "canonical": "#dce2db",
+        "tonalRamp": [
+          "oklch(15% 0.007 141)",
+          "oklch(26% 0.011 141)",
+          "oklch(37% 0.011 141)",
+          "oklch(48% 0.011 141)",
+          "oklch(59% 0.011 141)",
+          "oklch(70% 0.011 141)",
+          "oklch(81% 0.011 141)",
+          "oklch(95% 0.005 141)"
+        ]
+      },
+      "rim": {
+        "role": "neutral",
+        "displayName": "青灰描边",
+        "canonical": "#bdccc4",
+        "tonalRamp": [
+          "oklch(15% 0.012 163)",
+          "oklch(26% 0.020 163)",
+          "oklch(37% 0.020 163)",
+          "oklch(48% 0.020 163)",
+          "oklch(59% 0.020 163)",
+          "oklch(70% 0.020 163)",
+          "oklch(81% 0.020 163)",
+          "oklch(95% 0.008 163)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "页面问候",
+        "purpose": "今日页随时间变化的问候标题。"
+      },
+      "headline": {
+        "displayName": "规划主标题",
+        "purpose": "规划区域的主标题。"
+      },
+      "title": {
+        "displayName": "分区标题",
+        "purpose": "今日、规划和生长区块标题。"
+      },
+      "body": {
+        "displayName": "行动正文",
+        "purpose": "日程、行动和详情文字。"
+      },
+      "label": {
+        "displayName": "导航标签",
+        "purpose": "固定导航和短标签。"
+      }
+    },
+    "shadows": [
+      {
+        "name": "sheet-lift",
+        "value": "0 -8px 48px rgb(20 54 44 / 10%)",
+        "purpose": "底部抽屉与背景分层。"
+      },
+      {
+        "name": "chat-float",
+        "value": "0 5px 14px rgb(13 83 70 / 21%)",
+        "purpose": "突出右下悬浮交流入口。"
+      },
+      {
+        "name": "achievement-toast",
+        "value": "0 10px 35px rgb(20 54 44 / 20%)",
+        "purpose": "一次性成就反馈从页面浮起。"
+      },
+      {
+        "name": "app-frame",
+        "value": "0 0 52px rgb(21 65 52 / 7%)",
+        "purpose": "宽屏下界定居中的应用框。"
+      },
+      {
+        "name": "pinned-section",
+        "value": "0 8px 10px -10px rgb(19 57 49 / 22%)",
+        "purpose": "今日分区标题吸顶时轻轻分层。"
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(.18,.8,.25,1)",
+        "purpose": "按钮、页面和轻量展开动效的标准缓动。"
+      },
+      {
+        "name": "control-state",
+        "value": "150ms color/background; 160ms transform",
+        "purpose": "触控与鼠标控件的状态变化。"
+      },
+      {
+        "name": "page-swap",
+        "value": "210ms opacity and 12px horizontal shift",
+        "purpose": "主页面和规划子视图切换。"
+      },
+      {
+        "name": "leaf-unfurl",
+        "value": "430ms",
+        "purpose": "完成行动单元后叶片出现。"
+      },
+      {
+        "name": "reduced-motion",
+        "value": "prefers-reduced-motion: reduce disables transitions, animations and smooth scrolling",
+        "purpose": "遵从系统减少动态效果偏好。"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-phone-max",
+        "value": "359px"
+      },
+      {
+        "name": "mobile-app-frame-max",
+        "value": "680px"
+      },
+      {
+        "name": "wide-sheet-min",
+        "value": "760px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Save Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "提交编辑内容的主要操作。",
+      "html": "<button class=\"ds-button-primary\" type=\"button\">保存</button>",
+      "css": ".ds-button-primary{min-height:44px;padding:0 15px;border:0;border-radius:14px;background:var(--pine);color:#fff;font:600 .9375rem var(--sans);transition:background-color .15s,color .15s,transform .16s var(--ease)}.ds-button-primary:hover{background:var(--deep);color:#fff}.ds-button-primary:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-button-primary:active{transform:scale(.97)}"
+    },
+    {
+      "name": "Quiet Text Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "取消或重试等次级文字操作。",
+      "html": "<button class=\"ds-button-quiet\" type=\"button\">取消</button>",
+      "css": ".ds-button-quiet{min-height:44px;padding:0 12px;border:0;background:transparent;color:var(--pine);font:600 .875rem var(--sans);transition:background-color .15s,color .15s,transform .16s var(--ease)}.ds-button-quiet:hover{background:var(--air);color:var(--deep)}.ds-button-quiet:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-button-quiet:active{transform:scale(.97)}"
+    },
+    {
+      "name": "Active Bottom Navigation Tab",
+      "kind": "nav",
+      "refersTo": "navigation-active",
+      "description": "固定三项主导航中的当前页面。",
+      "html": "<button class=\"ds-nav-tab\" aria-current=\"page\"><span class=\"ds-nav-glyph\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3.2 6.2 6 9l4.2-5.1M13.5 6.5H21M13.5 17H21\"/><circle cx=\"6.4\" cy=\"17\" r=\"3\"/></svg></span><span>今日</span></button>",
+      "css": ".ds-nav-tab{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 8px;border:0;background:transparent;color:var(--muted);font:500 .75rem/1.4 var(--sans);letter-spacing:.04em;transition:background-color .17s,color .15s,transform .16s var(--ease)}.ds-nav-tab:hover{color:var(--deep);background:var(--air)}.ds-nav-tab:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-nav-tab:active{transform:scale(.97)}.ds-nav-tab[aria-current=page]{color:var(--pine);font-weight:700}.ds-nav-glyph{width:44px;height:28px;display:grid;place-items:center;border-radius:18px}.ds-nav-tab[aria-current=page] .ds-nav-glyph{background:var(--mist)}.ds-nav-tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}"
+    },
+    {
+      "name": "Reference Chip",
+      "kind": "chip",
+      "refersTo": "chip-reference",
+      "description": "显示已选中的日程或行动引用，并提供移除操作。",
+      "html": "<span class=\"ds-chip-reference\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M8 7l2-2a3 3 0 0 1 4 4l-2 2M12 13l-2 2a3 3 0 0 1-4-4l2-2m0 3 4-4\"/></svg><span class=\"ds-chip-label\">选中的行动</span><button class=\"ds-chip-remove\" aria-label=\"移除引用\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"m6 6 8 8M14 6l-8 8\"/></svg></button></span>",
+      "css": ".ds-chip-reference{min-height:42px;max-width:100%;display:flex;align-items:center;gap:5px;padding-left:12px;border-radius:12px;background:var(--wash);color:var(--water);font:400 .875rem/1.4 var(--sans)}.ds-chip-reference>svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}.ds-chip-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-chip-remove{width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:inherit}.ds-chip-remove:hover{background:var(--mist)}.ds-chip-remove:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-chip-remove svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}"
+    },
+    {
+      "name": "Quick Action Chip",
+      "kind": "chip",
+      "refersTo": "chip-action",
+      "description": "对话面板中的常用表达入口。",
+      "html": "<button class=\"ds-chip-action\" type=\"button\">帮我整理今天</button>",
+      "css": ".ds-chip-action{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:6px 10px;border:0;border-radius:12px;background:var(--mist);color:var(--deep);font:500 .875rem/1.4 var(--sans);transition:background-color .15s,color .15s,transform .16s var(--ease)}.ds-chip-action:hover{background:var(--air);color:var(--deep)}.ds-chip-action:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-chip-action:active{transform:scale(.97)}"
+    },
+    {
+      "name": "Chat Composer",
+      "kind": "input",
+      "refersTo": "input-composer",
+      "description": "输入普通交流或携带已选对象的消息。",
+      "html": "<div class=\"ds-composer\"><textarea rows=\"1\" aria-label=\"发送消息\" placeholder=\"写下想法\"></textarea><button class=\"ds-send\" aria-label=\"发送\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 20V5M5 12l7-7 7 7\"/></svg></button></div>",
+      "css": ".ds-composer{display:flex;align-items:flex-end;gap:5px;margin:0 14px;padding:6px 6px 6px 13px;border:1px solid var(--rim);border-radius:22px;background:var(--surface);transition:border-color .15s}.ds-composer:focus-within{border-color:var(--pine)}.ds-composer textarea{min-width:0;flex:1;max-height:146px;margin:3px 0;padding:7px 0;border:0;outline:0;background:transparent;color:var(--ink);font:400 1rem/1.55 var(--sans);resize:none}.ds-composer textarea::placeholder{color:#63736e;opacity:1}.ds-composer textarea:focus-visible{outline:0}.ds-send{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--pine);color:#fff;transition:background-color .15s,color .15s,transform .16s var(--ease)}.ds-send:hover{background:var(--deep);color:#fff}.ds-send:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-send:active{transform:scale(.97)}.ds-send svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}"
+    },
+    {
+      "name": "Today Action Row",
+      "kind": "custom",
+      "refersTo": "task-row",
+      "description": "可直接完成、撤销并查看时长的开放式待办行。",
+      "html": "<div class=\"ds-task-row\"><button class=\"ds-task-check\" aria-pressed=\"false\" aria-label=\"完成行动\"><span class=\"ds-task-mark\"></span></button><div class=\"ds-task-copy\"><div class=\"ds-task-title\">选出老街的 6 张照片</div><div class=\"ds-task-meta\">25 分钟</div></div></div>",
+      "css": ".ds-task-row{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:flex-start;padding:15px 0;color:var(--ink);font:400 1rem/1.55 var(--sans)}.ds-task-row+.ds-task-row::before{content:\"\";position:absolute;left:36px;top:0;right:0;height:1px;background:var(--line)}.ds-task-check{width:44px;height:44px;margin:-9px 0 -9px -10px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent}.ds-task-check:hover{background:var(--air)}.ds-task-check:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-task-mark{width:22px;height:22px;display:grid;place-items:center;border:1.6px solid #74928a;border-radius:50%;background:var(--surface);color:#fff}.ds-task-check[aria-pressed=true] .ds-task-mark{border-color:var(--pine);background:var(--pine)}.ds-task-mark svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.ds-task-title{font:600 1.03rem/1.55 var(--sans);overflow-wrap:anywhere}.ds-task-meta{margin-top:5px;color:var(--water);font:500 .8125rem/1.5 var(--sans)}.ds-task-row[data-done=true] .ds-task-title{color:var(--muted);font-weight:500;text-decoration:line-through}"
+    },
+    {
+      "name": "Seven Day Growth Garden",
+      "kind": "card",
+      "refersTo": "growth-garden",
+      "description": "把真实完成记录呈现为一周叶片生长。",
+      "html": "<section class=\"ds-growth-garden\"><div class=\"ds-garden-title\"><h3>最近七天</h3><time>12月7日 — 12月13日</time></div><svg class=\"ds-garden-plot\" viewBox=\"0 0 350 120\" role=\"img\" aria-label=\"七日行动叶片图\"><path d=\"M2 100Q44 98 88 100T175 100T263 100T348 100\"/><path class=\"ds-garden-leaf\" d=\"M48 98Q42 75 59 64Q68 84 48 98Z\"/><path class=\"ds-garden-leaf\" d=\"M142 98Q134 69 153 55Q164 78 142 98Z\"/><path class=\"ds-garden-leaf\" d=\"M244 98Q233 61 254 43Q269 72 244 98Z\"/></svg><p class=\"ds-garden-note\">每完成一个行动单元，长出一片叶子。</p></section>",
+      "css": ".ds-growth-garden{margin:1px -4px 20px;padding:18px 14px 15px;border-radius:22px;background:#e8f1e9;color:var(--deep);font-family:var(--sans)}.ds-garden-title{display:flex;align-items:baseline;justify-content:space-between;gap:9px;padding-left:4px;padding-right:4px;flex-wrap:wrap}.ds-garden-title h3{font:600 1.125rem/1.35 var(--song);letter-spacing:.02em}.ds-garden-title time{color:var(--muted);font:500 .8125rem/1.4 var(--sans);font-variant-numeric:tabular-nums}.ds-garden-plot{display:block;width:100%;margin:12px auto 6px;max-height:215px;overflow:visible}.ds-garden-plot path{fill:none;stroke:#88a79d}.ds-garden-leaf{fill:#278069;stroke:none}.ds-garden-note{text-align:center;font:400 .8125rem/1.4 var(--sans);color:#51675d;padding:6px 0 2px}"
+    },
+    {
+      "name": "Floating Chat Entry",
+      "kind": "button",
+      "refersTo": "chat-fab",
+      "description": "从任一主区域进入交流，或长按开始选择对象。",
+      "html": "<button class=\"ds-chat-fab\" aria-label=\"与微步聊聊\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 11c0-4.6 4-7.7 9-7.7s9 3.1 9 7.7-4 7.5-9 7.5c-1.5 0-3-.3-4.2-.8L4 20l1.2-4.2A6.8 6.8 0 0 1 3 11Z\"/><circle cx=\"8\" cy=\"11\" r=\"1\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"11\" r=\"1\" fill=\"currentColor\"/><circle cx=\"16\" cy=\"11\" r=\"1\" fill=\"currentColor\"/></svg></button>",
+      "css": ".ds-chat-fab{width:clamp(50px,14vw,56px);height:clamp(50px,14vw,56px);display:grid;place-items:center;border:0;border-radius:50%;background:var(--pine);color:#fff;box-shadow:0 5px 14px rgb(13 83 70 / 21%);transition:background-color .15s,color .15s,transform .16s var(--ease)}.ds-chat-fab:hover{background:var(--deep);color:#fff}.ds-chat-fab:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-chat-fab:active{transform:scale(.97)}.ds-chat-fab svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}"
+    }
+  ],
+  "narrative": {
+    "northStar": "日常行动的青瓷生活刊物",
+    "overview": "产品既定方向是轻松、清晰、文艺，并兼顾人文刊物的阅读感、自然生活气息与日常操作效率。微步保留今日、规划、生长三个主区域及其核心业务，设计系统描述界面的视觉表达。\n\n本版设计选择以暖纸色底、瓷釉松绿、湖青时刻信息和少量暖橙事件标记呈现这一方向。宋体用于问候与分区标题，系统无衬线用于行动文字、日程和控件。海岸插画与叶片图联系生活气息和真实页面状态，列表留有呼吸感，并通过细线、浅色面和渐进展开承载结构。",
+    "keyCharacteristics": [
+      "暖纸色留白，松绿突出当前行动，湖青承接时间和辅助事实。",
+      "宋体标题带来阅读感，系统无衬线让操作信息清楚易读。",
+      "待办保持开放列表，叶片呈现行动记录，导航、行动和交流入口始终清楚。"
+    ],
+    "rules": [
+      {
+        "name": "The Role Color Rule",
+        "body": "松绿用于当前行动与完成状态。湖青标记时间和补充事实，暖橙用于日程标记、提醒和成长细节。",
+        "section": "colors"
+      },
+      {
+        "name": "The Type Roles Rule",
+        "body": "用宋体展示问候和分区标题。行动名、正文、时间与控件使用无衬线，让阅读感与辨认效率保持平衡。",
+        "section": "typography"
+      },
+      {
+        "name": "The Soft Lift Rule",
+        "body": "优先用纸面、浅色层次和细分隔建立深度。柔和阴影只提升底部面板、悬浮交流入口和短暂反馈。",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do 用松绿标出当前导航和主要行动，用湖青承载时间及辅助事实，用暖橙点出日程和成长提示。",
+      "Do 让标题使用衬线、操作文字使用系统无衬线，并保留真实成长记录对应的叶片视觉。",
+      "Do 用开放行、细分隔和浅色分组维持阅读节奏，圆角面板留给花园、引用和对话等需要成组的内容。",
+      "Do 为触控动作保留清楚的焦点状态，并尊重减少动态效果偏好。"
+    ],
+    "donts": [
+      "Don't 把每条日程和每项待办都包成独立描边卡片。这会压缩页面呼吸感。",
+      "Don't 让装饰叶片或插画替代真实完成记录，也不要让插画抢过行动文字。",
+      "Don't 将暖橙扩展成大面积底色，或用它代替当前项的松绿识别。"
+    ]
+  }
+}

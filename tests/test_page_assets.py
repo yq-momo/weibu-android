@@ -1,4 +1,5 @@
 """The Web template and Android prebuilt page must load the queue exactly once."""
+import re
 import shutil
 import subprocess
 import sys
@@ -9,7 +10,7 @@ import urllib.request
 from pathlib import Path
 from unittest.mock import patch
 
-from modules.page_assets import render_page, render_source
+from modules.page_assets import read_template, render_page, render_source
 from prepare_android import prepare_android, validate_android
 from server import make_server
 from test_android_mirror import copy_minimal_package
@@ -55,7 +56,9 @@ class QueuePageTests(unittest.TestCase):
 
             drift = validate_android(root)
             self.assertIn('android/app/src/main/assets/index.html', drift.different)
-            self.assertEqual(render_source(root), template.read_bytes())
+            self.assertEqual(read_template(root), template.read_bytes())
+            self.assertIn(marker, render_source(root))
+            self.assertNotIn(b'<!-- include:', render_source(root))
             check = subprocess.run(
                 [sys.executable, str(root / 'prepare_android.py'), '--check'],
                 cwd=root,
@@ -84,6 +87,60 @@ class QueuePageTests(unittest.TestCase):
                 text=True,
             )
             self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
+    def test_all_sources_are_declared_once_and_assets_are_offline(self):
+        frontend = ROOT / 'frontend'
+        parts = re.findall(r'<!-- include: (\S+) -->', read_template(ROOT).decode())
+        self.assertCountEqual(parts, [p.relative_to(frontend).as_posix()
+                                      for p in frontend.rglob('*') if p.suffix in {'.js', '.css'}])
+        source = render_source(ROOT)
+        self.assertNotIn(b'@asset(', source)
+        self.assertNotIn(b'<!-- include:', source)
+        self.assertEqual(source.count(b'__WEIBU_SESSION__'), 1)
+        for ext, mime in [('webp', b'image/webp'), ('ttf', b'font/ttf')]:
+            assets = list((frontend / 'assets').glob('*.' + ext))
+            self.assertTrue(assets)
+            self.assertEqual(source.count(b'data:' + mime + b';base64,'), len(assets))
+
+    def test_part_and_asset_drift_reach_both_render_paths(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            copy_minimal_package(root)
+            self.assertTrue(prepare_android(root).ok)
+            for part in ['styles/base.css', 'views/growth.js', 'assets/coast.webp']:
+                with self.subTest(part=part):
+                    old = render_source(root)
+                    path = root / 'frontend' / part
+                    path.write_bytes(path.read_bytes() + b'/* drift */')
+                    self.assertNotEqual(old, render_source(root))
+                    self.assertIn('android/app/src/main/assets/index.html', validate_android(root).different)
+                    self.assertTrue(prepare_android(root).ok)
+                    self.assertEqual((root / 'android/app/src/main/assets/index.html').read_bytes(),
+                                     render_page(root))
+
+    def test_malformed_empty_and_missing_dependencies_abort_preparation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            copy_minimal_package(root)
+            frontend = root / 'frontend'
+            manifests = [
+                ('<!-- include: boot.js -->' * 2, ValueError),
+                ('<!-- include: ../boot.js -->', ValueError),
+                ('<!-- include: /boot.js -->', ValueError),
+                ('<!-- include: not-there.js -->', FileNotFoundError),
+                ('<!-- include: empty.js -->', ValueError),
+                ('@asset(missing.webp)', FileNotFoundError),
+                ('@asset(blank.webp)', ValueError),
+                ('@asset(../outside.png)', ValueError),
+            ]
+            (frontend / 'empty.js').write_text('  ')
+            (frontend / 'assets/blank.webp').touch()
+            for marker, error in manifests:
+                with self.subTest(marker=marker):
+                    (frontend / 'index.html').write_text('<body>' + marker + '</body>')
+                    with self.assertRaises(error):
+                        prepare_android(root)
+                    self.assertFalse((root / 'android').exists())
 
     def test_missing_source_template_fails_instead_of_using_a_prebuilt_copy(self):
         with tempfile.TemporaryDirectory() as folder:

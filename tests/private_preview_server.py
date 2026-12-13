@@ -23,6 +23,9 @@ class PreviewHandler(Handler):
             self.send_response(302);self.send_header('Location',location)
             self.send_header('Cache-Control','no-store');self.send_header('Referrer-Policy','no-referrer')
             self.send_header('Content-Length','0');self.end_headers();return
+        if u.path=='/api/model-config':
+            if not self.authorized(): return self.reply(403,{'error':'session required'})
+            return self.reply(200,{'configured':False,'readOnly':True})
         if u.path=='/api/preview-info':
             if not self.authorized(): return self.reply(403,{'error':'session required'})
             return self.reply(200,info(self.server))

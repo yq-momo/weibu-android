@@ -88,7 +88,7 @@ jobs:
           set -o pipefail
           mkdir -p "$WEIBU_PREVIEW_OUT/rc8"
           failed=0
-          for test in browser_ui_rc8 browser_adaptive_actions_rc8 browser_adaptive_intake_rc8 browser_experience_rc8 browser_reflection_rc8; do
+          for test in browser_ui_rc8 browser_adaptive_actions_rc8 browser_adaptive_intake_rc8 browser_experience_rc8 browser_reflection_rc8 browser_week; do
             mkdir -p "$WEIBU_PREVIEW_OUT/rc8/$test"
             WEIBU_SCREENSHOTS="$WEIBU_PREVIEW_OUT/rc8/$test" python "tests/$test.py" 2>&1 | tee "$WEIBU_PREVIEW_OUT/rc8/$test.log" || failed=1
           done

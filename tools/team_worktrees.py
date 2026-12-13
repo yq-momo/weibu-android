@@ -49,7 +49,8 @@ def main(argv=None, *, cwd=None):
             if run_git(repo, "check-ref-format", f"refs/heads/{branch}", check=False).returncode:
                 raise ValueError(f"非法分支名：{branch}")
             path = root / args.topic / role
-            if path.parent.is_symlink() or (path.parent.exists() and not path.parent.is_dir()):
+            if (path.parent.is_symlink() or path.parent.resolve() != path.parent
+                    or (path.parent.exists() and not path.parent.is_dir())):
                 raise ValueError(f"主题目录不能为符号链接或文件：{path.parent}")
             if os.path.lexists(path):
                 raise ValueError(f"worktree 路径已存在：{path}")

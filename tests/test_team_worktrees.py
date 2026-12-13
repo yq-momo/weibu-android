@@ -105,13 +105,22 @@ class TeamWorktreeTests(unittest.TestCase):
         self.assertTrue(first.is_dir())
         self.assertIn("Partial setup was kept", err)
         self.assertIn(str(first), err)
-        self.assertIn(str(first), git(self.repo, "worktree", "list", "--porcelain"))
+        self.assertIn("worktree " + first.as_posix() + "\n", git(self.repo, "worktree", "list", "--porcelain"))
         self.assertIn(f"Base commit: {self.base}", out)
 
     def test_topic_symlink_cannot_redirect_work_into_existing_checkout(self):
         root = Path(self.tmp.name) / "workers"
         root.mkdir()
-        (root / "topic").symlink_to(self.repo, target_is_directory=True)
+        link = root / "topic"
+        try:
+            link.symlink_to(self.repo, target_is_directory=True)
+        except OSError as error:
+            if getattr(error, "winerror", None) != 1314:
+                raise
+            # Unprivileged Windows accounts can use a directory junction.
+            import _winapi
+            _winapi.CreateJunction(str(self.repo), str(link))
+            self.assertEqual(link.resolve(), self.repo.resolve())
         code, _, _ = self.invoke(["topic", "inside", "--root", str(root)])
         self.assertEqual(code, 1)
         self.assertFalse((self.repo / "inside").exists())
