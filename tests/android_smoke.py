@@ -264,7 +264,7 @@ def exercise(device, bundles, packages):
     device.shell("input", "keyevent", "BACK")
     device.expect("发送", tap=True, kind="Button")
     device.expect(MESSAGE, contains=True)
-    device.expect("已保存 · 离线体验不会回复", contains=True)
+    device.expect("已保存消息 · 离线体验不会处理", contains=True)
     device.shot("chat-saved")
     device.check_database(True)
     device.install(bundles / "candidate", packages["candidate"])

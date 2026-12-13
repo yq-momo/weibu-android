@@ -46,15 +46,38 @@ def populate_week(path: Path) -> dict:
 
     try:
         with patch('datetime.datetime', DayClock):
-            for offset, count in enumerate((2, 4, 1, 3, 0, 5), -6):
+            def mark(offset, at):
                 DayClock.instant = DayClock.combine(today + dt.timedelta(days=offset),
-                                                   dt.time(10), tzinfo=zone)
-                if offset == -6:
-                    book = item('周末读书会')
-                    photo = item('街巷影集')
-                    home = item('日常生活')
-                for n, title in enumerate(('读一小节', '摘录一段话', '标注页码', '写下读后感', '选一张配图')[:count]):
-                    action = add(book, f'{title} · {day(offset)[5:]}', 15)
+                                                   dt.time.fromisoformat(at), tzinfo=zone)
+
+            # Fictional, dated completion receipts from the normal writer. A
+            # missing day remains missing. Never prefill the candidate seed.
+            mark(-6, '06:30')
+            book = item('周末读书会')
+            photo = item('街巷影集')
+            home = item('日常生活')
+            week = (
+                (('08:07', book, '读完《河的另一边》第一章'),
+                 ('17:18', photo, '拍下石桥上的第一盏灯')),
+                (('07:42', home, '给窗台的薄荷剪枝'),
+                 ('11:16', book, '把碰面地点发给大家'),
+                 ('16:34', photo, '沿河走一遍去老街的路'),
+                 ('20:23', book, '写下想问作者的三个问题')),
+                (('18:05', home, '给外婆寄出明信片'),),
+                (('09:33', book, '和林岚商量领读分工'),
+                 ('14:16', home, '把晾干的种子装进纸袋'),
+                 ('18:44', photo, '拍下旧书店打烊时的橱窗')),
+                (),
+                (('07:26', home, '给外婆回电话'),
+                 ('10:12', photo, '去老街补拍巷口的早点摊'),
+                 ('13:45', book, '找出书里两次写到渡口的段落'),
+                 ('17:32', photo, '从桥上拍一张落日'),
+                 ('21:08', book, '把共读的页码发给大家')),
+            )
+            for offset, entries in enumerate(week, -6):
+                for n, (at, group, title) in enumerate(entries):
+                    mark(offset, at)
+                    action = add(group, title)
                     plan(offset, action, baseline=n == 0)
                     command('complete', actionId=action)
 

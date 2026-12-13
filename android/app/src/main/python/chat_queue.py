@@ -49,8 +49,29 @@ def local_receipt(db,request_id,text,recorded_at,reply):
 def history(db):
  b=GatewayBusiness(db)
  try:
-  rows=b.rows("SELECT j.id AS jobId,q.request_id AS requestId,r.text,r.recorded_at AS recordedAt,j.status,j.reply,j.updated_at AS replyVersion,j.last_error,a.status AS approval_status,c.refs_json,json_extract(c.context_json,'$.entry.trigger') AS reflectionTrigger,d.error_code AS errorCode,d.error_serial AS errorSerial,d.seen_version FROM chat_delivery d JOIN ai_jobs j ON j.id=d.job_id JOIN raw_inputs r ON r.id=j.input_id JOIN chat_context c ON c.input_id=r.id LEFT JOIN chat_requests q ON q.job_id=j.id LEFT JOIN chat_approvals a ON a.job_id=j.id WHERE j.status!='cancelled' OR a.status='rejected' ORDER BY r.recorded_at,r.rowid")
+  # Receipts use the committed journal, never words in a generated reply.
+  # Look up only this job's change categories via the reverse trace index.
+  # A saved message, a proposal and a no-op have no business receipt.
+  rows=b.rows("""
+    SELECT j.id AS jobId,q.request_id AS requestId,r.text,r.recorded_at AS recordedAt,
+           j.status,j.reply,j.updated_at AS replyVersion,j.last_error,a.status AS approval_status,
+           c.refs_json,json_extract(c.context_json,'$.entry.trigger') AS reflectionTrigger,
+           d.error_code AS errorCode,d.error_serial AS errorSerial,d.seen_version,
+           CASE WHEN j.status='succeeded' THEN (
+             SELECT group_concat(DISTINCT l.object_kind)
+               FROM trace_edges t JOIN change_log l ON l.id=t.src_id
+              WHERE t.dst_kind='decision' AND t.dst_id=j.decision_id
+                AND t.src_kind='change' AND t.relation='result_of'
+                AND l.operation_ref=j.id AND l.actor='ai' AND l.command='chatApply'
+           ) END AS applied_kinds
+      FROM chat_delivery d JOIN ai_jobs j ON j.id=d.job_id
+      JOIN raw_inputs r ON r.id=j.input_id JOIN chat_context c ON c.input_id=r.id
+      LEFT JOIN chat_requests q ON q.job_id=j.id LEFT JOIN chat_approvals a ON a.job_id=j.id
+     WHERE j.status!='cancelled' OR a.status='rejected' ORDER BY r.recorded_at,r.rowid
+  """)
   for r in rows:
+   kinds=r.pop('applied_kinds')
+   if kinds:r['appliedKinds']=sorted(kinds.split(','))
    r['refs']=json.loads(r.pop('refs_json'));r['approval']=waiting_for_approval(r);r.pop('approval_status');r['hasReply']=r['status']=='succeeded' or r['approval'] or r['status']=='cancelled';r['unread']=r['hasReply'] and r['seen_version']!=r['replyVersion'];r.pop('seen_version');r.pop('last_error');r['error']=ERRORS.get(r['errorCode']);
    if r['approval']:r['reply']='请确认下方提案。'
    if r['status']=='cancelled':r['reply']='已拒绝，未修改业务数据。'

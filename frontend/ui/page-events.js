@@ -1,26 +1,54 @@
+function focusCheck(id) {
+  if (page !== 'today' || activeDialog || selection) return;
+  const mark = [...document.querySelectorAll('[data-check]')].find(b => b.dataset.check === id);
+  mark?.focus({preventScroll:true});
+  return mark;
+}
+
 async function toggleAction(button) {
-  if (businessBusy || selection) return;
+  if (businessBusy || selection || !button.isConnected) return;
   const task = tasks().find(t => t.id === button.dataset.check);
   if (!task) return;
+  const recovery = checkRecovery(task);
+  unresolvedChecks.delete(task.id);
+  if (recovery?.synced) {
+    // A newer snapshot has already supplied the current fact. Acknowledge
+    // it without writing. A new deliberate tap can now change the fact.
+    renderUpdates();
+    focusCheck(task.id);
+    notify(task.done ? '已保留完成记录' : '当前为未完成');
+    return;
+  }
+  const revision = businessSnapshot.revision;
   const before = completedUnits();
+  const hadGoal = goalMet();
   button.disabled = true;
   try {
     await commandBusiness(task.done ? 'undoComplete' : 'complete', {actionId:task.id});
   } catch (error) {
+    if (error.unverified && tasks().some(t => t.id === task.id)) {
+      unresolvedChecks.set(task.id, {revision, done:task.done});
+      renderUpdates();
+      if (!focusCheck(task.id)) notify('刚才的操作还没确认，请回到今日核对。');
+      return;
+    }
     notify(error.message);
     button.disabled = false;
     return;
   }
   // A response may arrive after the user has switched pages.
   renderUpdates();
-  if (page !== 'today' || activeDialog || selection) return;
-  const mark = [...document.querySelectorAll('[data-check]')].find(b => b.dataset.check === task.id);
-  mark?.focus({preventScroll:true});
+  const mark = focusCheck(task.id);
   if (mark?.getAttribute('aria-pressed') === 'true') {
     mark.querySelector('.checkmark').classList.add('just-checked');
-    document.querySelectorAll('.leafrow .filled').forEach(el => {
-      if (!before.has(el.dataset.unit)) el.classList.add('just-grown');
-    });
+    // A long day can have more units than there is room for folds in
+    // the heading. Its last completion still deserves the same arrival.
+    if (!before.has(task.unit) && completedUnits().has(task.unit)) {
+      document.querySelectorAll('.leafrow .filled').forEach(el => {
+        if (el.dataset.unit === task.unit) el.classList.add('just-grown');
+      });
+      launchBoat(mark, task.unit, !hadGoal && goalMet());
+    }
   } else if (mark) notify('已撤销完成');
 }
 
@@ -32,7 +60,33 @@ function syncMatrixControls() {
   controls.hidden = max < 2;
   $('[data-column="-1"]').disabled = scroller.scrollLeft < 2;
   $('[data-column="1"]').disabled = scroller.scrollLeft > max - 2;
+  if (controls.hidden) return;
+  const {columns,visible} = scroller.dataset;
+  const start = Math.round((columns-visible) * scroller.scrollLeft / max);
+  const end = start + Number(visible);
+  const label = `事项 ${start+1}${end === start+1 ? '' : '–'+end} / ${columns}`;
+  const position = controls.querySelector('.matrix-position');
+  if (position.textContent !== label) position.textContent = label;
+  const meter = controls.querySelector('.matrix-meter i');
+  meter.style.width = visible / columns * 100 + '%';
+  meter.style.left = (1-visible/columns) * 100 * scroller.scrollLeft / max + '%';
 }
+
+// Only the columns pan sideways. Follow the main vertical scroll until
+// the last concrete day so long actions never lose their subject headings.
+function pinMatrix() {
+  const frame = $('.matrix-scroll');
+  if (!frame) return;
+  const head = frame.querySelector('thead');
+  const edge = $('.switcher').getBoundingClientRect().bottom;
+  const controls = $('.matrix-navigation');
+  const limit = frame.querySelector('.direction-start').getBoundingClientRect().top;
+  const y = frame.getBoundingClientRect().top;
+  const offset = Math.max(0, Math.min(edge + controls.offsetHeight - y, limit - y - head.offsetHeight));
+  head.style.setProperty('--shift', Math.round(offset)+'px');
+  head.classList.toggle('pinned', offset > 0);
+}
+$('main').addEventListener('scroll',pinMatrix,{passive:true});
 
 // Fit a whole number of item columns so the last title stays readable.
 // The direction rows span the week and remain visible while the items scroll.
@@ -49,10 +103,14 @@ function fitMatrix() {
   const columns = table.querySelectorAll('.matrix-group').length;
   const style = getComputedStyle(table);
   const minWidth = Math.max(parseFloat(style.getPropertyValue('--min-item-width')), parseFloat(style.fontSize) * 7);
-  const visible = Math.max(1, Math.floor(available / minWidth));
+  const visible = Math.max(1, Math.min(columns,Math.floor(available / minWidth)));
+  scroller.dataset.visible = visible;
+  scroller.dataset.columns = columns;
+  $('.matrix-navigation').style.top = $('.switcher').offsetHeight + 'px';
   table.style.width = columns > visible ? (dayWidth + available * columns / visible) + 'px' : '100%';
   table.style.setProperty('--visible-width', available + 'px');
   syncMatrixControls();
+  pinMatrix();
 }
 const matrixObserver = new ResizeObserver(fitMatrix);
 function bindMatrix() {
@@ -60,6 +118,8 @@ function bindMatrix() {
   const scroller = $('.matrix-scroll');
   if (!scroller) return;
   matrixObserver.observe(scroller);
+  matrixObserver.observe($('.switcher'));
+  matrixObserver.observe(scroller.querySelector('thead'));
   fitMatrix();
   scroller.onscroll = syncMatrixControls;
   document.querySelectorAll('[data-column]').forEach(button => {
@@ -70,7 +130,32 @@ function bindMatrix() {
   });
 }
 
+// Older Android WebViews report positions behind the tab bar as tappable.
+// Bring the newly opened controls into the reading area. Never move a title
+// between taps of a double-tap, or pull the user back after a manual scroll.
+function revealTaskDetails(extra, waitForSecondTap = false) {
+  if (!extra) return;
+  const info = extra.closest('.task-info');
+  const main = $('main');
+  const y = main.scrollTop;
+  const reveal = () => {
+    if (!extra.isConnected || !extra.open || activeDialog || selection || Math.abs(main.scrollTop-y) > 1) return;
+    const frame = main.getBoundingClientRect(), rect = info.getBoundingClientRect();
+    const sticky = $('.sectiontitle') || $('.switcher');
+    const room = rect.top - frame.top - (sticky?.offsetHeight || 0) - 10;
+    const hidden = rect.bottom - frame.bottom + 16;
+    const delta = Math.min(room, hidden);
+    if (delta > 0) main.scrollBy({top:delta, behavior:reducedMotion() ? 'auto' : 'smooth'});
+  };
+  if (waitForSecondTap) setTimeout(reveal,430);
+  else requestAnimationFrame(reveal);
+}
+
 function bindPage() {
+  bindWater();
+  bindLetterLink();
+  bindOrder();
+  bindTrail();
   bindMatrix();
   const settingsButton = $('#settings');
   if (settingsButton) settingsButton.onclick = settings;
@@ -81,10 +166,22 @@ function bindPage() {
     if (selection) return;
     const day = $('.day-reference');
     openChat(day ? [elementRef(day)] : []);
+    if (!day) $('#input')?.focus({preventScroll:true});
   };
-  document.querySelectorAll('[data-check]').forEach(b => b.onclick = () => toggleAction(b));
+  const openPool = $('[data-open-pool]');
+  if (openPool) openPool.onclick = () => {
+    planView = 'pool';
+    switchPage('plan');
+  };
+  document.querySelectorAll('[data-check]').forEach(b => {
+    b.onclick = () => toggleAction(b);
+    const retry = b.closest('.task')?.querySelector('.recover-check');
+    if (retry) retry.onclick = () => toggleAction(b);
+  });
   document.querySelectorAll('[data-edit]').forEach((b) => {
-    let last = 0;
+    let last = 0, opened = false, pendingClose;
+    const extra = b.closest('.task-info')?.querySelector('.plan-card-extra') ||
+      b.querySelector('.plan-card-extra');
     b.onclick = (e) => {
       if (
         selection ||
@@ -92,11 +189,33 @@ function bindPage() {
           e.target.closest('summary,details,button') !== b)
       )
         return;
-      let now = performance.now();
-      if (e.detail === 0 || (last && now - last < 420)) {
+      const now = performance.now();
+      const second = last && now - last < 420;
+      clearTimeout(pendingClose);
+      if (e.detail === 0 || second) {
+        // Editing via a double tap must not leave behind a disclosure that
+        // was closed when the user started the gesture.
+        if (second && opened && extra) extra.open = false;
         last = 0;
         editTask(b.dataset.edit);
-      } else last = now;
+      } else {
+        last = now;
+        if (!extra) return;
+        opened = !extra.open;
+        if (opened) {
+          extra.open = true;
+          revealTaskDetails(extra,true);
+        } else {
+          // Near the bottom the browser would clamp scrollTop while folding
+          // the details, moving the second tap onto a different action.
+          const main = $('main');
+          const room = main.scrollHeight - main.clientHeight - main.scrollTop;
+          if (room >= extra.offsetHeight + 12) extra.open = false;
+          else pendingClose = setTimeout(() => {
+            if (extra.isConnected && !activeDialog && !selection) extra.open = false;
+          },420);
+        }
+      }
     };
     if (b.tagName !== 'BUTTON')
       b.onkeydown = (e) => {
@@ -105,6 +224,20 @@ function bindPage() {
           editTask(b.dataset.edit);
         }
       };
+  });
+  document.querySelectorAll('#page .task-info.has-details').forEach(info => {
+    const extra = info.querySelector('.plan-card-extra');
+    if (!extra) return;
+    extra.ontoggle = () => info.classList.toggle('revealed',extra.open);
+    extra.querySelector('summary').onclick = () => {
+      if (!extra.open && !selection) revealTaskDetails(extra);
+    };
+    if (info.closest('[data-edit]')) return;
+    info.onclick = e => {
+      if (selection || e.target.closest('button, details, [data-edit]')) return;
+      extra.open = !extra.open;
+      if (extra.open) revealTaskDetails(extra);
+    };
   });
   document.querySelectorAll('[data-detail-edit]').forEach(
     (b) =>
@@ -119,16 +252,9 @@ function bindPage() {
   document
     .querySelectorAll('[data-day]')
     .forEach((b) => (b.onclick = () => switchPlanDay(+b.dataset.day)));
-  document.querySelectorAll('[data-grow-day]').forEach((b) => {
-    const fn = () => selectGrowthDay(+b.dataset.growDay);
-    b.onclick = fn;
-    b.onkeydown = (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        fn();
-      }
-    };
-  });
+  bindMemories();
+  if ($('.revisit-point')) $('.revisit-point').onclick = reviewStep;
+  bindKeepsakes();
   document.querySelectorAll('[data-growth-panel]').forEach((d) =>
     d.addEventListener('toggle', () => {
       const id = d.dataset.growthPanel;

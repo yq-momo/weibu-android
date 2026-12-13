@@ -1,4 +1,5 @@
 let chatReadOnly = false;
+let composerObserver = null;
 let chatRequest = null,
   refreshChat = null;
 const quickActions = [
@@ -14,11 +15,22 @@ function quickPair(start) {
   return `<div class="quick-pair">${buttons.join('')}</div>`;
 }
 
+function carrier() {
+  return '<img class="carrier" src="@asset(swallow.webp)" alt="">';
+}
+
+function referenceKind(r) {
+  const kind = {action:'行动', pool:'待办', group:'事项', item:'事项', date:'日期', day:'日期',
+    calendar:'日程', event:'日程', knowledge:'理解', preference:'理解', period:'时段'}[r.type] || '引用';
+  const m = /^(?:\d{4})-(\d\d)-(\d\d)$/.exec(r.date || '');
+  return m && ['action','event','calendar'].includes(r.type) ? `${kind} ${+m[1]}/${+m[2]}` : kind;
+}
+
 function chatLayout() {
   return `<div id="chatHelp" class="chat-help" hidden>
     <p>告诉微步你想做的事。需要你确认的提案会列出具体改动。</p>
     <p id="chatHelpConnection" hidden></p>
-    <p>想聊某件事时，长按右下角的聊天按钮，选好对象后再点一次。也可以点下面的「引用页面内容」。</p>
+    <p>长按页面右下角的「微步」，选好想聊的内容，再点一次就能带进对话。也可以直接点「引用」。</p>
     <button class="text-button" data-choose-refs>引用页面内容</button>
     <p>下滑标题或点关闭回到页面。未发送的草稿只在本次打开应用期间保留。</p>
   </div>
@@ -27,13 +39,21 @@ function chatLayout() {
     <div id="approvalList" hidden></div>
     <div id="chatJobList" hidden></div>
     <div class="chat-empty">
-      <img src="@asset(swallow.webp)" alt="">
-      <h3>今天想从哪里开始？</h3>
+      ${carrier()}
+      <h3 id="chatOpening">今天想从哪里开始？</h3>
+      <p id="firstExample" hidden>比如「周五去图书馆还书，顺路取快递」</p>
       <p id="chatIntro">记下一件小事，或说说最近在忙什么。</p>
+      <button id="connectFromChat" class="text-button" hidden>设置 AI 连接 ${icon('arrow',16)}</button>
       <button class="text-button" data-choose-refs>${icon('link', 18)}引用页面内容</button>
+      <small class="hold-hint">也可以在页面上长按右下角的「微步」</small>
     </div>
   </div>
   <button id="appendPrompt" class="text-button" hidden></button>
+  <div class="draft-mode" id="draftMode" hidden>
+    <span id="modeName" role="status"></span>
+    <button id="endEntry" hidden></button>
+    <button id="swapDraft" hidden></button>
+  </div>
   <div class="refs" id="refs" role="group" aria-label="引用对象"></div>
   <div class="quick-actions" role="group" aria-label="常用表达">
     ${quickPair(0)}${quickPair(2)}
@@ -61,33 +81,100 @@ async function explainConnection() {
     const config = await readModelConfig();
     if (!intro.isConnected) return;
     chatReadOnly = Boolean(config.readOnly);
-    if (config.configured) return;
+    if (config.configured) {
+      window.WeibuQueueUI?.draw();
+      return;
+    }
     intro.textContent = support.textContent = chatReadOnly
-      ? '离线体验只保存消息，不会生成 AI 回复。'
-      : '消息会先保存。到「生长 → 设置 → AI 连接」配置模型后，微步才会回复。';
+      ? '离线体验只保存消息。\n微步不会回复或更改安排。'
+      : '消息先保存，不改安排。\n连上 AI 后再处理。';
+    if (!chatReadOnly) {
+      const configure = $('#connectFromChat');
+      configure.hidden = false;
+      configure.onclick = () => {
+        closeSheet();
+        modelSettings(true);
+      };
+    }
     support.hidden = false;
-    if (chatReadOnly) window.WeibuQueueUI?.draw();
+    window.WeibuQueueUI?.draw();
   } catch {
     // Availability is advisory. A local read failure must not block the composer.
   }
 }
 
-function openChat(refs = [], prefill = '', entry = null) {
-  const deferPrompt = Boolean(prefill && state.draft.trim() && !state.draft.includes(prefill));
+function currentDraft() {
+  if (!state.draft && !state.draftRefs.length) return null;
+  return { text:state.draft, refs:state.draftRefs.slice(), context:state.draftContext };
+}
+function restoreDraft(draft) {
+  state.draft = draft?.text || '';
+  state.draftRefs = draft?.refs.slice() || [];
+  state.draftContext = draft?.context || null;
+}
+function draftName(entry) {
+  if (entry?.type === 'review') return '复盘';
+  if (entry?.type === 'correctPreference') return '纠正理解';
+  if (entry?.type === 'definePreference') return '补充理解';
+  return '普通对话';
+}
+function openChat(refs = [], prefill = '', entry = null, extend = false) {
+  // Quoting a new object from the app begins an ordinary message. Only
+  // the composer's own reference picker extends a special draft. Never
+  // classify the user's words to decide whether a review may write data.
+  if (!extend && refs.length && !entry && !prefill && state.draftContext?.entry) {
+    const ordinary = state.parkedDrafts.findIndex(d => !d.context?.entry);
+    const next = ordinary < 0 ? null : state.parkedDrafts.splice(ordinary,1)[0];
+    const draft = currentDraft();
+    if (draft) state.parkedDrafts.unshift(draft);
+    restoreDraft(next);
+  }
+  const samePrompt = prefill === state.draft &&
+    JSON.stringify(state.draftContext?.entry || null) === JSON.stringify(entry) &&
+    JSON.stringify(state.draftRefs.map(refKey)) === JSON.stringify(refs.map(refKey));
+  const deferPrompt = Boolean(prefill && currentDraft() && !samePrompt);
   const mergeRefs = (a, b) => [...new Map([...a, ...b].map(r => [refKey(r), r])).values()];
-  let entryContext = state.draft.trim() && state.draftContext
+  let entryContext = currentDraft() && state.draftContext
     ? { ...state.draftContext }
     : pageContext();
   if (entry && !deferPrompt) entryContext = { ...pageContext(), entry };
   activeRefs = mergeRefs(state.draftRefs, deferPrompt ? [] : refs);
-  if (prefill && !state.draft.trim()) state.draft = prefill;
+  if (prefill && !deferPrompt) state.draft = prefill;
   help = false;
-  openSheet('与微步聊聊', chatLayout(), 'chat');
+  openSheet(carrier() + '<span>与微步聊聊</span>', chatLayout(), 'chat');
   const input = $('#input'), send = $('#send');
   input.value = state.draft;
+  const messages = $('#messages'), headQuote = $('.head-quote');
+  const showQuoteTool = () => {
+    const em = parseFloat(getComputedStyle(messages).fontSize);
+    const compact = messages.clientHeight < 18.5 * em;
+    messages.classList.toggle('compact-entry',compact);
+    messages.classList.toggle('tiny-entry',messages.clientHeight < 7 * em);
+    const ongoing = !!messages.querySelector(':scope > :not([hidden]):not(.chat-empty)');
+    headQuote.hidden = !compact && !ongoing;
+    messages.closest('.chat-sheet')?.classList.toggle('ongoing', ongoing || compact);
+    messages.closest('.chat-sheet')?.classList.toggle('considering', !!messages.querySelector('.approval-card'));
+  };
+  showQuoteTool();
+  composerObserver?.disconnect();
+  // The IME can change the height cap without an input event. Recompute in
+  // whole lines only when the available width, text metrics or cap change.
+  let inputMeasure = '';
+  composerObserver = new ResizeObserver(() => {
+    if (!input.isConnected) return;
+    showQuoteTool();
+    const css = getComputedStyle(input);
+    const next = [input.offsetWidth,css.maxHeight,css.fontSize,css.lineHeight].join('/');
+    if (inputMeasure && inputMeasure !== next) sizeInput(false);
+    inputMeasure = next;
+  });
+  composerObserver.observe(messages);
+  composerObserver.observe(input);
+  new MutationObserver(showQuoteTool).observe(messages,{childList:true, attributes:true,
+    subtree:true, attributeFilter:['hidden']});
   if (deferPrompt) {
     const append = $('#appendPrompt');
-    append.textContent = '添加到草稿 · ' + prefill;
+    append.textContent = '加入' + draftName(entry) + '草稿 · ' + prefill;
     append.hidden = false;
     append.onclick = () => {
       activeRefs = mergeRefs(activeRefs, refs);
@@ -101,19 +188,68 @@ function openChat(refs = [], prefill = '', entry = null) {
   }
   document.querySelectorAll('[data-choose-refs]').forEach(button => button.onclick = () => {
     closeSheet();
-    enterSelection();
+    enterSelection(true);
   });
 
   const {renderMessages, refreshChatJobs, refreshApprovals, isJobBusy, stopWaiting, sendDirect} =
     createChatHistory(input, syncSend);
+  function renderMode() {
+    const tag = entryContext.entry;
+    const review = tag?.type === 'review';
+    const mode = $('#draftMode'), exit = $('#endEntry'), swap = $('#swapDraft');
+    const waiting = state.parkedDrafts[0];
+    mode.hidden = !tag && !waiting;
+    $('#sheet').dataset.mode = tag?.type || 'ordinary';
+    $('#modeName').textContent = review ? '复盘 · 只读' : draftName(tag);
+    exit.hidden = !tag;
+    exit.textContent = review ? '退出复盘' : '切换到普通对话';
+    swap.hidden = !waiting;
+    swap.textContent = waiting ? '换回' + draftName(waiting.context?.entry) + '草稿' : '';
+    if (state.parkedDrafts.length > 1) swap.textContent += ' · 另有' + state.parkedDrafts.length + '份';
+    $('#chatOpening').textContent = review ? '一起回看，不会改动安排' :
+      tag ? '哪一点需要重新理解？' :
+      activeRefs.length ? '带上这些，一起聊聊' : '今天想从哪里开始？';
+    const first = !tag && !activeRefs.length && page === 'today' && !tasks().length && !pool.length;
+    $('#firstExample').hidden = !first;
+    if (first) $('#chatOpening').textContent = '想记下什么？';
+    input.placeholder = review ? '想从哪里开始回看？' : '想和微步说些什么？';
+  }
+  $('#endEntry').onclick = () => {
+    entryContext = pageContext();
+    renderMode();
+    inputState();
+  };
+  $('#swapDraft').onclick = () => {
+    if (!state.parkedDrafts.length || chatRequest || isJobBusy()) return;
+    const next = state.parkedDrafts.shift();
+    const draft = currentDraft();
+    if (draft) state.parkedDrafts.push(draft);
+    restoreDraft(next);
+    entryContext = state.draftContext || pageContext();
+    activeRefs = state.draftRefs.slice();
+    input.value = state.draft;
+    $('#appendPrompt').hidden = true;
+    renderRefs();
+    inputState();
+  };
   function renderRefs() {
+    renderMode();
     const host = $('#refs');
+    host.classList.remove('show-reference');
     host.innerHTML = activeRefs
       .map(
         (r, i) =>
-          `<span class="chip"><svg class="ref-link" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M8 7l2-2a3 3 0 0 1 4 4l-2 2M12 13l-2 2a3 3 0 0 1-4-4l2-2m0 3 4-4"/></svg><span class="ref-label" title="${esc(r.label)}">${esc(r.label)}</span><button data-remove="${i}" aria-label="移除引用 ${esc(r.label)}">${chatGlyph('close')}</button></span>`,
+          `<span class="chip"><button class="ref-label" aria-expanded="false" title="${esc(r.label)}">
+            <small>${esc(referenceKind(r))}</small><span>${esc(r.label)}</span></button>
+            <button data-remove="${i}" aria-label="移除引用 ${esc(r.label)}">${chatGlyph('close')}</button></span>`,
       )
       .join('');
+    host.querySelectorAll('.ref-label').forEach(button => button.onclick = () => {
+      const on = button.getAttribute('aria-expanded') !== 'true';
+      host.classList.toggle('show-reference',on);
+      host.querySelectorAll('.ref-label').forEach(other => other.setAttribute('aria-expanded', String(other === button && on)));
+      button.scrollIntoView({block:'nearest',inline:'nearest'});
+    });
     host.querySelectorAll('[data-remove]').forEach(
       (b) =>
         (b.onclick = () => {
@@ -124,18 +260,21 @@ function openChat(refs = [], prefill = '', entry = null) {
     );
   }
   let inputMotion = null;
-  function sizeInput() {
+  function sizeInput(animate = true) {
     const old = input.getBoundingClientRect().height;
     if (inputMotion) {
       inputMotion.cancel();
       inputMotion = null;
     }
     input.style.height = '36px';
-    const max = parseFloat(getComputedStyle(input).maxHeight) || 132;
-    const h = Math.min(max, Math.max(36, input.scrollHeight));
+    const css = getComputedStyle(input);
+    const max = parseFloat(css.maxHeight) || 132;
+    const line = parseFloat(css.lineHeight), padding = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
+    const lines = Math.max(1, Math.floor((max-padding)/line));
+    const h = Math.min(Math.ceil(lines*line+padding), Math.max(36, input.scrollHeight));
     input.style.height = h + 'px';
     input.style.overflowY = input.scrollHeight > h ? 'auto' : 'hidden';
-    if (Math.abs(old - h) > 3 && !reducedMotion() && input.animate) {
+    if (animate && Math.abs(old - h) > 3 && !reducedMotion() && input.animate) {
       inputMotion = input.animate([{ height: old + 'px' }, { height: h + 'px' }], {
         duration: 190,
         easing: 'cubic-bezier(.22,.8,.25,1)',
@@ -161,7 +300,7 @@ function openChat(refs = [], prefill = '', entry = null) {
     }
     state.draft = input.value;
     state.draftRefs = activeRefs.slice();
-    state.draftContext = state.draft.trim() ? { ...entryContext } : null;
+    state.draftContext = state.draft || activeRefs.length ? { ...entryContext } : null;
     syncSend();
   }
   refreshChat = (force = false) => {
@@ -197,7 +336,7 @@ function openChat(refs = [], prefill = '', entry = null) {
   }
   requestAnimationFrame(() => {
     const m = $('#messages');
-    if (m && activeDialog === 'chat') m.scrollTop = m.scrollHeight;
+    if (m && activeDialog === 'chat') showChatEnd(m);
   });
   $('#help').setAttribute('aria-controls', 'chatHelp');
   $('#help').onclick = () => {
@@ -261,9 +400,11 @@ function openChat(refs = [], prefill = '', entry = null) {
       notify('暂时无法发送，草稿已保留');
       return;
     }
+    dismissNotice('approval');
     input.value = '';
     activeRefs = [];
     entryContext = pageContext();
+    $('#appendPrompt').hidden = true;
     renderRefs();
     inputState();
     if (!window.WeibuQueueUI) await sendDirect(m);

@@ -4,7 +4,7 @@ function seedIcon() {
     <g class="seed-chat">${icons.ai}</g>
     <g class="seed-target"><path d="M6 6l12 12M6 18L18 6"/></g>
     <g class="seed-confirm">${icons.check}</g>
-  </svg><span class="seed-count" aria-hidden="true"></span>`;
+  </svg><span class="fab-label" aria-hidden="true">微步</span><span class="seed-count" aria-hidden="true"></span>`;
 }
 
 const allowedTypes = {
@@ -105,7 +105,10 @@ function updateSelection() {
     let btn = document.getElementById(id);
     if (btn) btn.disabled = selection;
   }
-  document.querySelectorAll('[data-review-kind], [data-open-chat]').forEach(b => b.disabled = selection);
+  document.querySelectorAll('[data-review-kind], .begin-review, [data-award-day], [data-open-chat]').forEach(b => b.disabled = selection);
+  document.querySelectorAll('[data-grip], [data-nudge], [data-look-back], [data-letter], [data-open-trail], [data-change-goal]').forEach(b => {
+    b.disabled = selection || b.dataset.blocked === 'true';
+  });
 }
 $('#page').addEventListener('click', selectionCapture, true);
 function selectionCapture(e) {
@@ -134,7 +137,10 @@ $('#page').addEventListener('keydown', (e) => {
     e.target.click();
   }
 });
-function enterSelection() {
+let extendDraft = false;
+function enterSelection(fromComposer = false) {
+  releaseOrder();
+  extendDraft = fromComposer;
   selection = true;
   syncAndroidBack();
   selected.clear();
@@ -159,6 +165,7 @@ fab.addEventListener('keydown', e => {
 let holdStart = null,
   suppressUntil = 0;
 function cancelHold() {
+  fab.classList.remove('holding');
   clearTimeout(holdTimer);
   holdTimer = null;
   holdStart = null;
@@ -167,9 +174,11 @@ fab.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || !e.isPrimary) return;
   suppressUntil = 0;
   holdStart = { x: e.clientX, y: e.clientY };
+  if (!selection) fab.classList.add('holding');
   holdTimer = setTimeout(() => {
     if (!holdStart) return;
     suppressUntil = performance.now() + 1500;
+    fab.classList.remove('holding');
     if (!selection) enterSelection();
   }, 480);
 });
@@ -185,7 +194,8 @@ fab.onclick = () => {
   }
   if (selection) {
     let refs = [...selected.values()];
+    const continuing = extendDraft;
     leaveSelection();
-    if (refs.length) openChat(refs);
+    if (refs.length) openChat(refs, '', null, continuing);
   } else openChat();
 };

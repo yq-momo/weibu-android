@@ -31,8 +31,9 @@ function modelFields() {
   </div>`;
 }
 
-async function modelSettings() {
+async function modelSettings(fromChat = false) {
   settingsPanel('AI 连接', modelFields());
+  if (fromChat === true) $('#back').onclick = () => openChat();
   const endpoint = $('#modelEndpoint'), name = $('#modelName'), key = $('#modelKey'),
     status = $('#modelStatus'), test = $('#testModel'), save = $('#saveSetting');
   const fields = [endpoint, name, key];
@@ -126,6 +127,7 @@ async function modelSettings() {
         showError(result.error || '配置未保存，请检查后重试。');
       } else {
         closeSheet(true);
+        if (fromChat === true) openChat();
         notify('已保存模型配置');
       }
     } catch {

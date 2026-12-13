@@ -1,37 +1,37 @@
 ---
 name: "微步"
-description: "日常行动的青瓷生活刊物"
+description: "微步的江岸、套色纸笺与行动路径"
 colors:
-  pine: "#146657"
-  deep: "#114e45"
-  water: "#356177"
-  clay: "#a04529"
-  sun: "#df7749"
-  danger: "#a03532"
-  paper: "#faf9f4"
-  surface: "#fffefa"
-  ink: "#1d332f"
-  muted: "#586b67"
-  mist: "#e3efe9"
-  air: "#edf4ef"
-  wash: "#e9f1f4"
-  line: "#dce2db"
-  rim: "#bdccc4"
+  pine: "#086360"
+  deep: "#10484f"
+  water: "#315e72"
+  clay: "#a34221"
+  sun: "#e4652e"
+  danger: "#9f342c"
+  paper: "#fbf8f0"
+  surface: "#fffdf7"
+  ink: "#143342"
+  muted: "#51666c"
+  mist: "#d9ede3"
+  air: "#edf2e9"
+  wash: "#e5eef1"
+  line: "#daded2"
+  rim: "#aec3b9"
 typography:
   display:
     fontFamily: "Weibu Song, Songti SC, Noto Serif CJK SC, STSong, serif"
-    fontSize: "clamp(2rem, 9.8vw, 2.65rem)"
+    fontSize: "min(9vw, 2.2rem)"
     fontWeight: 600
-    lineHeight: 1.42
+    lineHeight: 1.23
     letterSpacing: "0.025em"
   headline:
     fontFamily: "Weibu Song, Songti SC, Noto Serif CJK SC, STSong, serif"
-    fontSize: "1.875rem"
+    fontSize: "2rem"
     fontWeight: 600
     lineHeight: 1.35
   title:
     fontFamily: "Weibu Song, Songti SC, Noto Serif CJK SC, STSong, serif"
-    fontSize: "1.18rem"
+    fontSize: "1.36rem"
     fontWeight: 600
     lineHeight: 1.35
     letterSpacing: "0.035em"
@@ -52,8 +52,9 @@ rounded:
   lg: "16px"
   control: "14px"
   pill: "18px"
-  garden: "22px"
-  composer: "22px"
+  letter: "2px"
+  entry: "28px"
+  composer: "27px"
   sheet: "24px"
   circle: "50%"
 spacing:
@@ -73,166 +74,106 @@ components:
     padding: "0 12px"
     height: "44px"
   navigation-active:
-    backgroundColor: "{colors.mist}"
     textColor: "{colors.pine}"
     typography: "{typography.label}"
-    rounded: "{rounded.pill}"
+    rounded: "{rounded.md}"
     height: "56px"
   chip-reference:
-    backgroundColor: "{colors.wash}"
+    backgroundColor: "#e8f0ec"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    padding: "0 0 0 10px"
+    height: "44px"
+  chip-action:
     textColor: "{colors.water}"
     rounded: "{rounded.md}"
-    padding: "0 0 0 12px"
-    height: "42px"
-  chip-action:
-    backgroundColor: "{colors.mist}"
-    textColor: "{colors.deep}"
-    typography: "{typography.label}"
-    rounded: "{rounded.md}"
-    padding: "6px 10px"
+    padding: "6px 5px"
+    height: "44px"
   input-composer:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.composer}"
-    padding: "6px 6px 6px 13px"
+    padding: "5px 5px 5px 15px"
   task-row:
     textColor: "{colors.ink}"
-    padding: "15px 0"
-  growth-garden:
-    backgroundColor: "#e8f1e9"
+    padding: "13.5px 0 14.5px"
+  growth-water:
+    backgroundColor: "#042f4e"
+    textColor: "#fffae8"
+  chat-entry:
+    backgroundColor: "#e1f0e7"
     textColor: "{colors.deep}"
-    rounded: "{rounded.garden}"
-    padding: "18px 14px 15px"
-  chat-fab:
-    backgroundColor: "{colors.pine}"
-    textColor: "white"
-    rounded: "{rounded.circle}"
-    size: "clamp(50px, 14vw, 56px)"
+    rounded: "{rounded.entry}"
+    height: "46px"
+  goal-seal:
+    textColor: "#a3391c"
+    rounded: "{rounded.letter}"
+  letter:
+    backgroundColor: "#fcf7e9"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.letter}"
+  review:
+    backgroundColor: "{colors.air}"
+    textColor: "{colors.ink}"
 ---
 
-# Design System: 微步
+# 微步的江岸与纸笺
 
-## Overview
+## 方向
 
-**Creative North Star: "日常行动的青瓷生活刊物"**
+把一段真实的时间交还给人。
 
-产品既定方向是轻松、清晰、文艺，并兼顾人文刊物的阅读感、自然生活气息与日常操作效率。微步保留今日、规划、生长三个主区域及其核心业务，设计系统描述界面的视觉表达。
+微步受托安排日常，人可以顺着今天的路走，也能随时改主意。下面记录这版候选的设计判断。[产品规则](design/product/README.md) 单独维护。
 
-本版设计选择以暖纸色底、瓷釉松绿、湖青时刻信息和少量暖橙事件标记呈现这一方向。宋体用于问候与分区标题，系统无衬线用于行动文字、日程和控件。海岸插画与叶片图联系生活气息和真实页面状态，列表留有呼吸感，并通过细线、浅色面和渐进展开承载结构。
+- 第一次看见开阔的江面。等有了安排，问候、日期和短日程写在岸边，水色逐渐退入纸面。
+- 一组行动完成，水上多一条船。基本目标达成，印记和小笺就出现。继续走，留下另外的收获。
+- 翻看七天时，能从水面、收藏或一句话里，认出做过的事。回看由人发起，哪里理解得不准，可以直接指出来。
 
-**Key Characteristics:**
-- 暖纸色留白，松绿突出当前行动，湖青承接时间和辅助事实。
-- 宋体标题带来阅读感，系统无衬线让操作信息清楚易读。
-- 待办保持开放列表，叶片呈现行动记录，导航、行动和交流入口始终清楚。
+## 颜色与文字
 
-## Colors
+暖纸承载正文，墨蓝用于行动名称。青绿标出当前一步和可执行的操作，湖青用于时刻和事实，柿色留给印记、时间点和少量日程标记。红色提示错误与风险。每个状态同时有形状、文字或明确的位置。遮住画里的光，进度仍然读得出。
 
-暖纸、青绿、湖青与暖橙构成低饱和的生活色谱。颜色各司其职，少量暖色留给事件与提醒。
+问候、分区、笺上的日期用宋体。随包的 [Noto Serif SC 600 子集](frontend/assets/README.md) 只负责固定标题。行动名称、聊天、认知与操作使用系统无衬线。相邻时刻和分钟数用等宽数字，缺时长就留空。位置比空格更能对齐数字。
 
-### Primary
-- **瓷釉松绿**用于当前导航、可执行操作、完成态和行动进度。深松绿负责标题与高强调文本。
+## 构图与操作
 
-### Secondary
-- **湖青与浅湖雾**用于日程时刻、事实元信息和引用标记，让时间及辅助内容与行动主色分层。
+以 680 px 为主栏上限。左右页边距随屏宽变化。相邻行复用名称、预计时间和展开箭头的对齐线。给触控区留出 44 px 左右的宽高，看得见的图形可以更小。正文优先换行，窄屏可把时长移到下一行。大字和窄屏需要分别在浏览器、系统 WebView 检查。
 
-### Tertiary
-- **陶土赭与暖橙**分别承接临近截止等上下文提示，以及现实日程、提醒和成长细节。状态红只用于错误或破坏性状态。
+底部三项导航与有名称的交流入口并排。选中态由图标、字重和色彩共同表示。长按交流入口能选择对象，普通点按进入聊天，聊天中也有明确的引用入口。抽屉保留标题和关闭键，纸笺另有固定的前后翻页和回看操作。导航、键盘、系统安全区都计入可视高度。
 
-### Neutral
-- **暖纸白与瓷白**用于主阅读底色、导航和面板表面。
-- **松墨与灰绿**用于正文标题和次级说明。
-- **浅瓷青、浅雾绿与浅湖雾**作为当前项、详情区域和引用对象的轻量底色。
-- **纸边灰与青灰描边**用于行间分隔、输入描边和辅助引导。
-- **白色**用于主要操作上的反差文字和确认符号。
+### 今日
 
-### Named Rules
-**The Role Color Rule.** 松绿用于当前行动与完成状态。湖青标记时间和补充事实，暖橙用于日程标记、提醒和成长细节。
+只有一两条短日程且没有地点和备注时，日程随日期排入江岸左侧。长标题或更多内容独占下方通栏。问候和水面随业务时区更新。无行动也无日程时，风景可以占据更大面积。
 
-## Typography
+推荐的下一项用双圈和稍重的字。左侧圆点管完成，正文与箭头管展开。确认写入后才划去行动。基本目标计整组，额外行动保留独立反馈。达标后的小笺可直接翻看。展开后能看标准、备注和所属事项。进入进展时保留来源行动的落点。
 
-**Display Font:** Weibu Song（内嵌 Noto Serif SC 600，回退到系统宋体）
-**Body Font:** 系统无衬线中文栈（按系统已有字体回退）
-**Label/Mono Font:** 标签沿用正文无衬线，不另设等宽字体。
+### 规划
 
-**Character:** 衬线为问候与章节带来刊物感。无衬线让任务标题、日程和控件保持清楚、直接。字重集中在常规与半粗，层级主要由字号、间距和颜色建立。
+日历上的时间尺表示现实约束。列表左侧留给顺序，任务正文沿用今日的层级。提起一组时相邻行动为它让位，释放后对齐落点。只能在同一区域调序。改目标另行预览与确认，已开始的组保留原有归属。
 
-### Hierarchy
-- **Display:** 页面问候使用衬线，问候标题随视口增长。
-- **Headline:** 规划页主标题采用衬线并控制在单行阅读节奏。
-- **Title:** 主要分区标题使用衬线，卡片、待办和操作标题保持无衬线。
-- **Body:** 日程说明、行动名称和详情正文使用系统无衬线，根字号与行距以 frontmatter 为准。
-- **Label:** 导航、时间和小型辅助信息使用无衬线及等宽数字，不强制全大写。
+全局矩阵对齐日期和事项。事项多时保留固定日期列、随滚动移动的列头与可见范围。近期行动和远期方向分段。未定待办放在有索引的纸页上，待安排和待推进分别给出下一步。
 
-### Named Rules
-**The Type Roles Rule.** 用宋体展示问候和分区标题。行动名、正文、时间与控件使用无衬线，让阅读感与辨认效率保持平衡。
+### 生长与一日笺
 
-## Layout
+七列水面一列一天，日期、船和被选中的水光在一起。小笺的风景随日期和真实勾选分钟重绘。拨回早晨，水上看到当时的船，下面仍可读整日的记录。缺少时间时保留事实，空白日保留风景。
 
-页面以居中的窄幅应用框承载移动优先内容，最大宽度为 680px，页面内边距随屏宽伸缩。主内容纵向滚动，底部三项导航固定在应用框内，交流入口独立悬浮。小于 360px 时压缩日程、周历和生长区的密度。日历矩阵保留横向滚动，桌面宽度仍维持阅读窄幅。列表使用开放行与细分隔线，展开详情后出现浅色分组面板。空数据区域留白并提供可执行入口。
+先呈现一枚已获得的纪念物。翻到背面看日期，再沿着那一天回到小笺。全部收藏只展示已获得的部分。接下来用真实的一步或选中的日期发起只读复盘。再往下读微步记住的一句话，查看它的出处、用途和纠正入口。留给展开区的是更多记录和其他选择。
 
-## Elevation & Depth
+### 交流
 
-系统以纸色、浅雾色和细描边做平面分层。阴影保持柔和，集中在底部抽屉、悬浮交流入口、成就提示和桌面应用框。它们用于把临时或可操作的层从阅读底面轻轻抬起，常驻待办仍保持平面。
+燕子衔接回看与交流。引用附带对象类型，点名称展开，点旁边的按钮移除。输入区随文字和键盘调整。消息保存、排队、处理中、待确认、已写入和未修改各有自己的文字。只有业务回执可以证明结果。
 
-### Shadow Vocabulary
-- **底部抽屉**采用由上缘扩散的低对比投影，随模态面板出现。
-- **交流入口**在圆形按钮下方使用轻柔投影，从固定导航附近分离出来。
-- **成就提示**使用较宽的柔影呈现一次性反馈，不扩展到日常列表。
-- **桌面应用框**在宽屏环境下使用低对比外缘阴影，界定窄幅应用。
+提案对齐旧值和拟议值。跨日时把日期和是否计入基本目标分开写。批量提案逐条保留原始详情，确认操作针对整批。短屏先给提案留空间。失败时保留可核对的内容和重试路径。
 
-### Named Rules
-**The Soft Lift Rule.** 优先用纸面、浅色层次和细分隔建立深度。柔和阴影只提升底部面板、悬浮交流入口和短暂反馈。
+## 纸面、层次和动态
 
-## Shapes
+常驻内容用留白、对齐和少量细线分组。投影标出暂时离开平面的物件，如提起的行动、翻看的纸笺和悬于背景上的输入面板。小笺边缘近直角，输入框和交流入口更圆润。
 
-常用按钮与小分组采用温和的小圆角。周历日期和花园使用更完整的圆角，底部面板的上角更大。完成勾选、导航图标底座和悬浮交流入口使用圆形或胶囊轮廓。聊天引用是浅色胶囊，消息气泡保留不对称角，避免所有内容都套用同一张卡片形状。
+勾选先落笔，整组完成后纸船才向水面移动。轻触水面会有涟漪。读者可以随时继续操作。系统要求减少动态时直接呈现最终状态，保留时间、正文、印记、按键和焦点。
 
-## Components
+## 检查方法
 
-组件语气克制、清楚，先让触控区易辨认，再让内容通过细线、字重和颜色区分。
-
-### Buttons
-- **Shape:** 主要保存动作使用柔和中圆角，静默文字操作保持轻量、清晰。
-- **Primary:** 松绿填色、白色文字，与浅底文字按钮形成主次。
-- **Hover / Focus:** 悬停转为深松绿。键盘焦点使用湖青描边，触屏按下有轻微缩放。
-- **Secondary / Ghost:** 文字按钮不加实体底色，仅在交互状态获得浅雾底色。
-
-### Chips
-- **Style:** 快捷表达使用浅瓷青底和深绿文字。已选引用使用浅湖雾底、湖青文字，并保留移除触点。
-- **State:** 引用名称单行截断，便于窄屏多选对象时保持行内阅读。
-
-### Cards / Containers
-- **Corner Style:** 花园面板和底部抽屉采用不同层级的圆角。
-- **Background:** 多数待办和日程保持纸色。花园、详情与对话帮助使用浅雾面。
-- **Shadow Strategy:** 常驻内容依靠细线与色面。阴影只表示浮层、悬浮入口和短暂反馈。
-- **Internal Padding:** 面板边距遵循页面内边距，小块内容采用紧凑留白。
-
-### Inputs / Fields
-- **Style:** 输入框采用瓷白底、青灰描边、胶囊形边角，文本域可纵向增高。
-- **Focus:** 输入区域获得焦点时描边转为松绿，焦点状态由整个输入容器的描边变化承载。
-- **Error / Disabled:** 校验错误使用状态红，不可用控件降低对比但仍保留标签。
-
-### Navigation
-- 底部固定三个等分入口，图标位于胶囊色底上方，活动项用松绿和较高字重表达。常态图标与标签使用灰绿，导航切换遵循短促、轻柔的位移淡入。
-
-### Today Action Row
-- 待办以开放式单行内容串接。左侧圆形触点负责完成或撤销，右侧显示行动名、准则和时长。完成后降为次级色并保留划线状态，行动单位之间以藤线和叶片进度建立联系。
-
-### Growth Garden
-- 七日图把真实完成的行动单元映成叶片。花园以浅雾绿作单独分组，日期、选择状态和当日记录同时可读。空白日不伪造叶片。
-
-### Floating Chat Entry
-- 交流入口固定于右下，独立于三项主导航。圆形松绿底和白色线性图标保持高辨识度，长按选择对象时切换为浅色选择态。
-
-## Do's and Don'ts
-
-### Do:
-- Do 用松绿标出当前导航和主要行动，用湖青承载时间及辅助事实，用暖橙点出日程和成长提示。
-- Do 让标题使用衬线、操作文字使用系统无衬线，并保留真实成长记录对应的叶片视觉。
-- Do 用开放行、细分隔和浅色分组维持阅读节奏，圆角面板留给花园、引用和对话等需要成组的内容。
-- Do 为触控动作保留清楚的焦点状态，并尊重减少动态效果偏好。
-
-### Don't:
-- Don't 把每条日程和每项待办都包成独立描边卡片。这会压缩页面呼吸感。
-- Don't 让装饰叶片或插画替代真实完成记录，也不要让插画抢过行动文字。
-- Don't 将暖橙扩展成大面积底色，或用它代替当前项的松绿识别。
+- 临时隐藏场景，检查视线能否沿行动、时间与展开入口移动。
+- 同时试先做自选、完成基本目标、再做一步、后来新增自选、主动撤销。不能通过拆小行动增加船数。
+- 在空白日、一日多组、长标题、同一分钟、没有可靠时间和记录过期时检查页面。未知时间不能补成看似精确的时刻。
+- 让小屏、放大字号、横屏和键盘参与检查。交互录屏、界面截图和数据库结果分别说明不同事实。

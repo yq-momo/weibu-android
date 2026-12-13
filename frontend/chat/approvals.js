@@ -1,3 +1,14 @@
+// History and pending decisions have independent request lifetimes. A
+// proposal already on screen supersedes the waiting control for that
+// exact job, even when the next chat-history read has not arrived yet.
+function reconcileDelivery(messages) {
+  const ids = new Set([...messages.querySelectorAll('[data-proposal-job]')].map(n => n.dataset.proposalJob));
+  if (!ids.size) return;
+  messages.querySelectorAll('[data-waiting-job]').forEach(n => {
+    if (ids.has(n.dataset.waitingJob)) n.remove();
+  });
+}
+
 // Only a recorded server proposal can produce an approval. Keep the original
 // revision with the card, including when the business snapshot changes.
 function createApprovalPanel(isBusy) {
@@ -13,11 +24,14 @@ function createApprovalPanel(isBusy) {
     setKnowledge: '更新个人知识',
     retireKnowledge: '停用个人知识',
     createItem: '新增事项',
+    deleteAction: '删除行动',
+    replaceActions: '替换行动',
+    deleteItem: '删除事项',
     decompose: '拆解行动',
     schedule: '安排行动',
     unschedule: '取消安排',
     moveUnit: '移动安排',
-    reorderPlan: '调整顺序',
+    reorderPlan: '调整当日安排',
     suspend: '挂起事项',
     resume: '恢复事项',
     editAction: '修改行动',
@@ -48,11 +62,13 @@ function createApprovalPanel(isBusy) {
     estimated_minutes: '预计分钟',
     method_scope: '方法范围',
     hold_reason: '挂起原因',
-    is_baseline: '保底',
+    is_baseline: '基本目标',
+    baselineCount: '基本目标单元数',
     position: '位置',
     units: '计划单元',
     day: '日期',
     actions: '行动',
+    memberTitles: '单元内的行动',
     actionIds: '行动编号',
     itemId: '事项编号',
     knowledgeId: '知识编号',
@@ -63,7 +79,7 @@ function createApprovalPanel(isBusy) {
     outcome: '完成目标',
     validUntil: '有效至',
     valid_until: '有效至',
-    baseline: '保底',
+    baseline: '基本目标',
     protection: '保护',
     holdReason: '挂起原因',
     holdKind: '挂起类型',
@@ -96,9 +112,12 @@ function createApprovalPanel(isBusy) {
           messages && messages.scrollHeight - messages.scrollTop - messages.clientHeight < 100;
       host.textContent = '';
       host.hidden = !data.approvals.length;
+      if (data.approvals.length) dismissNotice('approval');
       for (const a of data.approvals) {
         const card = document.createElement('section');
         card.className = 'approval-card';
+        card.dataset.proposalJob = a.id;
+        card.classList.toggle('stale', a.stale);
         const title = document.createElement('strong');
         title.textContent = a.stale ? '提案已过期 · 未执行' : '待你确认 · 尚未写入';
         card.append(title);
@@ -109,6 +128,8 @@ function createApprovalPanel(isBusy) {
         const rawText = document.createElement('div');
         rawText.textContent = a.input;
         raw.append(rawSummary, rawText);
+        const sources = document.createElement('div');
+        sources.className = 'approval-sources';
         for (const c of a.changes) {
           const row = document.createElement('div');
           row.className = 'approval-row';
@@ -122,8 +143,15 @@ function createApprovalPanel(isBusy) {
             facts = [];
           const headline = document.createElement('div');
           headline.className = 'approval-title';
+          const memory = c.type === 'setMethod' || c.type === 'setKnowledge';
+          const scope = p.scope || before.scope;
+          const topic = memory ? [
+            scope && scope !== 'all' ? knowledgeScope(scope) : '',
+            p.key || before.method_key,
+          ].filter(Boolean).join(' · ') : '';
           const fullHeadline = String(
             p.title ||
+              (['moveUnit','unschedule'].includes(c.type) && recordedUnitTitle(before)) ||
               before.title ||
               (names.length
                 ? names.map((x) => x.title).join('、')
@@ -152,16 +180,40 @@ function createApprovalPanel(isBusy) {
               );
               row.append(action);
             }
-          } else row.append(headline);
-          if (p.day) facts.push('日期 ' + p.day);
-          if (p.startsAt || p.starts_at) facts.push('开始 ' + (p.startsAt || p.starts_at));
-          if (p.endsAt || p.ends_at) facts.push('结束 ' + (p.endsAt || p.ends_at));
-          const minutes = p.minutes ?? p.estimated_minutes ?? before.estimated_minutes;
-          if (Number.isFinite(minutes)) facts.push('预计 ' + minutes + ' 分钟');
-          if (c.type === 'setMethod' || c.type === 'setKnowledge') {
-            if (before.content) facts.push('原：' + before.content);
-            if (p.content) facts.push('改为：' + p.content);
+          } else if (!memory) {
+            if (c.type === 'reorderPlan' && p.day) headline.textContent = p.day;
+            row.append(headline);
           }
+          else {
+            if (topic) {
+              headline.textContent = topic;
+              row.append(headline);
+            }
+            const wording = document.createElement('dl');
+            wording.className = 'approval-wording';
+            const add = (name, value) => {
+              const label = document.createElement('dt'), copy = document.createElement('dd');
+              label.textContent = name;
+              copy.textContent = value;
+              wording.append(label,copy);
+            };
+            if (before.content) add('原来',before.content);
+            if (p.content) add(before.content ? '改为' : '拟记下',p.content);
+            if (wording.childElementCount) row.append(wording);
+          }
+          const changes = compareProposal(c);
+          if (changes) row.append(changes.box);
+          const shown = key => changes?.passed.has(key);
+          if (p.day && c.type !== 'reorderPlan' && !shown('day')) facts.push('日期 ' + p.day);
+          if (!shown('baseline') && (typeof p.baseline === 'boolean' ||
+              (['schedule','moveUnit'].includes(c.type) && !('baseline' in p))))
+            facts.push(p.baseline ? '列入基本目标' : '有余力时再做');
+          if (Number.isInteger(p.baselineCount) && !shown('baselineCount'))
+            facts.push('基本目标共 ' + p.baselineCount + ' 个行动单元');
+          if ((p.startsAt || p.starts_at) && !shown('startsAt')) facts.push('开始 ' + (p.startsAt || p.starts_at));
+          if ((p.endsAt || p.ends_at) && !shown('endsAt')) facts.push('结束 ' + (p.endsAt || p.ends_at));
+          const minutes = p.minutes ?? p.estimated_minutes ?? before.estimated_minutes;
+          if (Number.isFinite(minutes) && !shown('minutes')) facts.push('预计 ' + minutes + ' 分钟');
           if (names.length) {
             const ms = names.map((x) => x.estimated_minutes);
             if (ms.length > 1 && ms.every((v) => Number.isFinite(v) && v > 0))
@@ -169,7 +221,7 @@ function createApprovalPanel(isBusy) {
             if (Array.isArray(p.actionIds) && p.actionIds.length > names.length)
               facts.push('含 ' + (p.actionIds.length - names.length) + ' 项待解析引用');
           }
-          if (p.completionCriterion) {
+          if (p.completionCriterion && !shown('completionCriterion')) {
             const criterion = String(p.completionCriterion);
             facts.push(taskShort(criterion, 35));
           }
@@ -185,7 +237,7 @@ function createApprovalPanel(isBusy) {
           details.className = 'approval-detail';
           const ds = document.createElement('summary');
           ds.textContent = '完整修改内容';
-          if (
+          if (!changes && (
             ![
               'schedule',
               'createItem',
@@ -195,11 +247,11 @@ function createApprovalPanel(isBusy) {
               'setKnowledge',
             ].includes(c.type) ||
             c.type === 'decompose'
-          )
+          ))
             details.open = true;
           const body = document.createElement('div');
           body.textContent =
-            (fullHeadline !== taskShort(fullHeadline, 32)
+            (!memory && fullHeadline !== taskShort(fullHeadline, 32)
               ? '完整标题：' + fullHeadline + '\n'
               : '') +
             (c.alias ? '关联名称：' + c.alias + '\n' : '') +
@@ -207,10 +259,12 @@ function createApprovalPanel(isBusy) {
             '拟执行：' +
             approvalDetails(c.payload);
           details.append(ds, body);
-          row.append(details);
+          // Keep the audit trail attached to its own change for a batch.
+          (a.changes.length === 1 ? sources : row).append(details);
           card.append(row);
         }
-        card.append(raw);
+        sources.append(raw);
+        card.append(sources);
         const status = document.createElement('p');
         status.setAttribute('role', 'status');
         status.textContent = a.stale
@@ -229,6 +283,9 @@ function createApprovalPanel(isBusy) {
             submitting = true;
             const buttons = [...controls.querySelectorAll('button')];
             buttons.forEach((b) => (b.disabled = true));
+            card.setAttribute('aria-busy','true');
+            status.classList.remove('failed');
+            status.textContent = accept ? '已收到确认，正在提交修改…' : '正在提交拒绝决定…';
             try {
               const res = await fetch('/api/approvals', {
                 method: 'POST',
@@ -248,12 +305,14 @@ function createApprovalPanel(isBusy) {
               refreshChat?.(true);
               await refreshBusiness();
               await refreshApprovals();
-              notify(accept ? '已确认并保存' : '已拒绝，未修改数据');
+              if (host.hidden) notify(accept ? '已确认并保存' : '已拒绝，未修改数据', 'approval');
             } catch (e) {
-              status.textContent = e.message;
+              status.classList.add('failed');
+              status.textContent = '操作结果尚未确认。' + e.message;
               buttons.forEach((b) => (b.disabled = false));
               if (a.stale) buttons[1].disabled = true;
             } finally {
+              card.removeAttribute('aria-busy');
               submitting = false;
             }
           };
@@ -262,9 +321,10 @@ function createApprovalPanel(isBusy) {
         card.append(controls);
         host.append(card);
       }
+      if (messages) reconcileDelivery(messages);
       if (stick)
         requestAnimationFrame(() => {
-          if (messages.isConnected) messages.scrollTop = messages.scrollHeight;
+          if (messages.isConnected) showChatEnd(messages);
         });
     } catch (e) {
       if (epoch === approvalEpoch && host === $('#approvalList')) {

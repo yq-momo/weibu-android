@@ -1,10 +1,30 @@
-function notify(s) {
-  $('#toast').textContent = s;
-  $('#toast').classList.add('on');
+function notify(s, origin = '') {
+  const toast = $('#toast');
+  toast.textContent = s;
+  toast.dataset.origin = origin;
+  toast.classList.add('on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 2000);
+  toastTimer = setTimeout(() => toast.classList.remove('on'), 2000);
+}
+function dismissNotice(origin) {
+  const toast = $('#toast');
+  if (toast.dataset.origin === origin) toast.classList.remove('on');
 }
 let chatBaseH = 0;
+function showChatEnd(messages) {
+  // A short viewport may have a taller welcome message at large text sizes.
+  // Scroll a conversation to its latest message, a welcome to its beginning.
+  const populated = messages.querySelector(':scope > :not([hidden]):not(.chat-empty)');
+  // The new proposal is a decision. On a short screen show its heading
+  // and first change before the controls, even when the keyboard is up.
+  const proposal = messages.querySelector('#approvalList:not([hidden]) > .approval-card:last-child');
+  if (proposal && proposal.offsetHeight + 16 > messages.clientHeight) {
+    const top = proposal.getBoundingClientRect().top - messages.getBoundingClientRect().top;
+    messages.scrollTop += top - 8;
+    return;
+  }
+  messages.scrollTop = populated ? messages.scrollHeight : 0;
+}
 function syncChatViewport() {
   if (activeDialog !== 'chat') return;
   const v = window.visualViewport,
@@ -18,7 +38,7 @@ function syncChatViewport() {
   o.classList.toggle('keyboard', chatBaseH - h > 100 || h < 520);
   if (near)
     requestAnimationFrame(() => {
-      if (m.isConnected && activeDialog === 'chat') m.scrollTop = m.scrollHeight;
+      if (m.isConnected && activeDialog === 'chat') showChatEnd(m);
     });
 }
 window.visualViewport?.addEventListener('resize', syncChatViewport);
@@ -36,7 +56,8 @@ window.visualViewport?.addEventListener('scroll', syncEditViewport);
 window.addEventListener('resize', syncEditViewport);
 
 function syncAndroidBack() {
-  window.WeibuNavigation?.setActive(Boolean(activeDialog || selection));
+  window.WeibuNavigation?.setActive(Boolean(activeDialog || selection ||
+    holdOrder?.lifted || $('.order-grip[aria-expanded="true"]')));
 }
 // An old WebView may still expose background controls to accessibility
 // services despite aria-modal. Do not let a synthetic activation leak through.
@@ -70,6 +91,8 @@ function lockSheet(button, label = '保存中…') {
 }
 
 function openSheet(title, inner, kind) {
+  releaseOrder();
+  if (activeDialog === 'letter') letterObserver.disconnect();
   if (!activeDialog) returnFocus = document.activeElement;
   confirmClose = null;
   sheetWriting = false;
@@ -81,11 +104,13 @@ function openSheet(title, inner, kind) {
     overlay = $('#overlay');
   sheet.removeAttribute('aria-busy');
   sheet.classList.toggle('chat-sheet', chat);
+  sheet.classList.toggle('letter-sheet', kind === 'letter');
+  overlay.classList.toggle('letter-open', kind === 'letter');
   overlay.classList.toggle('chat-open', chat);
   overlay.classList.remove('keyboard');
   sheet.setAttribute('aria-labelledby', 'sheet-title');
   sheet.innerHTML = chat
-    ? `<div class="sheet-head"><h2 id="sheet-title">${title}</h2><button id="help" aria-label="使用说明" aria-expanded="false">${chatGlyph('help')}</button><button id="closeChat" aria-label="关闭对话">${chatGlyph('close')}</button></div>${inner}`
+    ? `<div class="sheet-head"><h2 id="sheet-title">${title}</h2><button class="head-quote" data-choose-refs>${icon('link',18)}引用</button><button id="help" aria-label="使用说明" aria-expanded="false">${chatGlyph('help')}</button><button id="closeChat" aria-label="关闭对话">${chatGlyph('close')}</button></div>${inner}`
     : `<div class="sheet-head"><h2 id="sheet-title">${title}</h2>${kind === 'edit' ? '<button id="cancel">取消</button><button id="saveEdit" class="head-save">保存</button>' : `<button id="close" aria-label="关闭">${chatGlyph('close')}</button>`}</div>${inner}`;
   overlay.classList.add('open');
   if ($('#close')) $('#close').onclick = () => closeSheet();
@@ -101,7 +126,10 @@ function openSheet(title, inner, kind) {
 }
 function closeSheet(force = false) {
   if (!force && (sheetWriting || (confirmClose && !confirmClose()))) return;
+  if (activeDialog === 'letter') letterObserver.disconnect();
   if (activeDialog === 'chat') {
+    composerObserver?.disconnect();
+    composerObserver = null;
     document.activeElement?.blur();
     state.draft = $('#input')?.value || '';
     state.draftRefs = activeRefs.slice();
@@ -110,8 +138,9 @@ function closeSheet(force = false) {
     window.weibuQueueApprovals = null;
   }
   $('#overlay').classList.remove('open');
-  $('#overlay').classList.remove('chat-open', 'keyboard');
-  $('#sheet').classList.remove('chat-sheet');
+  $('#overlay').classList.remove('chat-open', 'keyboard', 'letter-open');
+  $('#sheet').classList.remove('chat-sheet', 'letter-sheet');
+  delete $('#sheet').dataset.mode;
   $('#sheet').removeAttribute('aria-busy');
   $('#sheet').textContent = '';
   document.body.style.overflow = '';
@@ -130,6 +159,7 @@ $('#overlay').onclick = (e) => {
 };
 // Android Back, desktop Escape and the in-page controls share the same guards.
 window.weibuBack = function () {
+  if (releaseOrder()) return true;
   if (activeDialog) {
     if (sheetWriting) return true;
     if (activeDialog === 'chat' && help) $('#help').click();

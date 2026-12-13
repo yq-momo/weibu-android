@@ -4,14 +4,21 @@
 
 | 文件 | 用途 |
 |---|---|
-| `coast.webp` 和 `night.webp` | 今日页的白天与夜间问候 |
+| `coast.webp` | 同一渡口的日间、傍晚和夜间三帧。由业务时区选择 |
+| `margin.webp` | 同一江岸的日间、傍晚与夜间，由有日程或行动的今日页使用。左岸留给日期、短日程与问候，岸线渐入行动纸面 |
+| `night.webp` | 生长页七天共用的暮江。水面的船和日期独立排版 |
+| `folds.webp` | 四种透光纸船。行动单元 ID 决定纸色，画面中的位置仅作构图 |
 | `map.webp` | 规划页的折叠地图 |
-| `swallow.webp` | 对话为空时的信使 |
+| `swallow.webp` | 回看与反思、对话开场和标题的信使 |
 | `medals.webp` | 四组成就的 17 个等级与中性幼芽，图案位置见 [medals.js](../views/medals.js) |
 | `noto-serif-sc-600.ttf` | 固定标题用的 Noto Serif SC 600 中文子集 |
 
-插画为本项目生成。每个 WebP 旁的同名 `.json` 记录生成提示与时间，便于追溯。更换插画时同步记录来源，并检查透明边缘在背景色和窄屏裁切下的效果。叶片与七日图使用 SVG，以便根据行动数据改变。
+插画为本项目生成。每个 WebP 旁的同名 `.json` 记录生成提示与时间，便于追溯。更换插画时同步记录来源，并检查透明边缘在背景色和窄屏裁切下的效果。
 
-字体取自 [Google Fonts 的 Noto Serif SC](https://fonts.google.com/specimen/Noto+Serif+SC)，采用 [SIL Open Font License 1.1](OFL.txt)。子集由字体服务的 `text` 参数提供。新增固定标题时检查字形覆盖。用户输入、操作控件及可变正文保留系统字体回退。
+一日笺由 [print.js](../views/print.js) 在本地 Canvas 绘制。日期决定地貌，勾选时间决定天光。缺失时间时采用固定配色。绘图无需位置、天气、姓名和行动文本。船与文字由 [letter.js](../views/letter.js) 单独排版。
+
+桌面图案用折叶和太阳构成。旧版、适配图标的前景和单色版分别放在 [Android 矢量目录](../../android/app/src/main/res/drawable/) 的三个 `ic_leaf` 资源中，沿用原资源名。单色版与网页 [crossing 图标](../ui/icons.js) 也用于本地数据加载。检查桌面蒙版时保留叶脉的透明切口。
+
+标题使用 [Noto Serif SC](https://fonts.google.com/specimen/Noto+Serif+SC)，采用 [SIL Open Font License 1.1](OFL.txt)。用 fontTools 从本机 Noto Serif SC 可变字体抽取固定文案的字形并固定为 600 字重。新增固定标题时检查字形覆盖。用户输入、操作控件及可变正文保留系统字体回退。
 
 修改素材后运行 `python prepare_android.py` 并用 `python prepare_android.py --check` 核对生成页面。请勿直接编辑 Android 镜像。

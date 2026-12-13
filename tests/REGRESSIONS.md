@@ -116,3 +116,22 @@
 | WB-UI-014 | 320 px 下有改动时返回，警告在顶部、中部和底部滚动位置均不遮住编辑控件。旧 WebView 把编辑入口放在屏外时应先滚动再点 | `browser_week.py`、`test_android_observation.py`、`android_smoke.py` |
 | WB-HTTP-003 | Windows 上预览拒绝配置时偶发 10053。拒绝 POST 先发回完整 403，再限时、限量丢弃请求体，模型和配置仍未设置 | `test_offline_preview.py` |
 | WB-PKG-008 | Windows 的 aapt 收到含中文的路径曾误报缺少清单。中文目录、中文文件名及以连字符开头的 APK 均须按原始字节检查，临时副本用后清理 | `test_delivery.py`，另用 Windows SDK 实测 |
+| WB-RIVER-001 | 长按正文、移动序号、键盘调整次日计划。取消和跨基本目标分界松手均不写入。今日与 SQLite 顺序一致，已开始的成组行动保持原位 | `browser_riverside.py`、`test_riverside.py` |
+| WB-RIVER-002 | 先做自选行动不算达标。基本目标达标后增加自选行动仍保留印记。七日船只与成组行动一一对应，撤销后跨日补做不补入昨天 | `browser_riverside.py`、`test_riverside.py` |
+| WB-RIVER-003 | 留下只读复盘草稿，从全局引用两项行动后发普通对话。再换回原稿发复盘，逐条查 SQLite 的场景与引用。复盘内部选择引用仍只读 | `browser_riverside.py` |
+| WB-RIVER-004 | 只按当前有效个人认知修订及明确关联的决策显示依据。待确认的提案和无业务变更的肯定回复不显示已写入 | `test_riverside.py` |
+| WB-RIVER-005 | Android 11 的 320×568 可用区域中，展开第二个行动后，直接点编辑的中心进入编辑页，底部规划入口不能接到这次点击 | `browser_riverside.py`、`android_smoke.py` |
+| WB-RIVER-006 | 小笺在 07:26 与 21:08 之间双向划动，船数随当时回执变化。紧接着轻点翻页能到达无记录日，控件不移位。翻看已获得的纪念物能打开相应日期 | `browser_riverside.py` |
+| WB-RIVER-007 | 两份复盘草稿与普通引用能分别找回。首次离线交流从等待配置回到原输入，已入队消息不重发 | `browser_riverside.py` |
+| WB-RIVER-008 | 没有基本目标时，手动安排的两个行动共用一个单元。第一项完成不出船，两项完成共用一份记录，撤销后收回。不出现达标印记 | `browser_riverside.py` |
+| WB-RIVER-009 | 小屏长提案从待确认标题读起。方法变更分开显示适用对象和前后措辞。拒绝不改版本，确认只改一次。相同的模型回复仅在真实写入时有提交回执 | `browser_receipts.py` |
+| WB-RIVER-010 | 打开详情后标题可继续双击编辑。取消后在页尾再次双击，收起内容不挤走触点。空白页和有行动的今日页共用待办区域 | `browser_experience_rc8.py`、`browser_week.py`、`browser_adaptive_intake_rc8.py` |
+| WB-RIVER-011 | 提案请求先于历史请求返回时，同一任务的等待提示应立即退场。第二条消息保留其排队与处理状态。两条消息的状态与执行回执不能互串 | `browser_receipts.py` |
+| WB-RIVER-012 | 长按将第二项移到第三项，两处数字随落点预览。取消时两个序号复原，跨区域不预览换位也不写入 | `browser_riverside.py` |
+| WB-RIVER-013 | Android 11 系统字号 155% 时，320 px 的未定待办标题在地图前完整显示，带引用入口的聊天标题不会单字落行 | 隔离模拟器手测。旧版 WebView 的系统字号会放大以视口或像素为上限的文字，桌面浏览器只改根字号无法等效复现 |
+| WB-RIVER-014 | 改目标时保留原序，已开始的组不能跨区。取消、失败、重试与页面更新后的过期预览都不误写。没有基本目标时可以主动设定 | `browser_river_pages.py` |
+| WB-RIVER-015 | 从今日短日程引用，从行动进展辨认来源。水面选日后时间滑杆与船同步，复盘指向当天，空白日没有虚构的行动 | `browser_river_pages.py` |
+| WB-RIVER-016 | 十三项并排时能浏览到最后一列，列头滚动时仍与事项对齐，可以打开全名和进展 | `browser_river_pages.py` |
+| WB-RIVER-017 | 改时长并跨日时要能读出原行动、日期与基本目标归属。提交中锁住两个决定，模拟失败后没有写入或成功回执，重试同一提案只生效一次 | `browser_receipts.py`、`test_riverside.py` |
+| WB-RIVER-018 | 依次展开三条引用中的两条，前一条收起，移除按钮保持独立。关闭再打开草稿后，提交的对象顺序与数量不变 | `browser_week.py` |
+| WB-RIVER-019 | 完成或撤销已经写入，但响应与操作回执都丢失。若后台先同步，原位置只核对当前状态，不能把重试误写为反向操作。若没有新快照，重试仍使用原操作 ID，版本只加一 | `browser_river_pages.py`、`adversarial_recovery.py` 的 A03–A05 |

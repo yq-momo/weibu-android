@@ -121,7 +121,30 @@ class Business(Service):
             tasks=self.rows("SELECT id,title,status,due_at,outcome"+(',review_after,hold_reason,hold_kind' if version==8 else ',hold_reason,hold_kind,method_scope' if version>=9 else '')+" FROM items WHERE status!='deleted' ORDER BY id")
             actions=self.rows("SELECT id,item_id AS itemId,title,status,estimated_minutes AS minutes,note,completion_criterion AS completionCriterion FROM actions WHERE status!='deleted' ORDER BY id")
             plans,schedules,directions=read_week(self.rows,today,tz,extended=True)
-            stamp=now();preferences=self.rows("SELECT id,content AS title,certainty AS source FROM personal_knowledge WHERE status='active' AND (valid_from IS NULL OR julianday(valid_from)<=julianday(?)) AND (valid_until IS NULL OR julianday(valid_until)>julianday(?)) ORDER BY id",(stamp,stamp))
+            stamp=now()
+            active="k.status='active' AND (k.valid_from IS NULL OR julianday(k.valid_from)<=julianday(?)) AND (k.valid_until IS NULL OR julianday(k.valid_until)>julianday(?))"
+            if version == 10 and include_history:
+                # Read only the revision that produced THIS live preference.
+                # No input text, past versions or nearby conversations. A manual
+                # reason in the legacy setKnowledge command is not proof that the
+                # user wrote it when that command actually came from a chat batch.
+                preferences = self.rows(f"""
+                    SELECT k.id, k.content AS title, k.certainty AS source,
+                           k.scope, k.version, r.changed_at AS changedAt,
+                           CASE WHEN p.method_version='gateway-rc1-confirmed' THEN 1 ELSE 0 END AS confirmed,
+                           CASE WHEN d.actor='ai' THEN COALESCE(NULLIF(p.reason,''),
+                                   CASE WHEN d.kind='setMethod' THEN r.reason END)
+                                WHEN d.actor='user' THEN r.reason END AS evidence
+                    FROM personal_knowledge k
+                    LEFT JOIN knowledge_revisions r ON r.knowledge_id=k.id AND r.version=k.version
+                    LEFT JOIN decision_log d ON d.id=r.source_decision_id
+                    LEFT JOIN decision_log p ON p.kind='chat_batch' AND p.status='applied' AND p.id=(
+                        SELECT MIN(dst_id) FROM trace_edges
+                        WHERE src_kind='decision' AND src_id=d.id AND dst_kind='decision'
+                            AND relation='result_of' HAVING COUNT(*)=1)
+                    WHERE {active} ORDER BY k.id""", (stamp,stamp))
+            else:
+                preferences=self.rows(f"SELECT k.id,k.content AS title,k.certainty AS source FROM personal_knowledge k WHERE {active} ORDER BY k.id",(stamp,stamp))
             growth,awards,coverage=[],[],{}
             if version==10 and include_history:
                 from growth import project_growth

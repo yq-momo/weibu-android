@@ -37,7 +37,9 @@ function deadlineText(v) {
 function deadlineNear(v) {
   return validDeadline(v) && (Date.parse(v.slice(0, 10)) - Date.parse(dateKey(0))) / 86400000 <= 2;
 }
-function taskInfo(t, { edit = false, compact = false, showTime = true, showDetails = true } = {}) {
+function taskInfo(t, { edit = false, compact = false, showTime = true, showDetails = true,
+                       todayRow = false, connected = false, orderedRow = false, footer = '' } = {}) {
+  const inlineTime = todayRow || orderedRow;
   const title = String(t.title ?? ''),
     criterion = String(t.criterion ?? '').trim(),
     shortTitle = taskShort(title, compact ? 24 : 32),
@@ -79,8 +81,10 @@ function taskInfo(t, { edit = false, compact = false, showTime = true, showDetai
     );
   if (t.priority) meta.push(`<span class="fact-parent">${esc(t.priority)}</span>`);
   if (showTime && t.min != null)
-    meta.push(`<span class="fact-time">${icon('duration',14)}${esc(taskDuration(t))}</span>`);
-  if (t.groupTitle) details.push(`<p><span>所属事项</span>${esc(t.groupTitle)}</p>`);
+    meta.push(`<span class="fact-time" aria-label="预计 ${esc(taskDuration(t))}">${icon('duration',13)}${esc(taskDuration(t))}</span>`);
+  const metadata = meta.length ? `<span class="plan-card-meta">${meta.join(' · ')}</span>` : '';
+  const thread = (todayRow || connected) && t.groupId && t.groupTitle;
+  if (t.groupTitle && !thread) details.push(`<p><span>所属事项</span>${esc(t.groupTitle)}</p>`);
   if (t.stageTitle) details.push(`<p><span>所属阶段</span>${esc(t.stageTitle)}</p>`);
   if (t.prerequisites) details.push(`<p><span>前置条件</span>${esc(t.prerequisites)}</p>`);
   if (t.note) details.push(`<p><span>备注</span>${esc(t.note)}</p>`);
@@ -88,19 +92,27 @@ function taskInfo(t, { edit = false, compact = false, showTime = true, showDetai
   if (longTitle) details.unshift(`<p><span>完整名称</span>${esc(title)}</p>`);
   const canEdit = editableAction(t);
   const heading = edit && canEdit
-    ? `<button class="task-name plan-card-title" data-edit="${esc(t.id)}" aria-label="双击编辑 ${esc(taskLabel(t))}">${esc(shortTitle)}</button>`
+    ? `<button class="task-name plan-card-title" data-edit="${esc(t.id)}" aria-label="查看详情，双击编辑 ${esc(taskLabel(t))}">${esc(shortTitle)}</button>`
     : `<div class="plan-card-title">${esc(shortTitle)}</div>`;
   const editLink = canEdit
-    ? `<button type="button" class="task-edit-detail" data-detail-edit="${esc(t.id)}">${icon('edit', 16)}编辑待办</button>` : '';
-  const hasDetails = showDetails && (details.length > 0 || canEdit);
+    ? `<button type="button" class="task-edit-detail" data-detail-edit="${esc(t.id)}" aria-label="编辑待办">${icon('edit', 16)}编辑</button>` : '';
+  const discuss = (todayRow || connected) && t.id
+    ? `<button type="button" class="task-edit-detail" data-talk>${icon('ai', 17)}聊聊</button>` : '';
+  const line = thread ? `<button type="button" class="action-thread" data-trail="${esc(t.groupId)}"
+      data-from-action="${esc(t.id)}"><span><small>所属事项</small>${esc(t.groupTitle)}</span>
+      <span>${icon('trail',16)}进展${icon('right',14)}</span></button>` : '';
+  const hasDetails = showDetails && (details.length > 0 || canEdit || discuss);
   return `<div class="task-info${compact ? ' task-info-compact' : ''}${hasDetails ? ' has-details' : ''}">
-    ${heading}
+    ${inlineTime ? `<div class="action-name"${orderedRow ? planEditAttrs(t) : ''}>${heading}${metadata}</div>` : heading}
     ${hasCriterion && !compact ? `<div class="plan-card-criterion">${esc(shortCriterion)}</div>` : ''}
+    ${todayRow && !t.done && !hasCriterion && t.groupTitle && !title.includes(t.groupTitle) ?
+      `<div class="row-context">${esc(taskShort(t.groupTitle, 20))}</div>` : ''}
     ${important.length ? `<div class="task-important">${important.join('')}</div>` : ''}
-    ${meta.length ? `<div class="plan-card-meta">${meta.join(' · ')}</div>` : ''}
+    ${inlineTime || (compact && hasDetails) ? '' : metadata}
+    ${footer}
     ${hasDetails ? `<details class="plan-card-extra">
-      <summary aria-label="展开或收起详情 ${esc(shortTitle)}">${icon('down', 17)}</summary>
-      <div class="task-detail-body">${details.join('')}${editLink}</div>
+      <summary aria-label="展开或收起详情 ${esc(shortTitle)}${compact && showTime && t.min != null ? '，预计 ' + esc(taskDuration(t)) : ''}">${compact ? metadata : ''}${icon('down', 17)}</summary>
+      <div class="task-detail-body">${details.join('')}${line}<div class="detail-actions">${editLink}${discuss}</div></div>
     </details>` : ''}
   </div>`;
 }

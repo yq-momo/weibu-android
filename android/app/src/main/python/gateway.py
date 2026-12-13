@@ -285,6 +285,17 @@ class GatewayBusiness(TrackedBusiness):
  def pending_approvals(self):
   rows=self.rows("SELECT a.job_id,a.base_revision,a.preview_json,r.text FROM chat_approvals a JOIN ai_jobs j ON j.id=a.job_id JOIN raw_inputs r ON r.id=j.input_id WHERE a.status='pending' ORDER BY a.created_at,a.job_id")
   return [{'id':x['job_id'],'baseRevision':x['base_revision'],'stale':x['base_revision']!=self.rev(),'input':x['text'],'changes':json.loads(x['preview_json'])} for x in rows]
+ def _unit_captions(self,day):
+  # Unit titles can be the generic "行动单元". Freeze only member names
+  # in the proposal, in their displayed order, before the revision changes.
+  names={}
+  for row in self.rows("""SELECT u.id,a.title FROM plan_units u
+                         JOIN plan_unit_actions m ON m.unit_id=u.id AND m.active=1
+                         JOIN actions a ON a.id=m.action_id
+                         WHERE u.day=? AND u.status IN ('scheduled','completed')
+                         ORDER BY u.position,m.member_position,m.action_id""",(day,)):
+   names.setdefault(row['id'],[]).append(row['title'])
+  return names
  def approval_preview(self,commands):
   result=[]
   for cmd in commands:
@@ -308,8 +319,11 @@ class GatewayBusiness(TrackedBusiness):
     rows=self.rows('SELECT title,status,method_scope,hold_reason FROM items WHERE id=?',(p['itemId'],));before=rows[0] if rows else None
    elif k in ('unschedule','moveUnit'):
     rows=self.rows('SELECT day,title,position,protection,is_baseline,status FROM plan_units WHERE id=?',(p['unitId'],));before=rows[0] if rows else None
+    if before:before['memberTitles']=self._unit_captions(before['day']).get(p['unitId'],[])
    elif k=='reorderPlan':
     before={'day':p['day'],'units':self.rows("SELECT id,title,position,is_baseline FROM plan_units WHERE day=? AND status IN ('scheduled','completed') ORDER BY position",(p['day'],))}
+    captions=self._unit_captions(p['day'])
+    for u in before['units']:u['memberTitles']=captions.get(u['id'],[])
    elif k=='schedule':
     if not isinstance(p.get('actionIds'),list):raise ValueError('invalid action list')
     before={'actions':[r for ident in p['actionIds'] for r in self.rows('SELECT id,title,completion_criterion,estimated_minutes FROM actions WHERE id=?',(ident,))]}

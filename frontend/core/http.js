@@ -22,6 +22,7 @@ window.createWeibuDataAdapter = function (base = '/api', extensions = []) {
       'editAction',
       'setPlanningIntensity',
       'schedule',
+      'reorderPlan',
       ...extensions,
     ],
     async read() {

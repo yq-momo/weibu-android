@@ -15,7 +15,9 @@ const date = (n = 0) => {
 const dateLabel = (n) => `${date(n).getMonth() + 1}月${date(n).getDate()}日`;
 // The server is the only source of actions. Draft text lives in this WebView
 // until it is accepted by the durable outbox.
-const emptyUIState = () => ({ tasks: [], messages: [], draft: '', draftRefs: [], draftContext: null });
+const emptyUIState = () => ({
+  tasks: [], messages: [], draft: '', draftRefs: [], draftContext: null, parkedDrafts: [],
+});
 let state = emptyUIState();
 let page = 'today',
   planView = 'day',

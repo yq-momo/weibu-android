@@ -53,7 +53,7 @@ function projectBusiness(payload) {
     done = (a) => ['done', 'completed'].includes(String(a.status).toLowerCase()),
     groupMap = new Map(items.map((t) => [String(t.id), { id: String(t.id), title: title(t) }])),
     all = new Map(actions.map((a) => [aid(a), a]));
-  const byDay = {},
+  const byDay = {}, orders = {},
     seen = new Set();
   let baselineCount = 0;
   const add = (date, n) => {
@@ -99,10 +99,14 @@ function projectBusiness(payload) {
       if (!list.some((t) => t.id === id)) list.push(convert(a, unitMap.get(id)));
       if (d >= day) seen.add(id);
     }
-    if (d === day) {
-      const baseline = p.baseline_action_ids ?? p.baselineActionIds ?? [];
-      if (baseline.length && baseline.every((id, i) => String(id) === byDay[d]?.[i]?.id))
-        baselineCount = baseline.length;
+    const baseline = p.baseline_action_ids ?? p.baselineActionIds;
+    const rows = byDay[d] || [];
+    if (Array.isArray(baseline) && baseline.every((id, i) => String(id) === rows[i]?.id)) {
+      if (d === day) baselineCount = baseline.length;
+      // Only offer a write for a complete server order. Never infer protection
+      // or derive the baseline boundary from an edited list of rows.
+      const order = projectOrder(us, rows, baseline.length);
+      if (order) orders[d] = order;
     }
   }
   const horizon = Array.from({ length: 3 }, (_, i) => add(day, i)),
@@ -155,6 +159,7 @@ function projectBusiness(payload) {
     })
     .map((x) => ({
       date: x.date ?? x.day ?? x.directionDate ?? x.direction_date,
+      groupId: String(x.itemId ?? x.item_id ?? ''),
       groupTitle: groupMap.get(String(x.itemId ?? x.item_id ?? ''))?.title ?? '',
       text: String(x.text ?? x.direction ?? x.title ?? x.summary ?? ''),
     }))
@@ -213,6 +218,18 @@ function projectBusiness(payload) {
         goal: x.goalMet === true,
         all: x.allMet === true,
         settled: x.settled === true,
+        // Titles only resolve against visible actions in this same revision.
+        // Missing membership never turns into a guessed action or a new credit.
+        completed: (Array.isArray(x.completedPlan) ? x.completedPlan : [])
+          .slice(0, x.completedUnits).filter(u => u && u.id && Array.isArray(u.actionIds))
+          .map(u => ({
+            id: String(u.id), baseline: u.baseline === true,
+            markedAt: typeof u.markedAt === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(u.markedAt)
+              ? u.markedAt : '',
+            actions: u.actionIds.map(id => all.get(String(id))).filter(a => a && done(a)).map(a => ({
+              id: aid(a), title: title(a), groupId: tid(a), groupTitle: groupMap.get(tid(a))?.title || '',
+            })),
+          })),
       };
   }
   const todayTasks = byDay[day] ?? [];
@@ -238,6 +255,7 @@ function projectBusiness(payload) {
     schedules,
     growth,
     baselineCount,
+    orders,
     preferences: (Array.isArray(raw.preferences) ? raw.preferences : [])
       .filter(
         (x) =>
@@ -250,6 +268,9 @@ function projectBusiness(payload) {
         id: String(x.id),
         title: title(x),
         source: typeof x.source === 'string' ? x.source : '',
+        confirmed: x.confirmed === 1 || x.confirmed === true,
+        changedAt: typeof x.changedAt === 'string' ? x.changedAt : '',
+        scope: typeof x.scope === 'string' ? x.scope : '',
         evidence: typeof x.evidence === 'string' ? x.evidence : '',
         strategy: typeof x.strategy === 'string' ? x.strategy : '',
       })),

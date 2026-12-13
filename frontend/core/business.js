@@ -1,5 +1,14 @@
+// If a toggle loses both replies, a subsequent passive read can reverse
+// the meaning of its button before the user taps to retry. Keep this
+// small, tab-local record separate from the authoritative task state.
+const unresolvedChecks = new Map();
+
 function applyBusiness(raw) {
   const next = projectBusiness(raw);
+  for (const id of unresolvedChecks.keys()) {
+    if (next.today !== businessSnapshot?.today || !next.tasks.some(t => t.id === id))
+      unresolvedChecks.delete(id);
+  }
   // A failed request for an older revision can no longer be retried as written.
   if (businessSnapshot && next.revision !== businessSnapshot.revision) pendingOps.clear();
   businessSnapshot = next;
@@ -54,11 +63,13 @@ async function commandBusiness(type, payload) {
     pendingOps.delete(fingerprint);
     return true;
   } catch (e) {
+    let verified = false;
     try {
       // A receipt and its snapshot belong to the adapter that received the write.
       const receipt = await adapter.commandStatus?.(opId);
       if (receipt?.state) {
         applyBusiness(receipt.state);
+        verified = typeof receipt.committed === 'boolean';
         renderUpdates();
         if (receipt.committed === true) {
           pendingOps.delete(fingerprint);
@@ -66,7 +77,9 @@ async function commandBusiness(type, payload) {
         }
       }
     } catch {}
-    throw Error(e.message || '提交失败，未确认修改');
+    const failure = Error(e.message || '提交失败，未确认修改');
+    failure.unverified = !verified;
+    throw failure;
   } finally {
     businessBusy = false;
   }
@@ -81,6 +94,7 @@ window.weibuData = {
     businessSnapshot = null;
     state = emptyUIState();
     pendingOps.clear();
+    unresolvedChecks.clear();
     selection = false;
     growthSelected = null;
     growthOpen.clear();
@@ -95,7 +109,14 @@ window.weibuData = {
 };
 function refreshGreeting() {
   const header = $('.greeting');
-  if (header && +header.dataset.hour !== businessClock().hour) header.outerHTML = greeting();
+  if (header && +header.dataset.hour !== businessClock().hour) {
+    // The bank can contain a selected appointment. Change only the light.
+    const { hour, greeting, season } = dayLight();
+    header.dataset.hour = hour;
+    header.classList.remove('day', 'dusk', 'night');
+    header.classList.add(season);
+    header.querySelector('h1').textContent = greeting;
+  }
 }
 const refreshOnResume = () => {
   if (!document.hidden && !businessBusy) refreshBusiness(true);

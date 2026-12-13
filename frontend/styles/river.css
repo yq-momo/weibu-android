@@ -1,0 +1,22 @@
+.river-scene { position: relative; overflow: hidden; isolation: isolate; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none }
+.paper-boat { position: absolute; transform: translate(-50%, -50%); pointer-events: none }
+.sail, .fold { display: block; pointer-events: none }
+.sail { position: relative }
+.sail::before {
+  content: ''; position: absolute; top: -2%; right: -21%; bottom: -6%; left: -21%;
+  background: radial-gradient(ellipse, rgb(255 199 83 / 52%), rgb(255 154 37 / 11%) 45%, transparent 68%);
+}
+.fold {
+  position: relative; padding-top: 100%;
+  background-image: url('@asset(folds.webp)'); background-size: 200% 200%; background-repeat: no-repeat;
+}
+.paper-boat.launched { z-index: 4 }
+.eddy {
+  position: absolute; z-index: 0; pointer-events: none;
+  width: 200px; height: 43px; margin: -21px 0 0 -100px; border-radius: 50%;
+  border: 1px solid #fff0b5;
+}
+.eddy::after {
+  content: ''; position: absolute; top: 19%; right: 12%; bottom: 19%; left: 12%;
+  border-radius: 50%; border-bottom: 1px solid #f4d89b; border-top: 1px solid #fff5cb;
+}

@@ -176,11 +176,19 @@ class ActionBusiness(Business):
             check_fields(p,['day','unitIds','baselineCount']);d=day(p['day']);live=self.live(d);order=p['unitIds'];n=p['baselineCount']
             if d<self.today() or not isinstance(order,list) or len(order)!=len(set(order)) or set(order)!={x['id'] for x in live} or type(n)is not int or not 0<=n<=len(order):raise ValueError('invalid complete day order')
             by={x['id']:x for x in live}
+            # The active slots may have gaps after returning an earlier unit.
+            # Keep their identities. Compaction would move locked work too.
+            slots = [unit['position'] for unit in live]
             for j,i in enumerate(order,1):
                 u=by[i];locked=u['status']=='completed' or any(x['status']=='completed' for x in self.unit(i)['members']) or (self.actor=='ai' and u['protection']=='core')
-                if locked and (u['position']!=j or u['is_baseline']!=int(j<=n)):raise ValueError('cannot reorder completed/partial/protected unit')
+                if locked and (u['position']!=slots[j-1] or u['is_baseline']!=int(j<=n)):raise ValueError('cannot reorder completed/partial/protected unit')
             offset=max([x['position'] for x in live],default=0)+len(order)+1
-            self.c.execute("UPDATE plan_units SET position=position+? WHERE day=? AND status IN('scheduled','completed')",(offset,d));self.c.executemany('UPDATE plan_units SET position=?,is_baseline=? WHERE id=?',[(j,int(j<=n),i) for j,i in enumerate(order,1)]);self.touch(d,t);self.audit(k,t,base,[{'type':'day','id':d}]+[{'type':'unit','id':i} for i in order],live,self.live(d));return {}
+            self.c.execute("UPDATE plan_units SET position=position+? WHERE day=? AND status IN('scheduled','completed')",(offset,d))
+            self.c.executemany('UPDATE plan_units SET position=?,is_baseline=? WHERE id=?',
+                               [(slots[j-1],int(j<=n),i) for j,i in enumerate(order,1)])
+            self.touch(d,t)
+            self.audit(k,t,base,[{'type':'day','id':d}]+[{'type':'unit','id':i} for i in order],live,self.live(d))
+            return {}
         if k=='setKnowledge' and p.get('knowledgeId') and self.one('personal_knowledge',p['knowledgeId'])['method_key'] is not None:raise ValueError('use setMethod for personal method')
         return super()._direct(k,p,t,base)
     def planning_candidates(self,as_of=None,limit=100):

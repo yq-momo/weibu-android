@@ -62,17 +62,14 @@ function switchPage(target) {
     true,
   );
 }
-function syncPlanRail() {
-  const rail = $('.plan-page .switcher');
-  if (rail) {
-    rail.style.setProperty('--view-index', planViews.indexOf(planView));
-  }
-}
 function render(keep = '') {
+  releaseOrder();
   finishMotion();
   const root = $('#page');
+  root.classList.toggle('quiet-day', Boolean(businessSnapshot) && page === 'today' &&
+    !tasks().length && !dayEvents(0).length);
   if (!businessSnapshot) {
-    root.innerHTML = `<div class="data-state">${businessError ? esc(businessError) + '<button class="text-button" id="retryData">重试</button>' : `<div class="data-loading" role="status" aria-label="正在读取本地数据">${icon('growth', 37)}</div>`}</div>`;
+    root.innerHTML = `<div class="data-state">${businessError ? esc(businessError) + '<button class="text-button" id="retryData">重试</button>' : `<div class="data-loading" role="status" aria-label="正在读取本地数据">${icon('crossing', 58)}</div>`}</div>`;
     syncNav(page);
     updateSelection();
     bindPage();
@@ -88,6 +85,7 @@ function render(keep = '') {
       newBody = fresh.querySelector('.plan-day-body');
     if (keep === 'date' && currentBody && newBody) {
       currentBody.replaceWith(newBody);
+      root.querySelector('.week-head').replaceWith(fresh.querySelector('.week-head'));
       root.querySelectorAll('[data-day]').forEach((b) => {
         const on = +b.dataset.day === planDay;
         b.classList.toggle('active', on);
@@ -107,7 +105,6 @@ function render(keep = '') {
   syncNav(page);
   observeStem();
   syncPinned();
-  syncPlanRail();
   updateSelection();
   bindPage();
 
@@ -170,4 +167,6 @@ function renderUpdates() {
   if (x && $('.matrix-scroll')) $('.matrix-scroll').scrollLeft = x;
   main.scrollTop = y;
   syncPinned();
+  const letter = $('.letter-front');
+  if (letter) showLetter(letter.dataset.date,letter.dataset.active);
 }

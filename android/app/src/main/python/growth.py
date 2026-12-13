@@ -100,7 +100,7 @@ def project_growth(c, today, timezone, limit=100000):
         return t.astimezone(dt.timezone.utc)
     def rows(q, args=()):
         return [dict(x) for x in c.execute(q, args)]
-    units = rows('SELECT id,day,status,is_baseline FROM plan_units WHERE day<=? ORDER BY day,id LIMIT ?', (today,limit+1))
+    units = rows('SELECT id,day,status,is_baseline FROM plan_units WHERE day<=? ORDER BY day,position,id LIMIT ?', (today,limit+1))
     plan_days = rows('SELECT day FROM day_plans WHERE day<=? ORDER BY day LIMIT ?', (today,limit+1))
     if len(units)>limit or len(plan_days)>limit:
         return [], [], {'complete':False,'reason':'growth_scan_limit'}
@@ -145,9 +145,12 @@ def project_growth(c, today, timezone, limit=100000):
             created = c.execute('SELECT created_at FROM plan_units WHERE id=?',(u['id'],)).fetchone()[0]
             if timestamp(created)<cutoff(u['day']):
                 unknown.add(u['day'])
-    members_now = defaultdict(set)
-    for m in rows('SELECT m.unit_id,m.action_id FROM plan_unit_actions m JOIN plan_units u ON u.id=m.unit_id WHERE u.day<=? LIMIT ?', (today,limit+1)):
-        members_now[m['unit_id']].add(m['action_id'])
+    # Keep display order alongside the membership proof. A group contributes
+    # precisely once, regardless of how many individual actions it contains.
+    members_now = defaultdict(list)
+    for m in rows('SELECT m.unit_id,m.action_id FROM plan_unit_actions m JOIN plan_units u ON u.id=m.unit_id '
+                  'WHERE u.day<=? ORDER BY m.unit_id,m.member_position IS NULL,m.member_position,m.action_id LIMIT ?', (today,limit+1)):
+        members_now[m['unit_id']].append(m['action_id'])
     if sum(map(len,members_now.values()))>limit:
         return [], [], {'complete':False,'reason':'growth_scan_limit'}
     events = rows("SELECT e.action_id,e.occurred_at FROM execution_events e WHERE e.kind='completed' AND NOT EXISTS(SELECT 1 FROM execution_events r WHERE r.reverses_event_id=e.id) LIMIT ?", (limit+1,))
@@ -157,17 +160,30 @@ def project_growth(c, today, timezone, limit=100000):
     for e in events:
         completed_at[e['action_id']].append(timestamp(e['occurred_at']))
     days = defaultdict(list)
+    recent = defaultdict(list)
+    first_visible = (today_date - dt.timedelta(days=6)).isoformat()
     for u in units:
         ident, day = u['id'],u['day']
         state = u if day==today else history.get(ident)
         if not state or state['status'] not in ('scheduled','completed'):
             continue
         members = members_now[ident] if day==today else memberships[ident]
-        if not members or (day<today and members!=members_now[ident]):
+        if not members or (day<today and members!=set(members_now[ident])):
             unknown.add(day)
             continue
         done = state['status']=='completed' and all(any(t<cutoff(day) for t in completed_at[a]) for a in members)
         days[day].append((done,state.get('is_baseline')))
+        if done and day >= first_visible:
+            entry = {'id': ident, 'actionIds': members_now[ident],
+                     'baseline': state.get('is_baseline') == 1}
+            # Marking a group complete is the last member's live receipt. Only
+            # show a minute on its own local date, never a guessed time of work.
+            times = [[t for t in completed_at[a] if t < cutoff(day)] for a in members]
+            if all(len(ts) == 1 for ts in times):
+                last = max(ts[0] for ts in times).astimezone(zone)
+                if last.date().isoformat() == day:
+                    entry['markedAt'] = last.strftime('%H:%M')
+            recent[day].append(entry)
     result = []
     for d in plan_days:
         day=d['day']
@@ -178,5 +194,9 @@ def project_growth(c, today, timezone, limit=100000):
         p=len(values);a=sum(done for done,_ in values)
         baseline=[done for done,flag in values if flag==1]
         result.append(dict(date=day,plannedUnits=p,completedUnits=a,goalMet=bool(baseline) and all(baseline),allMet=p>0 and a==p,settled=day<today))
+        # Resolve labels against the same visible action snapshot.
+        # A retracted, unverified or deleted action must not reappear by title.
+        if day >= first_visible:
+            result[-1]['completedPlan'] = recent[day]
     # The UI must not merge an unverifiable day into a streak as zero activity.
     return result,evaluate(result,today),{'complete':not unknown,'unknownDates':sorted(unknown),'ruleVersion':RULE_VERSION,'basis':'effective_plan_at_local_midnight_with_reversal_corrections'}

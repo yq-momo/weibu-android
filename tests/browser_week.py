@@ -104,8 +104,8 @@ class Network:
 
 
 @contextmanager
-def session(browser, db, width, height, empty=False):
-    server = make_server(db, model=None, config_path=None, release_channel='')
+def session(browser, db, width, height, empty=False, *, model=None):
+    server = make_server(db, model=model, config_path=None, release_channel='')
     origin = f'http://127.0.0.1:{server.server_port}'
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -233,6 +233,7 @@ def editor(page, network, db, data):
     target = at(f'[data-edit="{subject}"]')
     target.dblclick()
     expect(at('#saveEdit')).to_be_disabled()
+    expect(at('.task').filter(has=target).locator('.plan-card-extra')).to_have_js_property('open', False)
     if page.viewport_size['width'] == 320:
         # Simulate an old accessibility service activating a background control.
         page.evaluate("document.querySelector('[data-nav=plan]').click()")
@@ -430,7 +431,16 @@ def conversation(page, network, db, data):
     at('#fab').tap()
     expect(at('#refs .chip')).to_have_count(3)
     refs = page.get_by_role('group', name='引用对象', exact=True)
-    expect(refs.get_by_role('button')).to_have_count(3)
+    expect(refs.get_by_role('button', name=re.compile('^移除引用'))).to_have_count(3)
+    labels = refs.locator('button.ref-label')
+    expect(labels).to_have_count(3)
+    labels.nth(1).tap()
+    expect(labels.nth(1)).to_have_attribute('aria-expanded', 'true')
+    labels.first.tap()
+    expect(labels.nth(1)).to_have_attribute('aria-expanded', 'false')
+    expect(labels.first).to_have_attribute('aria-expanded', 'true')
+    labels.first.tap()
+    expect(refs.locator('[aria-expanded=true]')).to_have_count(0)
     shortcuts = page.get_by_role('group', name='常用表达', exact=True)
     expect(shortcuts.get_by_role('button')).to_have_count(4)
     at('#input').fill('这天的安排怎么样？')
