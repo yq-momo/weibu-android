@@ -79,7 +79,7 @@ jobs:
         with:
           name: weibu-preview-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/proof/
-          retention-days: ${{ github.ref == 'refs/heads/main' && 30 || 3 }}
+          retention-days: ${{ github.ref == 'refs/heads/main' && 30 || github.event_name == 'push' && 3 || 7 }}
           if-no-files-found: error
       - name: Keep partial diagnostics separate from acceptance
         if: failure() && steps.full.outcome == 'failure'
@@ -111,28 +111,52 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq -e \
             --arg base "$WEIBU_PR_BASE" --arg head "$WEIBU_PR_HEAD" --arg tested "$GITHUB_SHA" \
             '.state == "open" and .base.sha == $base and .head.sha == $head and .merge_commit_sha == $tested'
-      - name: Upload offline week and empty candidate
-        id: packages
+      - name: Upload the offline sample week as a directly installable file
+        id: preview
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/acceptance/preview/*.apk
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
+      - name: Upload the empty candidate separately
+        id: candidate
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/acceptance/candidate/*.apk
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
+      - name: Keep the verification files without duplicating APKs
+        id: metadata
         if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: weibu-review-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/acceptance/
-          compression-level: 0
+          path: |
+            ${{ runner.temp }}/acceptance/
+            !${{ runner.temp }}/acceptance/**/*.apk
           retention-days: 7
           if-no-files-found: error
-      - name: Link the reviewed build to its evidence
-        if: steps.packages.outcome == 'success'
+      - name: Match the published file digests to the inspected APKs
+        if: steps.metadata.outcome == 'success'
         env:
-          ARTIFACT_URL: ${{ steps.packages.outputs.artifact-url }}
-          ARTIFACT_DIGEST: ${{ steps.packages.outputs.artifact-digest }}
+          PREVIEW_URL: ${{ steps.preview.outputs.artifact-url }}
+          PREVIEW_SHA: ${{ steps.preview.outputs.artifact-digest }}
+          CANDIDATE_URL: ${{ steps.candidate.outputs.artifact-url }}
+          CANDIDATE_SHA: ${{ steps.candidate.outputs.artifact-digest }}
+          METADATA_URL: ${{ steps.metadata.outputs.artifact-url }}
         run: |
+          set -euo pipefail
+          test "${PREVIEW_SHA#sha256:}" = "$(jq -r .sha256 "$RUNNER_TEMP/acceptance/preview/BUILD-INFO.json")"
+          test "${CANDIDATE_SHA#sha256:}" = "$(jq -r .sha256 "$RUNNER_TEMP/acceptance/candidate/BUILD-INFO.json")"
           {
             echo '### 手机体验'
-            printf '[下载两个 Android 测试包](%s)\n\n' "$ARTIFACT_URL"
-            echo '解压后用 preview 体验离线的一周，用 candidate 核对全新安装的空库。请只用虚构数据。'
+            printf '[下载体验版 APK · 一周虚构数据](%s)　[下载候选版 APK · 全新安装为空库](%s)\n\n' "$PREVIEW_URL" "$CANDIDATE_URL"
+            echo '登录 GitHub 后选一个 APK 下载，无需解压。请只用虚构数据。签名冲突时保留原安装和数据。'
             echo
-            printf '验证提交 `%s`。压缩包 SHA-256 为 `%s`。\n' "$GITHUB_SHA" "$ARTIFACT_DIGEST"
-            echo
-            echo '签名冲突时保留原安装和数据。实际设备体验及合并授权由产品负责人确认。'
+            printf '验证提交 `%s`。[签名与校验记录](%s)\n\n' "$GITHUB_SHA" "$METADATA_URL"
+            printf '体验版 SHA-256 `%s`\n\n候选版 SHA-256 `%s`\n' "$PREVIEW_SHA" "$CANDIDATE_SHA"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -16,6 +16,7 @@
 
 - [GitHub PR 事件](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)的测试对象通常是模拟合并提交。在可选的同伴路径提示之前独立核对两个父提交。主线打包在编译前后检查最新 push 的最终状态。
 - [GitHub 安全使用建议](https://docs.github.com/en/actions/reference/security/secure-use)与[缓存访问边界](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache)决定了第三方 Action 固定到提交、PR 不接触签名秘密、调试私钥不写共享缓存。[下载动作](https://github.com/actions/download-artifact/blob/v8.0.2/action.yml)显式设置摘要错误即失败。
+- [直接上传单个文件](https://github.com/actions/upload-artifact/blob/v7.0.2/README.md#upload-an-individual-file-unzipped)让手机可以单独下载体验版。上传摘要必须等于本次校验的 APK 摘要。签名记录单独保存，避免重复传输大文件。
 - [SQLite 在线备份](https://www.sqlite.org/backup.html)避免简单拷贝主文件时漏掉 WAL。[完整性检查](https://www.sqlite.org/pragma.html#pragma_integrity_check)与外键检查互补。分发种子另核对未经修改的文件摘要。
 - [apksigner 验证](https://developer.android.com/studio/command-line/apksigner#usage-verify)和证书指纹可以确认签名情况。继续检查应用 ID、资源、嵌入的来源记录和模块，以免把另一个合法签署的 APK 交给用户。
 

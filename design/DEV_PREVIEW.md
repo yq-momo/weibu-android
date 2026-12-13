@@ -23,7 +23,7 @@
 
 工作流没有路径过滤。CI checkout 后要求 `git rev-parse HEAD == GITHUB_SHA`。PR 结果对应 GitHub 生成的 PR 测试提交；记录 run 页面展示的实际 SHA、事件、PR head/base、各测试步骤结论和 artifact。只看绿色徽章不足以证明预期测试或产物已成功。新推送会取消同组旧运行，旧截图不能充当新 SHA 的证据。
 
-当前 `preview-ci.yml` 使用 Ubuntu 24.04、Python 3.13、Playwright 1.57.0 和 Chromium。[完整验证](QUALITY.md)统一运行工程检查、单测发现、390×844 和 320×640 真实 HTTP、浏览器专项及故障注入。PR 和手动验证在此基础上构建并检查两个隔离 APK。运行失败时查看本次诊断和日志。普通验证证据保留 3 天，主线证据 30 天，PR 双包 7 天，访问范围遵循仓库 Actions 权限。
+当前 `preview-ci.yml` 使用 Ubuntu 24.04、Python 3.13、Playwright 1.57.0 和 Chromium。[完整验证](QUALITY.md)统一运行工程检查、单测发现、390×844 和 320×640 真实 HTTP、浏览器专项及故障注入。PR 和手动验证在此基础上构建并检查两个隔离 APK。运行失败时查看本次诊断和日志。普通分支 push 证据保留 3 天，主线证据 30 天，PR 的双包、校验记录及验证证据保留 7 天，访问范围遵循仓库 Actions 权限。
 
 `tests/preview_acceptance.py` 的可见断言包括：典型夹具下经真实 HTTP 编辑行动并核对 SQLite，完成/刷新/撤销/刷新并核对反向事件，计划与生长页导航，以及反馈写入 SQLite。该脚本中的“计划/生长”检查只核对导航页状态，不证明计划或生长数据写入。案例索引见 `tests/REGRESSIONS.md` 的 WB-E2E-003。
 

@@ -114,6 +114,13 @@ class PackageTests(unittest.TestCase):
                     exercise(device, self.root, info)
                 install.assert_not_called()
 
+    def test_direct_downloads_identify_the_variant_and_same_commit_reruns(self):
+        source = {"source_sha": "a" * 40, "quality_sha256": "b" * 64}
+        preview = delivery.apk_name(source, "preview")
+        self.assertTrue(preview.startswith("weibu-preview-") and preview.endswith(".apk"))
+        self.assertNotEqual(preview, delivery.apk_name(source, "candidate"))
+        self.assertNotEqual(preview, delivery.apk_name({**source, "quality_sha256": "c" * 64}, "preview"))
+
     def test_modified_download_metadata_cannot_be_verified(self):
         origin = {"source_sha": "c" * 40, "source_tree": "d" * 40, "quality_sha256": "e" * 64}
         details = dict(apk=delivery.apk_name(origin, "candidate"), build_type="candidate", package="test",

@@ -38,7 +38,7 @@ python tools/delivery.py verify --proof preview-evidence/run1 --out preview-evid
 
 `full` 不接收选测参数。先查 `summary.md`，再按阶段看日志、`units.json`、`health.json`、截图和 Trace。`report.json` 记录 Git 身份、执行平台、阶段耗时和逐文件 SHA-256。只有 Windows 的 POSIX 锁测试允许精确跳过，Linux 不允许。新浏览器脚本按 `browser_*.py` 命名，每个必须完成的检查点用独立的 `print('PASS ...')` 字面量标记。网络和 UI 断言先于标记。失败时保留原日志，修复原因后重跑。不要自动反复重试到出现绿灯。
 
-复核 PR 双包时，先从运行摘要核对模拟合并 SHA 与两个父提交。用 `git fetch origin refs/pull/编号/merge` 取回提交，以 `git worktree add --detach ../check-review FETCH_HEAD` 检出到新的独立目录。确认 SHA 未变化，在该目录对下载并解压的证据和双包运行上面两条 `verify` 命令。若 PR 已前移，改取最新成功轮次并重新核对。
+复核 PR 双包时，先从运行摘要核对模拟合并 SHA 与两个父提交。用 `git fetch origin refs/pull/编号/merge` 取回提交，以 `git worktree add --detach ../check-review FETCH_HEAD` 检出到新的独立目录。确认 SHA 未变化。解压同轮次的 `weibu-preview-运行号-轮次` 验证证据和 `weibu-review-运行号-轮次` 签名记录到两个新目录。把两个单独下载的 APK 分别放进签名记录下的 `preview/` 和 `candidate/`。文件名含版本类别、提交和报告摘要前缀，重跑可区分。在检出目录执行上面两条 `verify` 命令。若 PR 已前移，改取最新成功轮次并重新核对。
 
 摘要可以发现缺失、混包和意外改动。它无法证明不受信任的生产者诚实。必须核对可信运行链接、最终结论和测试代码变更。PR 验证模拟合并提交和两个父提交，主线重新验证实际落地提交。离线复验需检出相同提交；CI 的文件下载须完整保留字节。`assets/weibu-build.txt` 依次包含提交、源码树和报告摘要，以冒号分隔。
 

@@ -37,7 +37,8 @@ def receipt(info):
 
 
 def apk_name(info, variant):
-    return f"weibu-{info['source_sha'][:12]}-{variant}.apk"
+    # Unzipped Actions artifacts take their name from the file, including on reruns.
+    return f"weibu-{variant}-{info['source_sha'][:12]}-{info['quality_sha256'][:10]}.apk"
 
 
 def sums(info):
