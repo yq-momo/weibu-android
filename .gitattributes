@@ -12,3 +12,6 @@ android/app/src/main/assets/index.html text eol=lf linguist-generated=true
 android/app/src/main/python/*.py linguist-generated=true
 android/app/src/main/assets/release-channel.json linguist-generated=true
 android/app/src/main/assets/weibu-seed.sqlite linguist-generated=true
+
+# Vendored skill files are verified against upstream Git blob IDs on disk.
+.agents/skills/** text eol=lf

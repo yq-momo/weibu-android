@@ -68,6 +68,7 @@
 | WB-TEAM-01 | 同基线创建隔离工作树，拒绝占用的名称和目录，保留已有工作 | `test_team_worktrees.py` |
 | WB-TEAM-02 | 源码交集和 Android 派生文件分别处理。落后基线、未提交工作与不完整的 PR 列表均有提示 | `test_iteration.py` |
 | WB-TEAM-03 | 同目录第二次运行来源检查曾把上轮生成的字节码当作新增源码。只排除缓存目录里的 .pyc，新增源码仍要核对 | `test_development_skills.py` |
+| WB-TEAM-04 | Windows 开启自动换行转换时，固定来源的 21 个文件仍逐字节匹配上游 Git 对象 | `test_development_skills.py` 中的 `test_discovery_entries_and_source_lock`，在全新 Windows 检出中复验 |
 | WB-DATA-01 | 新建行动记录所选业务字段。改标题后可还原两个版本，漏记字段必须暴露 | `test_journal_fields.py` |
 | WB-GW-004 | 普通模型的四个读取工具各自返回对应回执，最终提案只结算一次。使用模拟提供方 | `test_tool_dispatch.py` |
 
@@ -86,6 +87,7 @@
 | WB-UI-011 | 568×320 横屏首屏完整显示至少一条日程。140% 字号聊天快捷入口之间保留空隙。日程时刻不压到文字，放大到 200% 后日期仍在对应列内 | `browser_week.py` 中的 `short_screen`、`large_text`。系统字体另在 Android 11 上复验 |
 | WB-UI-012 | 四组成就的 17 个等级和未获奖时的幼芽各有对应图案。点开已获成就核对事实，不能把未达成的里程碑列作已获得 | `browser_week.py` 中的 `award_art`、`empty_state` |
 | WB-UI-013 | 切换数据适配器后模拟写回执丢失，不能把默认服务的快照写入当前页。同一操作重试从原适配器取回执并应用新版本 | `browser_week.py` 中的 `adapter_receipts` |
+| WB-PKG-004 | 设计规范的基础颜色与 CSS 同名变量一致。离线插画保留生成提示和时间 | `test_page_assets.py` 中的 `test_design_palette_and_illustration_sources` |
 | WB-PKG-003 | 页面清单顺序唯一，样式、脚本及插画漂移触发镜像差异。缺失、空文件和错误标记阻止打包 | `test_page_assets.py` |
 | WB-PREVIEW-007 | 浏览器预览临时库隔离，体验 APK 首启建样例，重启不覆盖修改，拒绝模型和版本外连。额外表含合成记录时，打包和首次样例生成均在写出前拒绝 | `test_offline_preview.py` |
 | WB-HTTP-002 | 系统分配浏览器禁用的 2049 等端口时先关闭再重选，重试有上限。显式端口不被替换 | `test_runtime_boundaries.py` 中的 `BrowserPortTests` |

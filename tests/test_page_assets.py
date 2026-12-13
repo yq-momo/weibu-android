@@ -1,4 +1,5 @@
 """The Web template and Android prebuilt page must load the queue exactly once."""
+import json
 import re
 import shutil
 import subprocess
@@ -87,6 +88,23 @@ class QueuePageTests(unittest.TestCase):
                 text=True,
             )
             self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
+    def test_design_palette_and_illustration_sources(self):
+        # Compare the flat colors block, not unrelated component examples.
+        design = (ROOT / 'DESIGN.md').read_text(encoding='utf-8')
+        palette = re.search(r'^colors:\s*\n((?:[ \t]+[^\n]+\n)+)', design, re.M)
+        self.assertIsNotNone(palette)
+        css = (ROOT / 'frontend/styles/base.css').read_text(encoding='utf-8')
+        tokens = dict(re.findall(r'--([\w-]+):\s*(#[\da-fA-F]{6})\s*;', css))
+        for line in palette[1].splitlines():
+            name, color = line.strip().split(':', 1)
+            with self.subTest(token=name):
+                self.assertEqual(tokens.get(name), color.strip().strip('"').strip("'"))
+        for asset in (ROOT / 'frontend/assets').glob('*.webp'):
+            with self.subTest(illustration=asset.name):
+                metadata = json.loads(asset.with_suffix('.webp.json').read_text(encoding='utf-8'))
+                self.assertTrue(metadata['prompt'].strip())
+                self.assertTrue(metadata['createdAt'])
 
     def test_all_sources_are_declared_once_and_assets_are_offline(self):
         frontend = ROOT / 'frontend'
