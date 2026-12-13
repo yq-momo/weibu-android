@@ -26,6 +26,28 @@ def copy_minimal_package(destination: Path) -> None:
 
 
 class AndroidMirrorTests(unittest.TestCase):
+    def test_git_checkout_preserves_packaged_assets_even_with_autocrlf(self):
+        # Both copies can change together, pass --check, and still disagree with the Linux APK.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copyfile(ROOT / ".gitattributes", root / ".gitattributes")
+            payload = {
+                "release-channel.json": b'{"manifestUrl":""}\n',
+                "android/app/src/main/assets/release-channel.json": b'{"manifestUrl":""}\n',
+                "android/app/src/main/assets/index.html": b"<!doctype html>\n",
+                "android/app/src/main/assets/weibu-seed.sqlite": b"SQLite format 3\0\r\nfixture\n",
+            }
+            for path, contents in payload.items():
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_bytes(contents)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "-c", "core.autocrlf=false", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "-c", "core.autocrlf=true", "checkout-index", "--all",
+                            "--prefix=windows/"], cwd=root, check=True)
+            for path, contents in payload.items():
+                with self.subTest(path=path):
+                    self.assertEqual((root / "windows" / path).read_bytes(), contents)
+
     def test_repository_python_ui_and_seed_mirrors_are_current(self):
         report = validate_android(ROOT, include_release_channel=False)
         self.assertTrue(report.ok, report)

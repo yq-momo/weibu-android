@@ -247,6 +247,26 @@ def editor(page, network, db, data):
         expect(at('#minError')).to_be_visible()
     page.keyboard.press('Escape')
     expect(at('#editWarning')).to_be_visible()
+    # A sticky warning once covered the note field entirely on the narrow WebView.
+    overlap = at('#editWarning').evaluate("""warning => {
+      const body = document.querySelector('.edit-body');
+      for (const fraction of [0, 0.5, 1]) {
+        body.scrollTop = fraction * (body.scrollHeight - body.clientHeight);
+        const frame = body.getBoundingClientRect(), alert = warning.getBoundingClientRect();
+        if (alert.top < 0 || alert.bottom > innerHeight + 1) return 'warning clipped';
+        for (const input of body.querySelectorAll('input, textarea, button')) {
+          const box = input.getBoundingClientRect();
+          const height = Math.min(frame.bottom, alert.bottom, box.bottom) -
+                         Math.max(frame.top, alert.top, box.top);
+          if (height > 1 && box.left < alert.right && box.right > alert.left)
+            return {field: input.id || input.textContent, height};
+        }
+      }
+      return null;
+    }""")
+    assert overlap is None, overlap
+    expect(at('#editNote')).to_be_in_viewport()
+    print('PASS unsaved warning leaves editor fields reachable throughout scrolling')
     at('#cancel').tap()
     expect(at('#sheet')).not_to_be_visible()
     expect(at('#sheet')).to_be_empty()

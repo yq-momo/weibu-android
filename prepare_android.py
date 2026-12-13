@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from modules.page_assets import render_page
-from modules.seed_guard import require_empty_seed
+from modules.seed_guard import require_empty_seed, require_seed_digest
 
 ANDROID_MAIN = Path("android/app/src/main")
 
@@ -52,6 +52,7 @@ def validate_android(
     """Read-only byte comparison; extra direct mirror .py files are retained candidates."""
     root = Path(root or Path(__file__).resolve().parent).resolve()
     expected = _expected_files(root)
+    require_seed_digest(expected[ANDROID_MAIN / "assets/weibu-seed.sqlite"])
     if not include_release_channel:
         expected.pop(ANDROID_MAIN / "assets/release-channel.json")
 

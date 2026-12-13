@@ -13,10 +13,23 @@ def required_text(x):
     return x
 class Conflict(Exception): pass
 class Service:
-    def __init__(self,path):
-        self.c=sqlite3.connect(path,isolation_level=None); self.c.row_factory=sqlite3.Row
-        self.c.execute('PRAGMA foreign_keys=ON'); self.c.execute('PRAGMA busy_timeout=5000')
-        if self.c.execute('PRAGMA user_version').fetchone()[0] not in (6,7,8,9,10): raise ValueError('schema version mismatch')
+    def __init__(self, path):
+        self.c = sqlite3.connect(path, isolation_level=None)
+        try:
+            self.c.row_factory = sqlite3.Row
+            self.c.execute('PRAGMA foreign_keys=ON')
+            self.c.execute('PRAGMA busy_timeout=5000')
+            version = self.c.execute('PRAGMA user_version').fetchone()[0]
+            if version not in (6, 7, 8, 9, 10):
+                raise ValueError('schema version mismatch')
+            self._configure_schema(version)
+        except BaseException:
+            self.c.close()
+            raise
+
+    def _configure_schema(self, version):
+        """Subclasses validate their specific schema while setup still owns the connection."""
+
     def rows(self,q,p=()): return [dict(r) for r in self.c.execute(q,p)]
     def rev(self): return self.c.execute('SELECT revision FROM app_state WHERE id=1').fetchone()[0]
     @contextmanager

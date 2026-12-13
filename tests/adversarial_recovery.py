@@ -104,6 +104,6 @@ with tempfile.TemporaryDirectory() as tmp:
    load(p);shot(p,'A09-restart');record('A09-server-restart',action()['title']=='新窗口的标题' and action()['status']=='pending' and query('pragma integrity_check')==[{'integrity_check':'ok'}] and not query('pragma foreign_key_check'),db=action(),integrity=query('pragma integrity_check'),foreign_keys=query('pragma foreign_key_check')); ev=query('select id,kind,reverses_event_id from execution_events where action_id=? order by occurred_at',(aid,)); links=query('select u.status,m.active,u.day from plan_units u join plan_unit_actions m on m.unit_id=u.id where m.action_id=?',(aid,)); undo=[x for x in ev if x['kind']=='undone']; completed={x['id'] for x in ev if x['kind']=='completed'}; record('A11-historical-undo-linkage',len(undo)==len(completed) and len({x['reverses_event_id'] for x in undo})==len(undo) and all(x['reverses_event_id'] in completed for x in undo) and sum(x['active']==1 and x['status']=='scheduled' for x in links)==1,events=ev,plan_memberships=links)
   case('restart',restart)
   browser.close();s.shutdown();s.server_close()
- (OUT/'results.json').write_text(json.dumps({'source':str(ROOT),'results':results,'http':events},ensure_ascii=False,indent=2))
+ (OUT/'results.json').write_text(json.dumps({'source':os.environ.get('GITHUB_SHA','local'),'results':results,'http':events},ensure_ascii=False,indent=2))
  print('FINISHED',len(results),flush=True)
  sys.exit(1 if any(r["status"]!="PASS" for r in results) else 0)

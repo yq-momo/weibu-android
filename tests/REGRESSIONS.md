@@ -92,3 +92,27 @@
 | WB-PREVIEW-007 | 浏览器预览临时库隔离，体验 APK 首启建样例，重启不覆盖修改，拒绝模型和版本外连。额外表含合成记录时，打包和首次样例生成均在写出前拒绝 | `test_offline_preview.py` |
 | WB-HTTP-002 | 系统分配浏览器禁用的 2049 等端口时先关闭再重选，重试有上限。显式端口不被替换 | `test_runtime_boundaries.py` 中的 `BrowserPortTests` |
 | WB-HTTP-001 | 刚超限的请求获得可读 400。声明超大长度而未上传正文也立即拒绝。普通模式、优化模式均无原话写入 | `test_runtime_boundaries.py` |
+
+## 持续质量与交付
+
+[执行与证据范围](../design/QUALITY.md)。以下场景使用临时库和虚构数据，CI 成功不会替代产品验收。
+
+| ID | 场景与可观察结果 | 入口 |
+|---|---|---|
+| WB-DATA-001 | 修改默认规则或删除仍残留字节的记录，源库与镜像即使一致也必须拒绝 | `test_seed_integrity.py` |
+| WB-DATA-002 | 第二个写入者未提交时备份，恢复后只能读到已提交数据，同一回执不能重复写 | `test_recovery.py` |
+| WB-DATA-003 | 版本拒绝、损坏、外键异常、缺表列或触发器、回执写入失败时释放连接，不部分提交，不覆盖已有快照 | `test_recovery.py` |
+| WB-QA-001 | 变更选测需覆盖直接导入、专属场景和未知输入，完整验收拒绝范围参数 | `test_quality.py` |
+| WB-QA-002 | 漏跑、重复、错轮次、截图截断、缺少故障结果或证据漂移均停止交付，导出 Trace 去除会话 | `test_quality.py` |
+| WB-QA-003 | 环、反向依赖、重复案例编号与导航失效阻断，引用数和重复代码只是复核线索 | `test_health.py` |
+| WB-QA-004 | 真实历史回执异常和三项受控故障均需匹配具体错误，正常对照必须通过 | `quality_challenges.py`，单独运行 |
+| WB-PKG-005 | 新检查失败、非主线来源、错误包名、私有文件、字节码或签名不符均停止 | `test_delivery.py` |
+| WB-PKG-006 | 已签名的正式包须与批准提交和未签名内容一致，拒绝调试身份、错误指纹、版本倒退、未配置渠道及主线前移 | `test_release.py`，另在隔离环境演练 |
+| WB-PKG-007 | Linux 构建的渠道、页面和空库从 Windows 自动换行检出后仍与 APK 逐字节相同，不能只比较仓库内两份副本 | `test_android_mirror.py`，另用独立克隆复核成品 |
+| WB-ANDROID-002 | 新装体验包完成、冷启动、撤销后核对反向事件。引用日历发送离线消息，核对唯一落库及所选对象 ID。另装候选包仍为空库 | `android_smoke.py`，仅专用模拟器 |
+| WB-ANDROID-003 | 改估时后系统返回提示未保存。取消后冷启动版本和回执不变，保存后只新增一次编辑，备注和标准不变 | `android_smoke.py`，仅专用模拟器 |
+| WB-ANDROID-004 | 仅在读取进程已知崩溃且应用进程未变时补读一次。输入失败或再次崩溃必须停止 | `test_android_observation.py` |
+| WB-DATA-004 | 同名空触发器、被改写的视图和索引、额外写入钩子或校验中途出现的恢复日志都不能生成已验证快照 | `test_recovery.py` |
+| WB-UI-014 | 320 px 下有改动时返回，警告在顶部、中部和底部滚动位置均不遮住编辑控件。旧 WebView 把编辑入口放在屏外时应先滚动再点 | `browser_week.py`、`test_android_observation.py`、`android_smoke.py` |
+| WB-HTTP-003 | Windows 上预览拒绝配置时偶发 10053。拒绝 POST 先发回完整 403，再限时、限量丢弃请求体，模型和配置仍未设置 | `test_offline_preview.py` |
+| WB-PKG-008 | Windows 的 aapt 收到含中文的路径曾误报缺少清单。中文目录、中文文件名及以连字符开头的 APK 均须按原始字节检查，临时副本用后清理 | `test_delivery.py`，另用 Windows SDK 实测 |

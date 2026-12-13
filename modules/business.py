@@ -18,9 +18,10 @@ def date_value(v):
     required_text(v); dt.date.fromisoformat(v) if len(v)==10 else dt.datetime.fromisoformat(v);return v
 
 class Business(Service):
-    def __init__(self,path):
-        super().__init__(path)
-        if self.c.execute('pragma user_version').fetchone()[0] not in (7,8,9): raise ValueError('requires v0.7')
+    def _configure_schema(self, version):
+        if version not in (7, 8, 9):
+            raise ValueError('requires v0.7')
+
     def one(self,table,i):
         r=self.c.execute(f'SELECT * FROM {table} WHERE id=?',(i,)).fetchone()
         if r is None: raise ValueError('object not found: '+table)

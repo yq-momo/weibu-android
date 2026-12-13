@@ -55,6 +55,11 @@ def cases(paths):
         tests.add("test_offline_preview.py")
     if "weibu-v0.10.sqlite" in paths:
         tests.update(("test_journal_fields.py", "test_preview_infrastructure.py"))
+    return regression_ids(tests)
+
+
+def regression_ids(tests):
+    """Attach case IDs for navigation. The index never limits test discovery."""
     found = {}
     for row in (ROOT / "tests/REGRESSIONS.md").read_text(encoding="utf-8").splitlines():
         if row.startswith("| WB-"):
@@ -63,6 +68,14 @@ def cases(paths):
             if matches:
                 found[key] = sorted(matches)
     return found
+
+
+def needs_mirror(paths):
+    return (any(sources(p) for p in paths) or touches_page(paths)
+            or bool(paths & {"weibu-v0.10.sqlite", "release-channel.json",
+                             "prepare_android.py", "server.py"})
+            or any(PurePosixPath(p).parent == PurePosixPath("modules")
+                   and p.endswith(".py") for p in paths))
 
 
 def analyze(lanes):
@@ -79,11 +92,7 @@ def analyze(lanes):
             else:
                 owners[path].append(name)
     paths = set(owners)
-    sync = bool(mirrors or touches_page(paths)
-                or paths & {"weibu-v0.10.sqlite", "release-channel.json",
-                            "prepare_android.py", "server.py"}
-                or any(PurePosixPath(p).parent == PurePosixPath("modules")
-                       and p.endswith(".py") for p in paths))
+    sync = bool(mirrors) or needs_mirror(paths)
     return {
         "shared": {p: sorted(v) for p, v in sorted(owners.items()) if len(v) > 1},
         "independent": {n: sorted(p for p in paths if owners[p] == [n]) for n in lanes},

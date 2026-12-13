@@ -18,10 +18,13 @@ def day(v):
     return v
 
 class ActionBusiness(Business):
-    def __init__(self,path):
-        super().__init__(path)
-        if self.c.execute('PRAGMA user_version').fetchone()[0]!=9:raise ValueError('requires v0.9')
-        self.actor='user';self.parent=None
+    def _configure_schema(self, version):
+        super()._configure_schema(version)
+        if version != 9:
+            raise ValueError('requires v0.9')
+        self.actor = 'user'
+        self.parent = None
+
     def today(self):
         z=ZoneInfo(self.c.execute('SELECT timezone FROM app_state WHERE id=1').fetchone()[0] or 'Asia/Shanghai')
         return dt.datetime.now(z).date().isoformat()

@@ -18,12 +18,12 @@
 | 事件 | 当前匹配范围 |
 |---|---|
 | push | `main`、`dev/**`、`fix/**`、`integration/**` |
-| pull_request | 目标分支 `main`、`dev/rc7-baseline`、`dev/integration/**`、`integration/**`；创建、更新提交、重新打开时运行。草稿转为 Ready 时复用同一模拟合并提交已有的结果，缺少有效结果时重跑对应的 PR 检查 |
+| pull_request | 目标分支 `main`、`dev/rc7-baseline`、`dev/integration/**`、`integration/**`、`acceptance/**`；创建、更新提交、重新打开时运行。草稿转为 Ready 时复用同一模拟合并提交已有的结果，缺少有效结果时重跑对应的 PR 检查 |
 | workflow_dispatch | 手动触发 |
 
 工作流没有路径过滤。CI checkout 后要求 `git rev-parse HEAD == GITHUB_SHA`。PR 结果对应 GitHub 生成的 PR 测试提交；记录 run 页面展示的实际 SHA、事件、PR head/base、各测试步骤结论和 artifact。只看绿色徽章不足以证明预期测试或产物已成功。新推送会取消同组旧运行，旧截图不能充当新 SHA 的证据。
 
-当前 `preview-ci.yml` 使用 Ubuntu 24.04、Python 3.13、Playwright 1.57.0 和 Chromium。它依次运行 `unittest discover`、真实 HTTP 浏览器验收（默认 390×844）、紧凑视口验收（320×640），并启动一周场景、RC8 UI/情境待办/体验/自省、队列与崩溃恢复专项脚本。专项脚本独立于 `unittest discover`；本地只运行 unittest 不代表这些浏览器专项已通过。失败运行也尝试上传当次已有证据；artifact 保留 3 天，实际可见范围遵循仓库 Actions 权限。
+当前 `preview-ci.yml` 使用 Ubuntu 24.04、Python 3.13、Playwright 1.57.0 和 Chromium。[完整验证](QUALITY.md)统一运行工程检查、单测发现、390×844 和 320×640 真实 HTTP、浏览器专项及故障注入。PR 和手动验证在此基础上构建并检查两个隔离 APK。运行失败时查看本次诊断和日志。普通分支 push 证据保留 3 天，主线证据 30 天，PR 的双包、校验记录及验证证据保留 7 天，访问范围遵循仓库 Actions 权限。
 
 `tests/preview_acceptance.py` 的可见断言包括：典型夹具下经真实 HTTP 编辑行动并核对 SQLite，完成/刷新/撤销/刷新并核对反向事件，计划与生长页导航，以及反馈写入 SQLite。该脚本中的“计划/生长”检查只核对导航页状态，不证明计划或生长数据写入。案例索引见 `tests/REGRESSIONS.md` 的 WB-E2E-003。
 
@@ -42,7 +42,7 @@ python server.py --db /tmp/weibu-dev.sqlite --port 8765
 
 终端输出的本机 session URL 用于打开页面。`python server.py --help` 是当前命令行参数来源；服务不配置真实模型。Python 3.13 与工作流保持一致。
 
-浏览器验收的本地依赖和命令：
+日常验证使用 [持续质量与交付](QUALITY.md) 的 `python tools/quality.py quick`。干净提交交付前运行 `python tools/quality.py full`。以下命令用于准备浏览器环境和单独定位失败，单项成功不能用于发包。
 
 ```sh
 python -m pip install playwright==1.57.0 tzdata==2025.2
@@ -64,7 +64,7 @@ python tests/browser_week.py
 
 ## Android 准备与构建
 
-`prepare_android.py` 将当前模块、服务、界面和种子拷入 Android 源码目录。写入任何镜像前，先检查即将打包的种子副本，拒绝业务表非空或初始应用状态异常。此检查不审计通用规则正文。`python prepare_android.py --check` 只读比较 Android 镜像与当前源文件的字节内容，并报告缺失、不同及多余的顶层 Python 镜像；它不检查源种子是否含个人数据，也不编译或安装 APK。仓库一致性单测校验 Python、界面与种子，渠道配置在资源准备后用完整的 `--check` 核对。要实际刷新镜像，运行不带参数的准备命令；随后构建命令为：
+`prepare_android.py` 将模块、服务、界面、渠道和种子同步到 Android 工程。写入前对即将打包的种子副本做语义、完整性和整文件摘要校验。只读 `--check` 同时核对原种子摘要与镜像字节，并报告缺失、漂移和多余的顶层 Python 文件。修改通用规则或默认状态也需要单独审查空库来源。更新与审查见[数据保障](QUALITY.md#数据保障)。镜像校验与 APK 编译、安装是独立步骤。
 
 ```sh
 python prepare_android.py

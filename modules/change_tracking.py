@@ -23,11 +23,10 @@ TRACKED={
 }
 
 class TrackedBusiness(V9):
-    def __init__(self,path):
-        # Bypass V9's exact-version guard, not its business methods.
-        from service import Service
-        Service.__init__(self,path)
-        if self.c.execute('pragma user_version').fetchone()[0]!=10:raise ValueError('requires v0.10')
+    def _configure_schema(self, version):
+        # This writer supersedes V9's exact-version requirement.
+        if version != 10:
+            raise ValueError('requires v0.10')
         self.actor='user';self.parent=None;self._operation=None;self._ctx=None;self._audit_ids=[];self._exec_ids=[]
         self.c.create_function('wb_context',0,self._context_json)
         self.c.create_function('wb_delta',2,self._delta)

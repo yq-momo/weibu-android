@@ -103,8 +103,8 @@ function editorFields() {
       <label for="editNote">备注<small>选填</small></label>
       <textarea id="editNote" rows="1" placeholder="补充材料、地点或步骤"></textarea>
     </div>
-    <p class="edit-warning" id="editWarning" role="status" hidden></p>
-  </div>`;
+  </div>
+  <p class="edit-warning" id="editWarning" role="status" hidden></p>`;
 }
 
 function editTask(id) {
