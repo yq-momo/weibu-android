@@ -27,6 +27,7 @@ class SelectionTests(unittest.TestCase):
             "tools/db_snapshot.py": {"test_recovery"},
             "modules/business.py": {"adversarial_crash", "test_recovery", "test_read_consistency"},
             "android/app/src/main/java/com/weibu/local/MainActivity.java": {"test_android_startup"},
+            ".gitattributes": {"test_android_mirror", "test_delivery", "test_offline_preview"},
             ".github/workflows/android.yml": {"test_quality", "test_preview_infrastructure"},
             "android/app/src/main/python/chat_queue.py": {"browser_chat_queue"},
             "tests/test_model_switch.py": {"test_model_switch"},

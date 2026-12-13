@@ -6,11 +6,12 @@ modules/chat_queue_ui.js text eol=lf
 frontend/assets/*.ttf binary
 frontend/assets/*.webp binary
 *.sqlite binary
+/release-channel.json text eol=lf
 
 # Review the source modules first. prepare_android.py --check verifies these mirrors.
 android/app/src/main/assets/index.html text eol=lf linguist-generated=true
 android/app/src/main/python/*.py linguist-generated=true
-android/app/src/main/assets/release-channel.json linguist-generated=true
+android/app/src/main/assets/release-channel.json text eol=lf linguist-generated=true
 android/app/src/main/assets/weibu-seed.sqlite linguist-generated=true
 
 # Vendored skill files are verified against upstream Git blob IDs on disk.
