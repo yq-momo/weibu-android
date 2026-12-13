@@ -14,16 +14,10 @@ from modules.seed_guard import require_seed_digest
 
 
 def schema(db):
-    # The runtime may add tables on startup. All shipped objects and columns must remain.
-    objects = set(db.execute("""
-        SELECT type, name, tbl_name FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'
+    # Names and column lists alone miss a same-named no-op trigger or changed view.
+    return set(db.execute("""
+        SELECT type, name, tbl_name, sql FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*'
     """))
-    columns = set(db.execute("""
-        SELECT s.name, c.name, c.type, c.[notnull], c.pk
-        FROM sqlite_schema AS s JOIN pragma_table_info(s.name) AS c
-        WHERE s.type = 'table' AND s.name NOT GLOB 'sqlite_*'
-    """))
-    return objects | columns
 
 
 def validate(db):
@@ -40,8 +34,18 @@ def validate(db):
     require_seed_digest(seed)
     with closing(sqlite3.connect(":memory:")) as reference:
         reference.deserialize(seed)
-        if not schema(reference) <= schema(db):
+        required, actual = schema(reference), schema(db)
+        # Runtime extensions can add tables. Do not accept new write hooks on shipped objects.
+        protected = {name.casefold() for kind, name, _, _ in required if kind in ("table", "view")}
+        extra_hooks = any(kind == "trigger" and table.casefold() in protected
+                          for kind, _, table, _ in actual - required)
+        if extra_hooks or not required <= actual:
             raise ValueError("Incomplete or incompatible v0.10 schema")
+
+
+def require_unused(target):
+    if any(os.path.lexists(str(target) + tail) for tail in ("", "-wal", "-shm", "-journal")):
+        raise FileExistsError("Destination or recovery files already exist")
 
 
 def snapshot(source: Path, target: Path):
@@ -52,8 +56,7 @@ def snapshot(source: Path, target: Path):
         raise ValueError("Store private snapshots outside the source tree")
     if not source.is_file() or target.suffix != ".sqlite":
         raise ValueError("Use an existing database and a new .sqlite destination")
-    if any(os.path.lexists(str(target) + tail) for tail in ("", "-wal", "-shm", "-journal")):
-        raise FileExistsError("Destination or recovery files already exist")
+    require_unused(target)
     deadline = time.monotonic() + 60
 
     def progress(status, remaining, total):
@@ -70,6 +73,7 @@ def snapshot(source: Path, target: Path):
         # Reopen just the file. No WAL or other sidecar may be needed to restore it.
         with closing(sqlite3.connect(private.as_uri() + "?immutable=1", uri=True)) as copy:
             validate(copy)
+        require_unused(target)
         os.link(private, target)
 
 

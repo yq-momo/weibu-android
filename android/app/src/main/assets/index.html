@@ -702,8 +702,12 @@ button.primary, .strength-options button[aria-pressed=true], .duration-options b
 .duration-options, .strength-options { display: flex; align-items: stretch; gap: 8px; margin-top: 9px }
 .duration-options button { padding: 7px; min-height: 44px; font-size: .9rem }
 .duration-options button:not([aria-pressed=true]) { background: var(--air) }
-.panelbody .field-error, .panelbody .edit-warning, .panelbody [role=alert] { color: var(--danger); font-size: .875rem }
-.panelbody .edit-warning { position: sticky; bottom: 0; padding: 9px 10px; border-radius: 10px; background: #fff1e7 }
+.panelbody .field-error, .edit-warning, .panelbody [role=alert] { color: var(--danger); font-size: .875rem }
+.edit-warning {
+  flex: none; margin: 0 var(--gutter) 12px; padding: 9px 10px; line-height: 1.65;
+  max-height: calc(var(--edit-vh, 100vh) * .25); overflow: auto;
+  border-radius: 10px; background: #fff1e7;
+}
 .model-label { display: flex; align-items: center; min-height: 44px }
 .model-label label { margin: 0 }
 .model-help { width: 44px; height: 44px; color: var(--water); display: grid; place-items: center; border-radius: 50% }
@@ -2989,8 +2993,8 @@ function editorFields() {
       <label for="editNote">备注<small>选填</small></label>
       <textarea id="editNote" rows="1" placeholder="补充材料、地点或步骤"></textarea>
     </div>
-    <p class="edit-warning" id="editWarning" role="status" hidden></p>
-  </div>`;
+  </div>
+  <p class="edit-warning" id="editWarning" role="status" hidden></p>`;
 }
 
 function editTask(id) {

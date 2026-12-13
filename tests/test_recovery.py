@@ -16,7 +16,7 @@ from personalized import ActionBusiness
 from service import Service
 from preview_fixtures import copy_empty_seed
 from review import Review
-from tools.db_snapshot import snapshot
+from tools.db_snapshot import snapshot, validate
 
 
 class RecoveryTests(unittest.TestCase):
@@ -186,6 +186,41 @@ class RecoveryTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "schema"):
                     snapshot(path, target)
                 self.assertFalse(target.exists())
+
+    def test_same_named_objects_cannot_hide_changed_behavior(self):
+        cases = {
+            "trigger": """DROP TRIGGER track_general_rules_update;
+                CREATE TRIGGER track_general_rules_update AFTER UPDATE ON general_rules
+                BEGIN SELECT 1; END;""",
+            "view": "DROP VIEW action_pool; CREATE VIEW action_pool AS SELECT * FROM actions WHERE 0;",
+            "index": "DROP INDEX calendar_start; CREATE INDEX calendar_start ON calendar_events(id);",
+            "extra-trigger": "CREATE TRIGGER stale_hook AFTER UPDATE ON ACTIONS BEGIN SELECT 1; END;",
+        }
+        for name, statements in cases.items():
+            with self.subTest(name=name):
+                path = self.make_database(name + ".sqlite")
+                with closing(sqlite3.connect(path)) as db:
+                    db.executescript(statements)
+                    self.assertEqual(db.execute("PRAGMA integrity_check").fetchall(), [("ok",)])
+                target = self.root / (name + "-out.sqlite")
+                with self.assertRaisesRegex(ValueError, "schema"):
+                    snapshot(path, target)
+                self.assertFalse(target.exists())
+
+    def test_restore_sidecar_appearing_during_validation_stops_publication(self):
+        source = self.make_database()
+        target = self.root / "private.sqlite"
+        journal = self.root / "private.sqlite-journal"
+
+        def competing_writer(db):
+            validate(db)
+            journal.write_bytes(b"competing journal")
+
+        with patch("tools.db_snapshot.validate", side_effect=competing_writer):
+            with self.assertRaises(FileExistsError):
+                snapshot(source, target)
+        self.assertFalse(target.exists())
+        self.assertEqual(journal.read_bytes(), b"competing journal")
 
     def test_integrity_and_foreign_key_checks_cover_different_damage(self):
         path = self.make_database()

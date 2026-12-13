@@ -47,7 +47,8 @@ python tools/delivery.py verify --proof preview-evidence/run1 --out preview-evid
 - [场景索引](../tests/REGRESSIONS.md)从具体用户操作进入。用户说“不想保存”时，验取消、返回、重启后未写入。权限收紧要对照手动写与旧模型回包。模型结果以数据库、回执、可见反馈和有无副作用判定。
 - [自然语言夹具](../tests/browser_adaptive_intake_rc8.py)验证预置模型输出经真实接口落库。[权限](../tests/test_permissions_rc6.py)和[模型切换](../tests/test_model_switch.py)覆盖禁止写入、过期和迟到结果。它们不评价供应商的理解能力。真实模型另需用户授权及独立的测试配置。
 - `python tests/quality_challenges.py` 在当前提交的临时导出上比较正常与故障对照。需要含 `0b6a99b` 的历史。缺基线、注入位置漂移或错误原因不符都停止。修改门禁或准备整合时运行，避免每次局部编辑反复执行。
-- 设备验收用[独立模拟器脚本](../tests/android_smoke.py)。先启动名为 `WeibuQuality…` 的全新专用 x86_64 AVD，建议 320 dpi 下用 640×1280 和 780×1688 两个配置。用 `-read-only -no-snapshot` 启动以便关机丢弃改动。示例命令为 `python tests/android_smoke.py --serial emulator-5582 --proof preview-evidence/run1 --bundles preview-evidence/apps1 --out preview-evidence/device1`。脚本拒绝实体设备、签名不一致和已有安装，只操作本次安装的两个测试包。它检查完成后冷启动再撤销的反向事件、跨页导航、软键盘输入、离线发送后的引用对象及独立空库。`android.json` 记录系统、WebView、动作和包摘要。继续人工探索输入法、返回、系统栏、横屏与长文本，不把模拟器当成真机。
+- 设备验收用[独立模拟器脚本](../tests/android_smoke.py)。先启动名为 `WeibuQuality…` 的全新专用 x86_64 AVD，建议 320 dpi 下用 640×1280 和 780×1688 两个配置。用 `-read-only -no-snapshot` 启动以便关机丢弃改动。示例命令为 `python tests/android_smoke.py --serial emulator-5582 --proof preview-evidence/run1 --bundles preview-evidence/apps1 --out preview-evidence/device1`。脚本拒绝实体设备、签名不一致和已有安装，只操作本次安装的两个测试包。它回读已装 APK 摘要，在 WebView 实际修改估时、按系统返回、取消和保存，再查冷启动后的版本、回执与未改字段。还要核对完成再撤销的反向事件、跨页导航、软键盘输入、离线发送后的引用对象及独立空库。
+- `android.json` 记录系统、WebView、动作、编辑前后状态和包摘要。读取控件树时若 Android 自动化进程退出 137，只有能核对该读取进程的已知 `UiAutomation` 崩溃和应用进程号未变，才允许这一步重新观察一次，记录在 `observations`。禁止自动重放输入。`incomplete.json` 仅供故障定位。输入法、系统栏、横屏与长文本仍需设备探索，模拟器不能代替真机。
 
 ## 工程判断
 
@@ -57,7 +58,7 @@ python tools/delivery.py verify --proof preview-evidence/run1 --out preview-evid
 
 `modules/seed_guard.py` 固定审定的空库字节。种子变化时从可追溯的干净来源重新生成，审查 schema、默认规则、元数据和残留页，再独立更新摘要和镜像。不能直接采信一份未知库的新哈希。v0.9 和未知未来版本拒绝写入。改版本号不会完成迁移。
 
-已得到数据处理授权时，维护者可以在私有目录执行 `python tools/db_snapshot.py SOURCE NEW.sqlite`。源以只读方式打开，在线备份完成后单独重开副本，验证版本、完整性、外键、状态及审定种子的表、列与触发器等对象是否齐全。允许运行时增加表。再用同卷硬链接原子创建新文件。若目标或日志已存在、文件系统不支持硬链接，换新路径。恢复演练把快照作为源再写到新位置，验证业务读取和回执。该文件未经加密，应留在受保护的本地目录。工具不导出手机数据、不替换原库、不承诺旧版本迁移。真实数据切换前单独提出方案。
+已得到数据处理授权时，维护者可以在独占的私有目录执行 `python tools/db_snapshot.py SOURCE NEW.sqlite`。源以只读方式打开，在线备份完成后单独重开副本，验证版本、完整性、外键及应用状态。逐一比对审定种子里表、索引、视图和触发器的 SQL 定义，拒绝在原有表及视图上新增触发器。允许增加运行时扩展表。即使定义只是格式不同，也需先人工查明来源。写出前再次检查目标和关联日志，再用同卷硬链接原子创建新文件。若目标或日志已存在、文件系统不支持硬链接，换新路径。恢复演练把快照作为源再写到新位置，验证业务读取和回执。该文件未经加密，应留在受保护的本地目录。工具不导出手机数据、不替换原库、不承诺旧版本迁移。真实数据切换前单独提出方案。
 
 ## 测试签名与授权
 

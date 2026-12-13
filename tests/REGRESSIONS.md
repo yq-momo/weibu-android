@@ -110,3 +110,7 @@
 | WB-PKG-006 | 已签名的正式包须与批准提交和未签名内容一致，拒绝调试身份、错误指纹、版本倒退、未配置渠道及主线前移 | `test_release.py`，另在隔离环境演练 |
 | WB-PKG-007 | Linux 构建的渠道、页面和空库从 Windows 自动换行检出后仍与 APK 逐字节相同，不能只比较仓库内两份副本 | `test_android_mirror.py`，另用独立克隆复核成品 |
 | WB-ANDROID-002 | 新装体验包完成、冷启动、撤销后核对反向事件。引用日历发送离线消息，核对唯一落库及所选对象 ID。另装候选包仍为空库 | `android_smoke.py`，仅专用模拟器 |
+| WB-ANDROID-003 | 改估时后系统返回提示未保存。取消后冷启动版本和回执不变，保存后只新增一次编辑，备注和标准不变 | `android_smoke.py`，仅专用模拟器 |
+| WB-ANDROID-004 | 仅在读取进程已知崩溃且应用进程未变时补读一次。输入失败或再次崩溃必须停止 | `test_android_observation.py` |
+| WB-DATA-004 | 同名空触发器、被改写的视图和索引、额外写入钩子或校验中途出现的恢复日志都不能生成已验证快照 | `test_recovery.py` |
+| WB-UI-014 | 320 px 下有改动时返回，警告在顶部、中部和底部滚动位置均不遮住编辑控件。旧 WebView 把编辑入口放在屏外时应先滚动再点 | `browser_week.py`、`test_android_observation.py`、`android_smoke.py` |

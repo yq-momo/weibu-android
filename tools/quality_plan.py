@@ -21,7 +21,7 @@ AREAS = {
     "approval": "test_approval_rc2 test_proposal_aliases browser_approval_rc2",
     "model": "test_model_switch test_model_diagnostics_rc4 test_attempt_settlement browser_diagnostics_rc4",
     "permissions": "test_permissions_rc6 test_chat_writer_boundary browser_permissions_rc6",
-    "planning": "test_week_reads_r1 browser_adaptive_actions_rc8 browser_experience_rc8",
+    "planning": "test_week_reads_r1 browser_adaptive_actions_rc8 browser_experience_rc8 browser_week",
     "growth": "test_rc5_progress_growth test_reflection_skill browser_reflection_rc8",
     "feedback": "test_release_feedback_rc7 test_release browser_release_feedback_rc7",
     "page": "test_page_assets http-320x640",
@@ -58,7 +58,7 @@ def _areas(path, available):
     if path == "tools/db_snapshot.py":
         return {"recovery"}
     if path == "tests/android_smoke.py":
-        return {"android", "delivery"}
+        return {"android", "delivery", "recovery"}
     if path in {"tests/quality_units.py", "tests/quality_challenges.py", "tests/trace_evidence.py"}:
         return {"delivery", "preview"}
     if path.startswith("tests/") and name.stem in available:

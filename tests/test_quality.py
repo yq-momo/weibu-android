@@ -20,6 +20,8 @@ class SelectionTests(unittest.TestCase):
         examples = {
             "frontend/views/permissions.js": {"test_permissions_rc6", "browser_permissions_rc6",
                                               "test_chat_writer_boundary", "http-320x640"},
+            "frontend/ui/editor.js": {"browser_week", "http-320x640"},
+            "tests/android_smoke.py": {"test_android_observation", "test_delivery", "test_recovery"},
             "tools/preview_sync.py": {"test_preview_sync"},
             "tools/health.py": {"test_quality", "test_health"},
             "tools/release.py": {"test_release", "test_release_feedback_rc7", "browser_release_feedback_rc7"},
