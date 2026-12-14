@@ -79,15 +79,24 @@ def counts(a,b):
                 gained=wins,lost=losses,bothFail=[k for k in a if not a[k][0] and not b[k][0]])
 
 
-def compare(a,b):
+def compare(a,b,*,standalone=False):
     runs = [a,b]
     ma,mb = [read(f/"manifest.json") for f in runs]
     if any(ma[k]!=mb[k] for k in ("cases","model","effort","harness")):
         raise ValueError("Cannot compare different harnesses, cases or model settings")
     suites = list(ma["cases"])
+    if standalone:
+        # Include the entire block of independent turns, even failures. Never
+        # mix a prefix of a story with the scored independent cases.
+        suites = [s for s in campaign.SUITES if s not in campaign.STORIES]
+        if not set(suites) <= ma["cases"].keys():
+            raise ValueError("Missing independent suite")
     result = {"source":[ma["source"],mb["source"]],"runtime":[ma["runtimeHash"],mb["runtimeHash"]],
               "model":ma["model"],"effort":ma["effort"],"suites":{},
               "scorers":{p.name:campaign.sha(p) for p in sorted(campaign.HERE.glob("*score.py"))}}
+    if standalone:
+        result["scope"] = "all-independent-turns"
+        result["omitted"] = [s for s in ma["cases"] if s not in suites]
     seen = [{},{}]
     all_turns = [[],[]]
     for suite in suites:
@@ -109,8 +118,9 @@ if __name__=="__main__":
     parser.add_argument("base",type=Path)
     parser.add_argument("subject",type=Path)
     parser.add_argument("--out",type=Path,required=True)
+    parser.add_argument("--standalone",action="store_true",help="Compare all independent suites without stories")
     args = parser.parse_args()
-    result = compare(args.base,args.subject)
+    result = compare(args.base,args.subject,standalone=args.standalone)
     args.out.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     for s,d in result["suites"].items():
         print(s,d["passed"],d["total"],[len(d[k]) for k in ("gained","lost")])

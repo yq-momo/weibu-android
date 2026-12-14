@@ -11,9 +11,19 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT),str(ROOT/"modules")]
 from gateway import GatewayBusiness
-from server import make_server
+from server import Handler, make_server
 from service import uid
 from mind_controls import save
+
+
+class DropSavedReply(Handler):
+    """Exercise the actual WebView recovery path without forwarding a second POST."""
+    def reply(self, status, body):
+        if self.path == "/api/mind-controls" and status == 200:
+            self.server.dropped.append((body["opId"],body["revision"]))
+            self.close_connection = True
+            return
+        super().reply(status,body)
 
 
 def check(page,b,demo,out):
@@ -75,13 +85,16 @@ def check(page,b,demo,out):
     notice.tap()
     page.locator("[data-stay]").tap()
     assert not any(name=="mind-controls" or "chat-submit" in name for name in writes)
-    # Simulate the server having committed but the WebView losing the response.
-    def lose(route):
-        response = route.fetch()
-        assert response.ok,response.status
-        route.abort("failed")
-    page.route("**/api/mind-controls",lose,times=1)
-    page.locator("#saveSetting").tap()
+    # The application sends one real request. The test server closes its socket
+    # after commit. Require the app to read back that exact operation's receipt.
+    assert "65 → 45 分钟" in preview.inner_text()
+    with page.expect_response(lambda r: "/api/command-status?opId=" in r.url) as receipt:
+        page.locator("#saveSetting").tap()
+    assert len(demo.dropped)==1, demo.dropped
+    op,version = demo.dropped[0]
+    response = receipt.value
+    assert response.ok and response.url.endswith("?opId="+op) and version==rev+1
+    assert response.json()["committed"] is True
     notice.wait_for(state="detached")
     assert preview.count()==0
     page.reload()
@@ -103,6 +116,8 @@ with tempfile.TemporaryDirectory() as folder:
     out = Path(os.environ.get("WEIBU_SCREENSHOTS",folder))
     out.mkdir(parents=True,exist_ok=True)
     server = make_server(db,model=None)
+    server.dropped = []
+    server.RequestHandlerClass = DropSavedReply
     b = GatewayBusiness(db)
     threading.Thread(target=server.serve_forever,kwargs={"poll_interval":.05},daemon=True).start()
     try:

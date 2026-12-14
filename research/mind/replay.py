@@ -35,7 +35,10 @@ class Replayer:
                 if trace["requestHash"]!=digest(compact({"messages":messages,"tools":tools})):
                     raise ValueError("Cannot reproduce the exact request")
                 last = messages[-1]
-                if last.get("role")=="tool":
+                # A read tool may return plain text. Only structured tool
+                # results can be a rejected proposal. The digest above still
+                # compares the entire request, including plain results.
+                if last.get("role")=="tool" and last["content"].lstrip().startswith("{"):
                     body = json.loads(last["content"])
                     if isinstance(body,dict) and body.get("executed") is False and body.get("issue"):
                         self.rejected = body["issue"]
