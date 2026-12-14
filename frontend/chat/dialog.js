@@ -19,47 +19,39 @@ function carrier() {
   return '<img class="carrier" src="@asset(swallow.webp)" alt="">';
 }
 
-function referenceKind(r) {
-  const kind = {action:'行动', pool:'待办', group:'事项', item:'事项', date:'日期', day:'日期',
-    calendar:'日程', event:'日程', knowledge:'理解', preference:'理解', period:'时段'}[r.type] || '引用';
-  const m = /^(?:\d{4})-(\d\d)-(\d\d)$/.exec(r.date || '');
-  return m && ['action','event','calendar'].includes(r.type) ? `${kind} ${+m[1]}/${+m[2]}` : kind;
-}
-
 function chatLayout() {
-  return `<div id="chatHelp" class="chat-help" hidden>
-    <p>告诉微步你想做的事。需要你确认的提案会列出具体改动。</p>
-    <p id="chatHelpConnection" hidden></p>
-    <p>长按页面右下角的「微步」，选好想聊的内容，再点一次就能带进对话。也可以直接点「引用」。</p>
-    <button class="text-button" data-choose-refs>引用页面内容</button>
-    <p>下滑标题或点关闭回到页面。未发送的草稿只在本次打开应用期间保留。</p>
-  </div>
-  <div id="historyNotice" role="status" hidden></div>
-  <div class="messages" id="messages" role="log" aria-label="对话" aria-live="polite">
-    <div id="approvalList" hidden></div>
-    <div id="chatJobList" hidden></div>
-    <div class="chat-empty">
-      ${carrier()}
-      <h3 id="chatOpening">今天想从哪里开始？</h3>
-      <p id="firstExample" hidden>比如「周五去图书馆还书，顺路取快递」</p>
-      <p id="chatIntro">记下一件小事，或说说最近在忙什么。</p>
-      <button id="connectFromChat" class="text-button" hidden>设置 AI 连接 ${icon('arrow',16)}</button>
-      <button class="text-button" data-choose-refs>${icon('link', 18)}引用页面内容</button>
-      <small class="hold-hint">也可以在页面上长按右下角的「微步」</small>
+  return `${chatPanels()}
+  <div class="chat-stack">
+    <button type="button" id="otherThread" hidden></button>
+    <div id="historyNotice" role="status" hidden></div>
+    <div class="messages" id="messages" role="log" aria-label="对话" aria-live="polite">
+      <div id="approvalList" hidden></div>
+      <div id="chatJobList" hidden></div>
+      <div class="chat-empty">
+        <div class="letter-swallow">${carrier()}</div>
+        <h3 id="chatOpening">今天想从哪里开始？</h3>
+        <p id="firstExample" hidden>比如「周五去图书馆还书，顺路取快递」</p>
+        <p id="chatIntro" hidden></p>
+        <button id="connectFromChat" class="text-button" hidden>设置 AI 连接 ${icon('arrow',16)}</button>
+        <button class="text-button" data-choose-refs>${icon('link', 18)}引用页面内容</button>
+        ${$('#fab').classList.contains('familiar') ? '' : '<span class="hold-hint">也可长按信封，跨页选取</span>'}
+      </div>
     </div>
+    <button id="appendPrompt" class="text-button" hidden></button>
+    <div class="draft-mode" id="draftMode" hidden>
+      <span id="modeName" role="status"></span>
+      <button id="endEntry" hidden></button>
+      <button id="swapDraft" hidden></button>
+    </div>
+    <div class="refs" id="refs" role="group" aria-label="引用对象"></div>
+    <div class="quick-actions" role="group" aria-label="常用表达">
+      ${quickPair(0)}${quickPair(2)}
+    </div>
+    <div class="file-row" id="draftFiles" hidden></div>
+    <p id="chatError" role="alert" hidden></p>
   </div>
-  <button id="appendPrompt" class="text-button" hidden></button>
-  <div class="draft-mode" id="draftMode" hidden>
-    <span id="modeName" role="status"></span>
-    <button id="endEntry" hidden></button>
-    <button id="swapDraft" hidden></button>
-  </div>
-  <div class="refs" id="refs" role="group" aria-label="引用对象"></div>
-  <div class="quick-actions" role="group" aria-label="常用表达">
-    ${quickPair(0)}${quickPair(2)}
-  </div>
-  <p id="chatError" role="alert" hidden></p>
   <div class="composer">
+    ${canChooseFiles() ? fileChooser() : ''}
     <textarea id="input" aria-label="输入消息" placeholder="想和微步说些什么？" rows="1"></textarea>
     <button class="send" id="send" aria-label="发送">${sendGlyph()}</button>
   </div>`;
@@ -68,7 +60,8 @@ function chatLayout() {
 function pageContext() {
   return {
     schemaVersion: 1, source: 'business', page,
-    ...(page === 'plan' ? { view: planView, viewDate: dateKey(planDay) } : {}),
+    ...(trailState ? {view:'progress'} : {}),
+    ...(page === 'plan' && !trailState ? { view: planView, viewDate: dateKey(planDay) } : {}),
   };
 }
 
@@ -85,9 +78,12 @@ async function explainConnection() {
       window.WeibuQueueUI?.draw();
       return;
     }
-    intro.textContent = support.textContent = chatReadOnly
+    intro.hidden = false;
+    intro.textContent = chatReadOnly ? '离线体验 · 只在本机保存' : '未连接 AI · 可以先记下';
+    support.textContent = chatReadOnly
       ? '离线体验只保存消息。\n微步不会回复或更改安排。'
       : '消息先保存，不改安排。\n连上 AI 后再处理。';
+    if (chatReadOnly && $('.file-notice small')) $('.file-notice small').textContent='仅保存在本机';
     if (!chatReadOnly) {
       const configure = $('#connectFromChat');
       configure.hidden = false;
@@ -104,13 +100,15 @@ async function explainConnection() {
 }
 
 function currentDraft() {
-  if (!state.draft && !state.draftRefs.length) return null;
-  return { text:state.draft, refs:state.draftRefs.slice(), context:state.draftContext };
+  if (!state.draft && !state.draftRefs.length && !state.draftFiles.length) return null;
+  return { text:state.draft, refs:state.draftRefs.slice(), context:state.draftContext,
+    files:state.draftFiles.slice() };
 }
 function restoreDraft(draft) {
   state.draft = draft?.text || '';
   state.draftRefs = draft?.refs.slice() || [];
   state.draftContext = draft?.context || null;
+  state.draftFiles = draft?.files?.slice() || [];
 }
 function parkAndResume(matches) {
   const i = state.parkedDrafts.findIndex(matches);
@@ -125,7 +123,7 @@ function draftName(entry) {
   if (entry?.type === 'definePreference') return '补充理解';
   return '普通对话';
 }
-function openChat(refs = [], prefill = '', entry = null, extend = false) {
+function openChat(refs = [], prefill = '', entry = null, extend = false, replace = false) {
   // Quoting a new object from the app begins an ordinary message. Only
   // the composer's own reference picker extends a special draft. Never
   // classify the user's words to decide whether a review may write data.
@@ -141,7 +139,7 @@ function openChat(refs = [], prefill = '', entry = null, extend = false) {
         prefill = '';
         entry = null;
       }
-    } else if (refs.length && !prefill) parkAndResume(d => !d.context?.entry);
+    } else if ((refs.length || replace) && !prefill) parkAndResume(d => !d.context?.entry);
   }
   const deferPrompt = Boolean(prefill && currentDraft());
   const mergeRefs = (a, b) => [...new Map([...a, ...b].map(r => [refKey(r), r])).values()];
@@ -149,14 +147,17 @@ function openChat(refs = [], prefill = '', entry = null, extend = false) {
     ? { ...state.draftContext }
     : pageContext();
   if (entry && !deferPrompt) entryContext = { ...pageContext(), entry };
-  activeRefs = mergeRefs(state.draftRefs, deferPrompt ? [] : refs);
+  activeRefs = replace ? refs.slice() : mergeRefs(state.draftRefs, deferPrompt ? [] : refs);
   if (prefill && !deferPrompt) state.draft = prefill;
   help = false;
   openSheet(carrier() + '<span>与微步聊聊</span>', chatLayout(), 'chat');
   const input = $('#input'), send = $('#send');
   input.value = state.draft;
   const messages = $('#messages'), headQuote = $('.head-quote');
+  const files = attachPicker(input,()=>{ renderMode(); inputState(); },syncSend);
+  bindChatPanels();
   const showQuoteTool = () => {
+    if (!messages.isConnected || $('#sheet').dataset.panel) return;
     const em = parseFloat(getComputedStyle(messages).fontSize);
     const compact = messages.clientHeight < 18.5 * em;
     messages.classList.toggle('compact-entry',compact);
@@ -171,14 +172,21 @@ function openChat(refs = [], prefill = '', entry = null, extend = false) {
   // The IME can change the height cap without an input event. Recompute in
   // whole lines only when the available width, text metrics or cap change.
   let inputMeasure = '';
-  composerObserver = new ResizeObserver(() => {
+  const stack = $('.chat-stack'), issue = $('#chatError');
+  composerObserver = new ResizeObserver(entries => {
     if (!input.isConnected) return;
+    // A file error can arrive just as the keyboard shortens the sheet.
+    // Keep it next to the draft, without moving the conversation itself.
+    if (!issue.hidden && entries.some(e => e.target === stack || e.target === issue))
+      stack.scrollTop = stack.scrollHeight;
     showQuoteTool();
     const css = getComputedStyle(input);
     const next = [input.offsetWidth,css.maxHeight,css.fontSize,css.lineHeight].join('/');
     if (inputMeasure && inputMeasure !== next) sizeInput(false);
     inputMeasure = next;
   });
+  composerObserver.observe(stack);
+  composerObserver.observe(issue);
   composerObserver.observe(messages);
   composerObserver.observe(input);
   new MutationObserver(showQuoteTool).observe(messages,{childList:true, attributes:true,
@@ -188,7 +196,9 @@ function openChat(refs = [], prefill = '', entry = null, extend = false) {
     append.textContent = '加入' + draftName(entry) + '草稿 · ' + prefill;
     append.hidden = false;
     append.onclick = () => {
-      activeRefs = mergeRefs(activeRefs, refs);
+      const combined = mergeRefs(activeRefs, refs);
+      if (combined.length > MAX_REFERENCES) return notify('一次最多引用 30 个对象，请先移除一些引用。');
+      activeRefs = combined;
       entryContext = { ...pageContext(), ...(entry ? {entry} : {}) };
       input.value += (input.value ? '\n' : '') + prefill;
       append.hidden = true;
@@ -220,10 +230,11 @@ function openChat(refs = [], prefill = '', entry = null, extend = false) {
     $('#chatOpening').textContent = review ? '一起回看，不会改动安排' :
       tag ? '哪一点需要重新理解？' :
       activeRefs.length ? '带上这些，一起聊聊' : '今天想从哪里开始？';
-    const first = !tag && !activeRefs.length && page === 'today' && !tasks().length && !pool.length;
+    if (!tag && state.draftFiles.length) $('#chatOpening').textContent='想怎么用这份材料？';
+    const first = !tag && !state.draftFiles.length && !activeRefs.length && page === 'today' && !tasks().length && !pool.length;
     $('#firstExample').hidden = !first;
     if (first) $('#chatOpening').textContent = '想记下什么？';
-    input.placeholder = review ? '想从哪里开始回看？' : '想和微步说些什么？';
+    input.placeholder = review ? '想从哪里开始回看？' : state.draftFiles.length ? '说说想让我做什么' : '想和微步说些什么？';
   }
   $('#endEntry').onclick = () => {
     entryContext = pageContext();
@@ -239,36 +250,18 @@ function openChat(refs = [], prefill = '', entry = null, extend = false) {
     entryContext = state.draftContext || pageContext();
     activeRefs = state.draftRefs.slice();
     input.value = state.draft;
+    files.refresh();
     $('#appendPrompt').hidden = true;
     renderRefs();
     inputState();
   };
   function renderRefs() {
     renderMode();
-    const host = $('#refs');
-    host.classList.remove('show-reference');
-    host.innerHTML = activeRefs
-      .map(
-        (r, i) =>
-          `<span class="chip"><button class="ref-label" aria-expanded="false" title="${esc(r.label)}">
-            <small>${esc(referenceKind(r))}</small><span>${esc(r.label)}</span></button>
-            <button data-remove="${i}" aria-label="移除引用 ${esc(r.label)}">${chatGlyph('close')}</button></span>`,
-      )
-      .join('');
-    host.querySelectorAll('.ref-label').forEach(button => button.onclick = () => {
-      const on = button.getAttribute('aria-expanded') !== 'true';
-      host.classList.toggle('show-reference',on);
-      host.querySelectorAll('.ref-label').forEach(other => other.setAttribute('aria-expanded', String(other === button && on)));
-      button.scrollIntoView({block:'nearest',inline:'nearest'});
+    referenceStrip($('#refs'),activeRefs,i => {
+      activeRefs.splice(i, 1);
+      renderRefs();
+      inputState();
     });
-    host.querySelectorAll('[data-remove]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          activeRefs.splice(+b.dataset.remove, 1);
-          renderRefs();
-          inputState();
-        }),
-    );
   }
   let inputMotion = null;
   function sizeInput(animate = true) {
@@ -300,7 +293,7 @@ function openChat(refs = [], prefill = '', entry = null, extend = false) {
       send.innerHTML = sendGlyph(busy);
     }
     send.setAttribute('aria-label', busy ? '停止等待回复' : '发送');
-    send.disabled = isJobBusy() || (!busy && !input.value.trim());
+    send.disabled = isJobBusy() || files.busy() || (!busy && !input.value.trim());
   }
   function inputState() {
     sizeInput();
@@ -311,7 +304,7 @@ function openChat(refs = [], prefill = '', entry = null, extend = false) {
     }
     state.draft = input.value;
     state.draftRefs = activeRefs.slice();
-    state.draftContext = state.draft || activeRefs.length ? { ...entryContext } : null;
+    state.draftContext = state.draft || activeRefs.length || state.draftFiles.length ? { ...entryContext } : null;
     syncSend();
   }
   refreshChat = (force = false) => {
@@ -349,12 +342,7 @@ function openChat(refs = [], prefill = '', entry = null, extend = false) {
     const m = $('#messages');
     if (m && activeDialog === 'chat') showChatEnd(m);
   });
-  $('#help').setAttribute('aria-controls', 'chatHelp');
-  $('#help').onclick = () => {
-    help = !help;
-    $('#help').setAttribute('aria-expanded', String(help));
-    $('#chatHelp').hidden = !help;
-  };
+  files.refresh();
   input.oninput = inputState;
   inputState();
   document.querySelectorAll('[data-quick]').forEach(
@@ -389,10 +377,10 @@ function openChat(refs = [], prefill = '', entry = null, extend = false) {
     start = null;
   });
   send.onclick = async () => {
-    if (isJobBusy()) return;
+    if (isJobBusy() || files.busy()) return;
     if (chatRequest) return stopWaiting();
     if (!input.value.trim()) return;
-    if (activeRefs.length > 30) {
+    if (activeRefs.length > MAX_REFERENCES) {
       const error = $('#chatError');
       error.textContent = '一次最多引用 30 个对象，请先移除一些引用。';
       error.hidden = false;
@@ -400,13 +388,14 @@ function openChat(refs = [], prefill = '', entry = null, extend = false) {
     }
     const m = {
       text: input.value,
+      ...(window.WeibuQueueUI ? {conversationId:state.conversationId} : {}),
       refs: activeRefs.map(r => ({ ...r })),
       context: { ...entryContext },
       requestId: globalThis.crypto?.randomUUID?.() ||
         'chat-' + Date.now() + '-' + Math.random().toString(36).slice(2),
     };
     // Consume a draft (including its references) only after local outbox acceptance.
-    if (window.WeibuQueueUI && !window.WeibuQueueUI.send(m)) return;
+    if (window.WeibuQueueUI && !window.WeibuQueueUI.send(m,state.draftFiles)) return;
     if (!window.WeibuQueueUI && typeof window.weibuChatRespond !== 'function') {
       notify('暂时无法发送，草稿已保留');
       return;
@@ -414,6 +403,8 @@ function openChat(refs = [], prefill = '', entry = null, extend = false) {
     dismissNotice('approval');
     input.value = '';
     activeRefs = [];
+    state.draftFiles = [];
+    files.refresh();
     entryContext = pageContext();
     $('#appendPrompt').hidden = true;
     renderRefs();

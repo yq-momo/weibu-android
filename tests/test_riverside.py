@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import test_gateway_rc1 as fixtures
 import chat_queue
+from growth import recorded_week
 from gateway import GatewayBusiness, run_chat
 from service import Conflict, uid
 from test_rc5_progress_growth import Clock, RealDateTime
@@ -98,6 +99,69 @@ class RiverFacts(unittest.TestCase):
             self.assertEqual(history()['completedPlan'], [])
             clock.instant += dt.timedelta(days=6)
             self.assertNotIn('completedPlan', history())
+
+    def test_goal_minute_uses_the_last_required_evidence_not_the_last_extra(self):
+        clock = type('Day', (Clock,), {'instant': RealDateTime(2026, 2, 26, 0, 5, tzinfo=dt.timezone.utc)})
+        with patch('datetime.datetime', clock):
+            a, b, c, d, *_ = self.actions()
+            first, second = self.assign(a, b), self.assign(c)
+            other = self.assign(d, base=False)
+            def today():
+                return self.state()['growthDays'][-1]
+            self.write('complete', actionId=b)
+            clock.instant += dt.timedelta(minutes=12)
+            self.write('complete', actionId=a)
+            self.assertNotIn('goalAt', today())
+            clock.instant += dt.timedelta(minutes=27)
+            # Deliberately moving the goal can itself be the last fact.
+            self.write('reorderPlan', day=self.b.today(), unitIds=[first, second, other], baselineCount=1)
+            self.assertEqual(today()['goalAt'], '08:44')
+            clock.instant += dt.timedelta(hours=3)
+            self.write('reorderPlan', day=self.b.today(), unitIds=[first, other, second], baselineCount=1)
+            self.write('complete', actionId=d)
+            self.assertEqual(today()['goalAt'], '08:44')
+            self.write('undoComplete', actionId=b)
+            self.assertNotIn('goalAt', today())
+            clock.instant += dt.timedelta(minutes=3)
+            self.write('complete', actionId=b)
+            self.assertEqual(today()['goalAt'], '11:47')
+            self.write('complete', actionId=c)
+            clock.instant += dt.timedelta(days=1)
+            self.assertEqual(today()['goalAt'], '11:47')
+
+    def test_older_week_is_bounded_revision_checked_and_receipt_based(self):
+        clock = type('Day', (Clock,), {'instant': RealDateTime(2026, 2, 26, 14, 58, tzinfo=dt.timezone.utc)})
+        with patch('datetime.datetime', clock):
+            a, b, *_ = self.actions()
+            day = self.b.today()
+            self.assign(a)
+            self.assign(b, base=False)
+            self.write('complete', actionId=a)
+            clock.instant += dt.timedelta(minutes=35)
+            self.write('complete', actionId=b)
+            clock.instant += dt.timedelta(days=11)
+            self.assertNotIn('completedPlan',self.state()['growthDays'][0])
+            rev = self.b.rev()
+            def window(end):
+                return recorded_week(self.b,end)
+            for invalid in ('2026-02-29','20260226','2027-01-01'):
+                with self.assertRaises(ValueError):
+                    window(invalid)
+            result = window('2026-03-04')
+            self.assertEqual((result['today'],result['revision'],result['end']),
+                             (self.b.today(),rev,'2026-03-04'))
+            self.assertEqual([d['date'] for d in result['days']],[day])
+            self.assertEqual(result['days'][0]['goalAt'],'22:58')
+            entries = result['days'][0]['completedPlan']
+            self.assertEqual([r['markedAt'] for r in entries],['22:58','23:33'])
+            self.assertEqual(window('2026-03-05')['days'],[])
+            self.assertEqual(self.b.rev(),rev)
+            self.write('undoComplete', actionId=a)
+            old = window(day)['days'][0]
+            self.assertNotIn('goalAt',old)
+            self.assertEqual(old['completedPlan'],[entries[1]])
+            self.write('complete', actionId=a)
+            self.assertNotIn('goalAt',window(day)['days'][0])
 
     def test_knowledge_uses_current_revision_and_explicit_confirmation_only(self):
         item = self.write('setKnowledge', content='上午选照片')['knowledgeId']

@@ -201,7 +201,7 @@ def move_decision(browser, db):
         expect(card.locator('.proposal-pair span:first-of-type')).to_have_text(
             ['25 分钟', day, '基本目标'])
         expect(card.locator('.proposal-pair strong')).to_have_text(
-            ['40 分钟', tomorrow, '有余力时'])
+            ['40 分钟', tomorrow, '可选行动'])
         expect(card.locator('.approval-row details')).to_have_count(2)
         assert assignment() == before
         held = []
@@ -236,6 +236,45 @@ def move_decision(browser, db):
     print('PASS recorded minutes, day and goal membership, busy and failed approval, single applied retry')
 
 
+def new_action_decision(browser, db):
+    data = build_week(db)
+    b = GatewayBusiness(db)
+    with closing(b.c):
+        b.set_permissions(dict(b.permissions(), intake='confirm', planning='auto'), b.rev())
+    title = '顺路归还雨伞'
+    def model(messages, tools):
+        args = {'commands':[
+            {'type':'createSingleAction', 'as':'new-errand', 'payload':{'title':title,'minutes':5}},
+            {'type':'schedule', 'payload':{'day':data['today'],'actionIds':['new-errand']}},
+        ], 'reason':'今天回家时顺路做。', 'reply':'已经排好了。'}
+        return {'content':None, 'tool_calls':[{'id':'tc', 'type':'function', 'function':{
+            'name':'apply_changes', 'arguments':json.dumps(args)}}]}
+
+    with session(browser, db, 320, 568, model=model) as (page,net):
+        at = page.locator
+        at('#fab').tap()
+        at('#input').fill('今天再加一件小事，顺路归还雨伞，五分钟。')
+        at('#send').tap()
+        card = at('.approval-card')
+        expect(card.locator('.approval-kind')).to_have_text(['新增独立行动','安排行动'], timeout=12000)
+        expect(card.locator('.approval-action')).to_contain_text(title)
+        expect(card.locator('.approval-facts').last).to_contain_text('可选行动')
+        expect(card).not_to_contain_text('待解析引用')
+        expect(card.locator('[data-field],[data-edit]')).to_have_count(0)
+        assert not rows(db,'SELECT id FROM actions WHERE title=?',(title,))
+        card.get_by_text('确认全部',exact=True).tap()
+        expect(card).to_have_count(0)
+        expect(at('.business-receipt')).to_be_visible(timeout=12000)
+        at('#closeChat').tap()
+        only = at('.task').filter(has_text=title)
+        expect(only).to_have_count(1)
+        only.locator('summary').tap()
+        expect(only.locator('.action-parent,[data-trail]')).to_have_count(0)
+        expect(at('.landing [data-berth]')).to_have_count(2)
+        assert len(rows(db,'SELECT id FROM actions WHERE title=?',(title,))) == len(net.messages) == 1
+    print('PASS creation and schedule share one proposal title, no fake saved parent and no extra basic boat')
+
+
 if __name__ == '__main__':
     with sync_playwright() as play, tempfile.TemporaryDirectory() as tmp:
         browser = play.chromium.launch(executable_path=os.getenv('CHROMIUM') or None)
@@ -243,6 +282,7 @@ if __name__ == '__main__':
             conversation(browser, Path(tmp) / f'chat-{w}.sqlite', w, h)
         crossed_responses(browser, Path(tmp) / 'crossed.sqlite')
         move_decision(browser, Path(tmp) / 'move.sqlite')
+        new_action_decision(browser, Path(tmp) / 'single.sqlite')
         browser.close()
     print('PASS real chat with scripted replies, waiting interaction, journal receipt and the same words without changes')
     print('PASS approval starts at its heading, scoped old and proposed values, reject keeps v1 and confirm writes v2')

@@ -8,9 +8,10 @@
 
 | 想改什么 | 视图与事件 | 数据接口或回归 |
 |---|---|---|
-| 今日、日程、行动信息和达标 | [today](../frontend/views/today.js)、[actions](../frontend/views/actions.js)、[样式](../frontend/styles/actions.css) | [projection](../frontend/core/projection.js) 负责从平台字段得到行动、单元和日期。[字段测试](../tests/browser_adaptive_actions_rc8.py) |
+| 今日行动、单元进度和达标 | [today](../frontend/views/today.js)、[actions](../frontend/views/actions.js)、[样式](../frontend/styles/actions.css) | [projection](../frontend/core/projection.js) 负责从平台字段得到行动、单元和日期。[字段测试](../tests/browser_adaptive_actions_rc8.py) |
 | 一天的顺序、事项进展 | [order](../frontend/ui/order.js)、[trail](../frontend/ui/trail.js)、[planning](../frontend/views/planning.js) | 前端只在同一区域的可移动位置间重排整组。服务 [personalized](../modules/personalized.py) 核验整日单元、锁定位置与基本目标单元数。未安排留下的序号空档需要保留。[顺序和事实](../tests/test_riverside.py) |
-| 调整目标与全局浏览 | [goal](../frontend/ui/goal.js)、[规划事件](../frontend/ui/page-events.js) | 目标只改同一天从第一组起算的单元数，保留完整顺序。提交前复核原版本和单元，再核对写入结果。矩阵横向分页和列名跟随同一个滚动区。[成组、过期和十三列](../tests/browser_river_pages.py) |
+| 全局选择、引用与草稿 | [选择模式](../frontend/ui/selection.js)、[引用条](../frontend/ui/references.js)、[草稿](../frontend/chat/dialog.js) | 长按、键盘和对话内入口共用同一选择器。进展使用 `#journey`，导航和选择不随视图卸载。[真实触摸](../tests/browser_action_surface.py) |
+| 调整目标与全局浏览 | [goal](../frontend/ui/goal.js)、[矩阵](../frontend/views/matrix.js)、[矩阵事件](../frontend/ui/matrix.js)、[规划事件](../frontend/ui/page-events.js) | 目标只改同一天从第一组起算的单元数，保留完整顺序。提交前复核原版本和单元，再核对写入结果。矩阵日期列固定在横向滚动区，列头跟随纵向视口。只合并同事项连续同文的方向。进入引用时自动展开叠放的行动。[成组、过期和十三列](../tests/browser_river_pages.py) |
 | 行动入水、七天回看和一日笺 | [river](../frontend/views/river.js)、[letter](../frontend/views/letter.js)、[print](../frontend/views/print.js) | 勾选有回执后才反馈，减弱动态时保留静态结果。日期与同列的船一起选择。笺上的时间滑杆、横划和记录共用分钟索引。日光和场景由本机绘制。[跨页操作](../tests/browser_riverside.py) |
 | 完成、撤销、日期切换和弹层 | [page-events](../frontend/ui/page-events.js)、[navigation](../frontend/ui/navigation.js)、[sheets](../frontend/ui/sheets.js) | `complete` 和 `undoComplete` 收到新快照后更新当前页。[跨页测试](../tests/browser_week.py) |
 | 编辑、直接排期与未定待办 | [editor](../frontend/ui/editor.js)、[planning](../frontend/views/planning.js) | `editAction` 仅提交变化字段，`schedule` 由服务校验。[排期与键盘](../tests/browser_experience_rc8.py) |
@@ -29,10 +30,10 @@
 
 1. [HTTP 适配器](../frontend/core/http.js) 负责本机会话、可用命令和传输。[projection](../frontend/core/projection.js) 将 `/api/state` 映射成页面可读结构。优先使用服务的 `readyActionIds`、`overdueActions` 和 `nextDecisions`。未知时长保持空值。
 2. [business](../frontend/core/business.js) 保存当前快照，读请求按发起顺序丢弃过时结果。写入携带 `opId` 与 `expectedRevision`，回执丢失时由发起写入的适配器查询。默认 HTTP 适配器在同一 API 根路径下请求 `command-status?opId=…`。通过 `weibuData.mount(adapter)` 接入的宿主可提供 `commandStatus(opId) → {committed, state}`。只有明确提交并带快照时才确认成功。缺少回执接口或查询失败时保留原错误，同版本同载荷重试复用操作 ID，禁止切回默认库取快照。今日页还保留本次会话内未核对的勾选与撤销。两个响应都丢失后，如果后台先读到新版本，原触点先核对现状，不发出反向命令。没有新版本时仍可重试原命令。更换适配器、换日或行动离开今日会清除对应提示。见 [同步和重试的两种先后](../tests/browser_river_pages.py)。事务由 [服务](TECHNICAL_ARCHITECTURE.md#tx) 处理。验证见 [手动命令丢回执](../tests/adversarial_recovery.py) 与 [适配器隔离](../tests/browser_week.py) 的 `adapter_receipts`。
-3. 只有 pending 可编辑。`minutes` 可清空为 `null`。表单保存期间锁住退出，失败保留输入。`renderUpdates` 更新当下所见视图，尽量保留滚动位置和已展开的行动。
-4. 交流使用另一条通路。输入交给持久发件箱后才消耗引用和草稿。例如，页面选中的日程、行动和日期以 `event`、`action`、`date` 发出，服务将其存为 `calendar`、`action`、`day`。消息到达服务后按请求 ID 去重，得到持久化回执再移出发件箱。浏览器使用同源存储，Android 使用应用私有的 `WeibuPendingChat`，重启后不依赖原端口。已读跟踪 `jobId/replyVersion` 对应的可见回复。处理状态、待确认、已提交各有依据。详见 [JOB](TECHNICAL_CHAT.md#job)。
+3. 只有 pending 可编辑。[单字段和整条编辑](../frontend/ui/editor.js) 共用校验、版本、未保存提醒和重试。`minutes` 可清空为 `null`。表单保存期间锁住退出，失败保留输入。`renderUpdates` 更新当下所见视图，尽量保留滚动位置和已展开的行动。
+4. [服务端引用](../modules/reference_context.py) 从统一快照解析对象，未定池中的行动与安排中的行动共享 ID。输入交给持久发件箱后才消耗引用和草稿。例如，页面选中的日程、行动和日期以 `event`、`action`、`date` 发出，服务将其存为 `calendar`、`action`、`day`。消息到达服务后按请求 ID 去重，得到持久化回执再移出发件箱。浏览器使用同源存储，Android 使用应用私有的 `WeibuPendingChat`，重启后不依赖原端口。已读跟踪 `jobId/replyVersion` 对应的可见回复。处理状态、待确认、已提交各有依据。详见 [JOB](TECHNICAL_CHAT.md#job)。
 5. 展示层不直接调用外部模型。正式队列经过 [gateway](../modules/gateway.py) 执行、校验和结算。反馈走单独接口。浏览器和离线体验包的样例通过真实命令构造，存放在独立数据库。常规页面不在读失败时补演示数据。
-6. [提案比较](../frontend/chat/comparison.js) 仅对照待批时保存的字段。移动、取消安排与当日调序的行动标题来自 [审批快照](../modules/gateway.py) 内按组冻结的 `memberTitles`。旧提案缺字段时保留原位置或原文，不从新状态拼接。移动未指定 `baseline` 时依照命令语义展示为自选区。提交失败时保留决定入口，重试继续使用同一提案和版本。[回执与重试](../tests/browser_receipts.py)
+6. [提案比较](../frontend/chat/comparison.js) 仅对照待批时保存的字段。移动、取消安排与当日调序的行动标题来自 [审批快照](../modules/gateway.py) 内按组冻结的 `memberTitles`。旧提案缺字段时保留原位置或原文，不从新状态拼接。移动未指定 `baseline` 时依照命令语义展示为可选行动。创建并安排的同批提案按前序别名匹配标题，确认前不生成可引用的行动。提交失败时保留决定入口，重试继续使用同一提案和版本。[回执与重试](../tests/browser_receipts.py)
 7. [消息记录](../modules/chat_queue.py) 的 `appliedKinds` 只描述成功任务通过同一操作、决策和结果边关联到的 `chatApply` 变更类别。仅有肯定回复、提案、已保存原话或等待配置，都不足以显示已写入。复盘通过 `entry.type=review` 限制写入。草稿按入口保留文字、引用和场景，切换时不从输入文本猜测授权。
 8. [生长记录](../modules/growth.py) 的 `completedPlan` 仅含最近七天可验证的已完成单元。使用同一快照的可见行动 ID 解析标题。只有成员都存在唯一有效回执，且最后勾选落在当日，才提供业务时区的 `markedAt`。不能把勾选时间解释为行动发生时间或用时。个人认知的来源与依据只取当前修订，模型读取路径不附加界面证据。
 

@@ -1,4 +1,9 @@
 const icons = {
+  writeLetter: '<path d="M13 4H6a2 2 0 0 0-2 2v11a3 3 0 0 0 3 3h11a2 2 0 0 0 2-2v-7M8 16l1.1-4.4L18 2.7a1.1 1.1 0 0 1 1.6 0l1.7 1.7a1.1 1.1 0 0 1 0 1.6L12.4 15 8 16Zm8-11l3 3"/>',
+  clip: '<path d="m19 10-8.4 8.4a5 5 0 0 1-7-7l8.2-8.2a3.55 3.55 0 1 1 5 5l-8 8a2 2 0 0 1-2.8-2.8l7-7" transform="translate(1 1)"/>',
+  folio: '<path d="M6 2.5h8L19 8v11.4c0 1-.8 1.6-1.8 1.6H6.8C5.8 21 5 20.3 5 19V4.3q0-1.8 1-1.8ZM14 2.5V8h5M9 12h6m-6 4h4"/>',
+  photo: '<rect x="2.8" y="3.7" width="18.4" height="16.6" rx="3"/><circle cx="9" cy="9" r="1.7"/><path d="m3 18 4-4 3 3 5.7-6 5.4 6"/>',
+  add: '<path d="M12 5v14M5 12h14"/>',
   crossing: '<g transform="translate(-6 -6) scale(.333333)" stroke="none"><path fill="var(--ink)" d="M28,56Q65,58 80,35Q81,64 63,70Q50.24,72.9 40.5,67.73Q60,64 74,48Q56,63 35.06,64Q31.25,60.75 28,56Z"/><circle cx="41" cy="40" r="10" fill="var(--sun)"/></g>',
   trail: '<path d="M7 18h9a4 4 0 1 0 0-8H9a3 3 0 0 1 0-6h6"/><circle cx="4.5" cy="18" r="2.5"/><path d="m14 1 3 3-3 3"/>',
   move: '<path d="M5 9h14M5 15h14"/>',

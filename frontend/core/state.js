@@ -17,6 +17,7 @@ const dateLabel = (n) => `${date(n).getMonth() + 1}月${date(n).getDate()}日`;
 // until it is accepted by the durable outbox.
 const emptyUIState = () => ({
   tasks: [], messages: [], draft: '', draftRefs: [], draftContext: null, parkedDrafts: [],
+  conversationId: 'main', conversationDrafts: new Map(), draftFiles: [],
 });
 let state = emptyUIState();
 let page = 'today',
@@ -65,11 +66,12 @@ function businessClock() {
   const timeZone = businessSnapshot?.raw.timeZone || 'Asia/Shanghai';
   try {
     const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23',
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
     }).formatToParts(new Date());
-    const { year, month, day, hour } = Object.fromEntries(parts.map(p => [p.type, p.value]));
-    return { day: `${year}-${month}-${day}`, hour: +hour };
+    const { year, month, day, hour, minute } = Object.fromEntries(parts.map(p => [p.type, p.value]));
+    return { day: `${year}-${month}-${day}`, hour: (+hour % 24) + +minute/60 };
   } catch {
-    return { day: businessSnapshot?.today, hour: new Date().getHours() };
+    const clock = new Date();
+    return { day: businessSnapshot?.today || dateKey(0), hour: clock.getHours() + clock.getMinutes()/60 };
   }
 }

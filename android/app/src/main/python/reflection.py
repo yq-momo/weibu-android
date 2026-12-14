@@ -27,7 +27,7 @@ class Reflections:
    last=b.c.execute(f"SELECT MAX(j.updated_at) FROM {JOIN} WHERE {WHERE} AND j.status='succeeded'").fetchone()[0]
    return {'lastSuccess':last,'records':rows,'configured':bool(self.server.model)}
   finally:b.c.close()
- def request(self,manual=False):
+ def request(self,manual=False,conversation='main'):
   # One scheduler per local service; the job lease protects actual execution.
   with self.lock:
    b=GatewayBusiness(self.server.db)
@@ -56,7 +56,7 @@ class Reflections:
     for _ in range(2):
      from service import Conflict
      try:
-      out,_,_=b.save_input({'text':PROMPT,'expectedRevision':b.rev(),'requestId':'reflection-'+uid(),'refs':[],'context':{'source':'business','page':'growth','entry':{'type':MODE,'trigger':'manual' if manual else 'auto'}}},queued=True);break
+      out,_,_=b.save_input({'text':PROMPT,'conversationId':conversation,'expectedRevision':b.rev(),'requestId':'reflection-'+uid(),'refs':[],'context':{'source':'business','page':'growth','entry':{'type':MODE,'trigger':'manual' if manual else 'auto'}}},queued=True);break
      except Conflict:
       if _==1:raise
     self.server.worker.wake.set()

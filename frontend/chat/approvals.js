@@ -12,6 +12,8 @@ function reconcileDelivery(messages) {
 // Only a recorded server proposal can produce an approval. Keep the original
 // revision with the card, including when the business snapshot changes.
 function createApprovalPanel(isBusy) {
+  const scopes = new Map([['planning','规划'],['plan','规划'],['intake','记录事项'],
+    ['communicate','交流'],['review','复盘'],['decompose','行动拆解']]);
   let approvalEpoch = 0;
   let approvalSignature = null;
   let submitting = false;
@@ -24,6 +26,7 @@ function createApprovalPanel(isBusy) {
     setKnowledge: '更新个人知识',
     retireKnowledge: '停用个人知识',
     createItem: '新增事项',
+    createSingleAction: '新增独立行动',
     deleteAction: '删除行动',
     replaceActions: '替换行动',
     deleteItem: '删除事项',
@@ -100,10 +103,13 @@ function createApprovalPanel(isBusy) {
     if (!host.isConnected || activeDialog !== 'chat') return;
     const epoch = ++approvalEpoch;
     try {
-      const res = await fetch('/api/approvals');
+      const headers = window.WeibuQueueUI ?
+        {'X-Weibu-Conversation':encodeURIComponent(state.conversationId)} : {};
+      const res = await fetch('/api/approvals',{headers});
       if (!res.ok) throw Error('读取失败');
       const data = await res.json();
       if (epoch !== approvalEpoch || host !== $('#approvalList')) return;
+      data.approvals = data.approvals.filter(sameConversation);
       const signature = JSON.stringify(data.approvals);
       if (signature === approvalSignature) return;
       approvalSignature = signature;
@@ -130,6 +136,7 @@ function createApprovalPanel(isBusy) {
         raw.append(rawSummary, rawText);
         const sources = document.createElement('div');
         sources.className = 'approval-sources';
+        const members = proposalMembers();
         for (const c of a.changes) {
           const row = document.createElement('div');
           row.className = 'approval-row';
@@ -139,14 +146,14 @@ function createApprovalPanel(isBusy) {
           row.append(kind);
           const p = c.payload || {},
             before = c.before || {},
-            names = Array.isArray(before.actions) ? before.actions : [],
+            names = members(c),
             facts = [];
           const headline = document.createElement('div');
           headline.className = 'approval-title';
           const memory = c.type === 'setMethod' || c.type === 'setKnowledge';
           const scope = p.scope || before.scope;
           const topic = memory ? [
-            scope && scope !== 'all' ? knowledgeScope(scope) : '',
+            scope && scope !== 'all' ? scopes.get(scope) || scope : '',
             p.key || before.method_key,
           ].filter(Boolean).join(' · ') : '';
           const fullHeadline = String(
@@ -204,10 +211,11 @@ function createApprovalPanel(isBusy) {
           const changes = compareProposal(c);
           if (changes) row.append(changes.box);
           const shown = key => changes?.passed.has(key);
+          if (p.dueAt && !shown('dueAt')) facts.push('截止 ' + p.dueAt);
           if (p.day && c.type !== 'reorderPlan' && !shown('day')) facts.push('日期 ' + p.day);
           if (!shown('baseline') && (typeof p.baseline === 'boolean' ||
               (['schedule','moveUnit'].includes(c.type) && !('baseline' in p))))
-            facts.push(p.baseline ? '列入基本目标' : '有余力时再做');
+            facts.push(p.baseline ? '列入基本目标' : '可选行动');
           if (Number.isInteger(p.baselineCount) && !shown('baselineCount'))
             facts.push('基本目标共 ' + p.baselineCount + ' 个行动单元');
           if ((p.startsAt || p.starts_at) && !shown('startsAt')) facts.push('开始 ' + (p.startsAt || p.starts_at));
@@ -218,9 +226,9 @@ function createApprovalPanel(isBusy) {
             const ms = names.map((x) => x.estimated_minutes);
             if (ms.length > 1 && ms.every((v) => Number.isFinite(v) && v > 0))
               facts.push(ms.length + ' 项 · 共 ' + ms.reduce((a, b) => a + b, 0) + ' 分钟');
-            if (Array.isArray(p.actionIds) && p.actionIds.length > names.length)
-              facts.push('含 ' + (p.actionIds.length - names.length) + ' 项待解析引用');
           }
+          if (Array.isArray(p.actionIds) && p.actionIds.length > names.length)
+            facts.push('含 ' + (p.actionIds.length - names.length) + ' 项待解析引用');
           if (p.completionCriterion && !shown('completionCriterion')) {
             const criterion = String(p.completionCriterion);
             facts.push(taskShort(criterion, 35));
@@ -241,6 +249,7 @@ function createApprovalPanel(isBusy) {
             ![
               'schedule',
               'createItem',
+              'createSingleAction',
               'decompose',
               'createCalendar',
               'setMethod',
@@ -294,15 +303,17 @@ function createApprovalPanel(isBusy) {
               });
               const out = await res.json();
               if (!res.ok) throw Error(out.error || '操作失败');
-              let m = state.messages.find((m) => m.jobId === a.id);
-              if (!m) {
-                m = { text: a.input, refs: [], persisted: true, jobId: a.id };
-                state.messages.push(m);
-              }
-              m.reply = accept ? '已确认并保存。' : '已拒绝，未修改业务数据。';
-              m.unconfirmed = false;
-              delete m.statusText;
-              refreshChat?.(true);
+              if (!window.WeibuQueueUI) {
+                let m = state.messages.find((m) => m.jobId === a.id);
+                if (!m) {
+                  m = { text: a.input, refs: [], persisted: true, jobId: a.id };
+                  state.messages.push(m);
+                }
+                m.reply = accept ? '已确认并保存。' : '已拒绝，未修改业务数据。';
+                m.unconfirmed = false;
+                delete m.statusText;
+                refreshChat?.(true);
+              } else if (panel.isConnected) await window.WeibuQueueUI.poll(true);
               await refreshBusiness();
               await refreshApprovals();
               if (host.hidden) notify(accept ? '已确认并保存' : '已拒绝，未修改数据', 'approval');

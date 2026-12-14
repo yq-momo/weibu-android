@@ -1,0 +1,164 @@
+/* The crease belongs to a concrete task. Distant directions share an open
+   brush line, interrupted at every genuine gap or change of intent. */
+.matrix-leaf {
+  margin-inline: calc(10px - var(--gutter)); position: relative;
+}
+.matrix-scroll {
+  --date-width: max(44px,2.72rem,var(--label-width,0px));
+  overflow: auto; isolation: isolate; scrollbar-width: none;
+  scroll-padding-inline-start: var(--date-width); overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+}
+.matrix {
+  border-collapse: separate; border-spacing: 0; table-layout: fixed;
+  font-size: .875rem; width: 100%; min-width: 100%;
+}
+.matrix-date-col { width: var(--date-width) }
+.matrix th, .matrix td {
+  vertical-align: top; padding: 4px 3px; text-align: left;
+  font-weight: 500; overflow-wrap: anywhere; height: 58px;
+}
+.matrix th.matrix-date, .matrix th.matrix-corner {
+  position: sticky; left: 0; z-index: 2; padding: 4px 0;
+  background: var(--paper); color: var(--ink);
+}
+.matrix thead th {
+  position: relative; z-index: 3; background: var(--paper);
+  transform: translateY(var(--shift,0)); vertical-align: middle;
+  height: 44px; border-block: 1px solid #59757240;
+}
+.matrix thead.pinned th { box-shadow: 0 7px 8px -8px #17372854 }
+.matrix thead .matrix-corner { z-index: 4 }
+.matrix-corner i { display: none }
+.scrollable .matrix-corner i {
+  position: relative; display: block; margin-left: 1px; width: 76%;
+  height: 2px; background: var(--line);
+}
+.matrix-corner i::after {
+  content: ''; position: absolute; height: 3px; top: -.5px;
+  width: var(--range); left: var(--position); background: var(--pine);
+  transform: skew(-20deg);
+}
+.matrix-stamp button {
+  display: block; min-height: 44px; width: 100%; text-align: left;
+  padding: 3px 0 2px 2px; line-height: 1.4;
+}
+.matrix-stamp button span, .matrix-date small { display: block; width: max-content; white-space: nowrap }
+.matrix-stamp button span { font: 600 .89rem/1.35 var(--song) }
+.matrix-date small { font-size: .75rem; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums }
+.matrix-today .matrix-stamp button span { color: var(--clay) }
+.matrix-stamp.selectable-ref button { opacity: 1 }
+.matrix-stamp.selectable-ref { padding-bottom: 22px }
+.matrix-stamp.selectable-ref .ref-indicator { top: auto; left: 3px; bottom: 3px }
+.matrix .matrix-group { scroll-snap-align: start; color: var(--mark); font-weight: 620; padding: 0 3px 0 6px }
+.matrix-group > span { display: block; overflow-wrap: anywhere }
+.matrix-group button {
+  min-height: 44px; text-align: left; width: 100%; display: flex; align-items: center;
+  font-weight: 625; overflow-wrap: anywhere; font-size: .905rem; line-height: 1.45;
+}
+.matrix-group button span, .matrix-title {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.matrix-group button svg { flex: none; margin-left: 5px; opacity: .76 }
+.matrix-group > .selectable-ref { padding: 18px 4px 0; min-height: 44px }
+.matrix-group > .selectable-ref button { opacity: 1 }
+.matrix-group > .selectable-ref button svg { display: none }
+.matrix-group .ref-indicator { top: 3px; right: 4px }
+.matrix-cell { position: relative }
+.matrix tbody:not(.matrix-later) tr + tr > * { border-top: 1px solid #517c7024 }
+.matrix-later tr > * { height: 66px }
+.matrix .direction-start > * { border-top: 2px solid #48776c99; padding-top: 10px }
+.matrix-leaf .jade { --mark: #165e55; --leaf: #d7e9de; --edge: #4e9285; --light: #eaf2e8 }
+.matrix-leaf .clay { --mark: #943b1f; --leaf: #fbe4cd; --edge: #c47747; --light: #fbefe1 }
+.matrix-leaf .lake { --mark: #2b557a; --leaf: #dcebf3; --edge: #779fb3; --light: #eaf0f3 }
+.matrix-leaf .reed { --mark: #6b5519; --leaf: #f3e8bd; --edge: #af9043; --light: #f6f1df }
+.matrix-leaf .iris { --mark: #66426c; --leaf: #ede2e8; --edge: #b27c8f; --light: #f5edf2 }
+.matrix-leaf .slate { --mark: #345973; --leaf: #e1e8ed; --edge: #7291a4; --light: #ecedef }
+.matrix-action {
+  position: relative; display: block; min-height: 47px; width: 100%; border-radius: 1px;
+  text-align: left; padding: 8px 7px 6px; color: var(--ink); font-weight: 500; line-height: 1.46;
+  background: repeating-linear-gradient(91deg,#fffff719 0 1px,transparent 1px 4px),var(--leaf);
+  box-shadow: inset 0 -2px 4px -4px #18372d66; overflow-wrap: anywhere;
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 11px) 100%,0 100%);
+}
+.matrix-title { -webkit-line-clamp: 3; text-wrap: balance }
+.matrix-action small { display: block; color: var(--mark); font-size: .75rem; line-height: 1.3; margin-top: 4px; padding-right: 4px }
+.matrix-action .matrix-due { color: var(--clay) }
+.matrix-done { background-color: var(--light) }
+.matrix-done .matrix-title { color: var(--mark); font-weight: 425 }
+.matrix-done small svg { display: block }
+.matrix-action::after {
+  position: absolute; content: ''; width: 11px; height: 10px; right: 0; bottom: 0;
+  background: var(--mark); opacity: .72; transform-origin: 0 0; transition: transform .2s var(--ease);
+}
+.matrix-action[aria-expanded=true], .matrix-action:focus-visible, .matrix-action.chosen {
+  box-shadow: inset 0 0 0 1.6px var(--mark);
+}
+.matrix-action[aria-expanded=true]::after { transform: scale(1.55) translate(-30%,-30%) }
+.matrix-action.selectable-ref { padding-top: 24px }
+.matrix-action + * { margin-top: 6px }
+.matrix-hint {
+  position: relative; min-height: 55px; margin-left: 4px; padding: 6px 4px 13px 8px;
+  font-weight: 455; line-height: 1.49; color: var(--ink); text-wrap: balance;
+}
+.matrix-hint::before, .matrix-hint::after {
+  position: absolute; content: ''; left: 0; top: 0; bottom: 0; width: 1px;
+  background: var(--edge);
+}
+.matrix-hint::after {
+  top: 11px; left: -3px; width: 5px; height: 5px; background: var(--paper);
+  border: 1px solid var(--mark); transform: rotate(45deg);
+}
+.matrix-hills { position: absolute; z-index: -1; fill: var(--mark); left: 0; width: 100%; height: 32px; bottom: 0; opacity: .87 }
+.wash .matrix-hint { position: static }
+.wash .matrix-hint::before { left: 7px; bottom: 4px; top: 4px }
+.wash .matrix-hint::after { left: 4px; top: 15px }
+.direction-start .wash .matrix-hint::before { top: 10px }
+.direction-start .wash .matrix-hint::after { top: 21px }
+.wash .matrix-hills { left: 7px; width: calc(100% - 10px); bottom: 4px }
+/* One dense cell outside the viewport should not stretch every other subject
+   into a blank column. A stack opens in place. */
+.matrix-pile { display: none }
+.matrix-tail { margin-top: 6px }
+.scrollable .matrix-pile {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 44px; color: var(--mark); font-size: .81rem;
+  background: linear-gradient(180deg,var(--light),transparent 93%);
+}
+.matrix-action + .matrix-pile { margin-top: 2px }
+.matrix-pile::before {
+  content: ''; width: 90%; height: 3px; position: absolute; left: 5%; top: -1px;
+  background: var(--leaf); transform: skew(-18deg); box-shadow: 0 3px 0 -1px var(--light);
+}
+.matrix-pile svg { margin-left: 4px; transition: transform .21s var(--ease) }
+.matrix-pile[aria-expanded=true] svg { transform: rotate(180deg) }
+.matrix-pile[aria-expanded=true] span:first-child, .matrix-pile[aria-expanded=false] span:nth-child(2),
+.scrollable .matrix-pile[aria-expanded=false] + .matrix-tail { display: none }
+.selecting-mode .scrollable .matrix-pile { display: none }
+.selecting-mode .scrollable .matrix-pile[aria-expanded=false] + .matrix-tail { display: block }
+.scrollable .matrix-pile[aria-expanded=true] + .matrix-tail { animation: show-note 220ms var(--ease) }
+
+#matrix-reader {
+  position: sticky; z-index: 3; bottom: 0; background: var(--surface);
+  max-height: min(42vh,23rem); overflow: auto; overscroll-behavior: contain;
+  padding: 0 15px 17px; margin: 8px 0 0; border-top: 2px solid var(--edge);
+  box-shadow: 0 -10px 20px -16px #2e3c37a0; border-radius: 3px 3px 0 0;
+}
+#matrix-reader header {
+  position: sticky; top: 0; display: flex; align-items: center; color: var(--mark);
+  background: var(--light); padding: 0 4px 0 15px; margin: 0 -15px 13px; font-size: .84rem;
+}
+#matrix-reader header span { flex: 1; padding: 6px 0 }
+#matrix-reader button {
+  min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center;
+  color: inherit; font-weight: 600;
+}
+#matrix-reader [data-matrix-edit] { padding: 0 7px }
+#matrix-reader [data-matrix-edit] svg { margin-right: 5px }
+#matrix-reader h3 { font-size: 1.06rem; line-height: 1.54; font-weight: 580 }
+#matrix-reader p { margin-top: 8px; font-size: .94rem; white-space: pre-wrap }
+#matrix-reader p span { color: var(--muted); font-size: .84rem; margin-right: .8em; display: inline-block }
+@media (max-height: 510px) {
+  .matrix-group button span { -webkit-line-clamp: 1 }
+  #matrix-reader { max-height: 45vh }
+}

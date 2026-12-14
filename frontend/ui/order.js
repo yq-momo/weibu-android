@@ -51,10 +51,12 @@ function orderGroup(order, index, day) {
       `<button data-nudge="${to}" aria-label="${name} ${label}">${icon(by < 0 ? 'up' : 'down',16)}${name}</button>`;
   };
   const completed = g.members.every(t => t.done);
+  const fixed = day < 0 ? '过去的安排只供回看' : completed ? '已完成，位置保留' :
+    g.locked ? '同组已有行动完成，位置保留' : choices.length < 2 ? '这一区域没有其他可调序的行动' : '当前无法调整顺序';
   const grip = movable ? `<button class="order-grip" data-grip="${index}" aria-expanded="false"
     aria-controls="step-adjust-${index}" aria-label="调整顺序 ${label}" aria-describedby="order-help"
     aria-keyshortcuts="ArrowUp ArrowDown"><span>${num}</span>${icon('move',18)}</button>` :
-    `<span class="order-static">${completed ? icon('check',18) : num}</span>`;
+    `<button type="button" class="order-static" aria-label="${fixed}">${completed ? icon('check',18) : num}</button>`;
   return `<div class="plan-unit${movable ? ' adjustable' : ''}" data-slot="${index}" data-unit="${esc(g.id)}">
     ${grip}
     <div class="members">
@@ -72,9 +74,9 @@ function dayOrder(actions, d) {
   const band = (list, label) => list.length ? `<div class="order-band">
     <div class="band-heading"><h2 class="subhead">${label}</h2>${list[0] === groups[0] ? goalButton(order,d) : ''}</div>
     ${list.map(g => orderGroup(order,groups.indexOf(g),d)).join('')}</div>` : '';
-  return `<span id="order-help" class="sr-only">拖动序号或点按后用上下键调整同一组的顺序。已开始的行动位置保留。</span>
+  return `<span id="order-help" class="sr-only">直接拖动序号，或按住正文再拖动。也可点按序号或用方向键。同一区域内可调序，已开始的行动位置保留。</span>
     ${band(groups.slice(0,baselineCount),'基本目标')}
-    ${band(groups.slice(baselineCount),baselineCount ? '有余力时' : '行动安排')}`;
+    ${band(groups.slice(baselineCount),baselineCount ? '可选行动' : '行动安排')}`;
 }
 
 let holdOrder = null;
@@ -149,23 +151,29 @@ async function saveOrder(from, to, keepTools) {
   notify('已移到第 ' + (landed + 1) + ' 位');
 }
 
-// Pressing the row starts a pickup after a short hold. The explicit handle
-// also accepts an immediate drag. Moving the body before pickup scrolls.
+// A mouse or pen can pick up the row directly. A finger scrolls normally
+// until a short hold, except on the grip where it can move straight away.
 function beginOrder(e, row, grip) {
   if (!e.isPrimary || e.button !== 0 || selection || businessBusy || activeDialog || holdOrder) return;
   const handle = grip.contains(e.target);
-  if (!handle && e.target.closest('details, button, input, textarea')) return;
+  if (!handle && e.target.closest('details[open] .task-detail-body, .order-tools, input, textarea, select')) return;
+  const direct = handle || e.pointerType === 'mouse' || e.pointerType === 'pen';
+  const began = performance.now();
+  const scrollOrigin = $('main').scrollTop;
   const from = +grip.dataset.grip, snap = businessSnapshot, day = dateKey(planDay);
   const order = snap.orders[day], band = row.closest('.order-band'), main = $('main');
   const id = e.pointerId, startX = e.clientX, startY = e.clientY;
   let y = startY, x = startX, target = from, scrollFrame = 0, timer;
   let range, rects, scrolled, top, bottom, hint, landing = 0;
-  const op = holdOrder = {lifted:false, cancel: () => finish(false)};
+  const op = holdOrder = {lifted:false, cancel: () => finish(false), touch: block};
   function lift() {
     if (op.lifted || holdOrder !== op) return;
-    if (selection || businessBusy || !row.isConnected || snap !== businessSnapshot) return finish(false);
+    if (selection || businessBusy || !row.isConnected || snap !== businessSnapshot ||
+        Math.abs(main.scrollTop-scrollOrigin) > 3) return finish(false);
     clearTimeout(timer);
     op.lifted = true;
+    // Capture only after pickup. A tap still belongs to its original field.
+    try { row.setPointerCapture(id); } catch { /* document listeners remain active */ }
     const tools = $('.order-grip[aria-expanded="true"]');
     if (tools) {
       tools.setAttribute('aria-expanded','false');
@@ -193,8 +201,15 @@ function beginOrder(e, row, grip) {
     if (!op.lifted) return;
     const dy = y - startY + main.scrollTop - scrolled;
     const at = rects.find(r => r.i === from);
-    const centre = at.box.top + Math.min(at.box.height / 2,80) + dy;
-    const hovered = rects.find(r => centre >= r.box.top && centre < r.box.bottom);
+    // The finger can start anywhere on a tall note. Use the contact point,
+    // not its geometric centre. A small landing margin at either end must
+    // never extend into an adjacent band.
+    const contact = y + main.scrollTop - scrolled;
+    const first = rects[0], last = rects[rects.length-1];
+    let hovered = rects.find(r => contact >= r.box.top && contact < r.box.bottom);
+    if (!hovered && contact < first.box.top && contact >= first.box.top-32) hovered = first;
+    if (!hovered && contact >= last.box.bottom && contact <= last.box.bottom+32) hovered = last;
+    if (Math.abs(dy)<4) hovered = at;
     const outside = x < at.box.left-32 || x > at.box.right+32 || y < top-12 || y > bottom+12;
     const locked = hovered && order.groups[hovered.i].locked;
     target = outside || locked || !hovered ? from : hovered.i;
@@ -226,7 +241,10 @@ function beginOrder(e, row, grip) {
     const dir = y < top+40 ? -1 : y > bottom-52 ? 1 : 0;
     if (!dir) return;
     const previous = main.scrollTop;
-    main.scrollTop += dir * 6;
+    const edge = dir > 0 ? rects[rects.length-1].box.bottom-bottom+16 : rects[0].box.top-top-16;
+    const room = dir*(edge+scrolled-previous);
+    if (room <= 1) return;
+    main.scrollTop += dir * Math.min(6,room);
     if (main.scrollTop === previous) return;
     update();
     scrollFrame = requestAnimationFrame(scroll);
@@ -234,8 +252,9 @@ function beginOrder(e, row, grip) {
   function move(event) {
     if (event.pointerId !== id) return;
     x = event.clientX; y = event.clientY;
-    if (!op.lifted && Math.hypot(x-startX,y-startY) > 7) {
-      if (handle) lift();
+    const distance = Math.hypot(x-startX,y-startY);
+    if (!op.lifted && distance > (direct ? 4 : 11)) {
+      if (direct || (performance.now()-began > 220 && distance < 34)) lift();
       else return finish(false);
     }
     if (!op.lifted) return;
@@ -247,8 +266,14 @@ function beginOrder(e, row, grip) {
     if (op.lifted) move(event);
     finish(true);
   }
-  function cancel(event) { if (event.pointerId === id) finish(false); }
-  function block(event) { if (op.lifted && event.cancelable) event.preventDefault(); }
+  function cancel(event) {
+    if (event.type === 'lostpointercapture' && event.target !== row) return;
+    if (event.pointerId === id) finish(false);
+  }
+  function block(event) {
+    if (event.touches.length !== 1) return finish(false);
+    if (op.lifted && event.cancelable) event.preventDefault();
+  }
   function finish(drop) {
     if (holdOrder !== op) return;
     clearTimeout(timer);
@@ -257,7 +282,8 @@ function beginOrder(e, row, grip) {
     document.removeEventListener('pointermove',move,true);
     document.removeEventListener('pointerup',up,true);
     document.removeEventListener('pointercancel',cancel,true);
-    document.removeEventListener('touchmove',block,true);
+    row.removeEventListener('lostpointercapture',cancel);
+    if (row.hasPointerCapture(id)) row.releasePointerCapture(id);
     window.removeEventListener('blur',op.cancel);
     if (!op.lifted) return;
     op.lifted = false;
@@ -285,9 +311,9 @@ function beginOrder(e, row, grip) {
   document.addEventListener('pointermove',move,true);
   document.addEventListener('pointerup',up,true);
   document.addEventListener('pointercancel',cancel,true);
-  document.addEventListener('touchmove',block,{capture:true,passive:false});
+  row.addEventListener('lostpointercapture',cancel);
   window.addEventListener('blur',op.cancel);
-  timer = setTimeout(lift, handle ? 205 : 370);
+  timer = setTimeout(lift, handle ? 165 : 300);
 }
 
 function bindOrder() {
@@ -296,6 +322,9 @@ function bindOrder() {
   const goal = $('[data-change-goal]');
   if (goal) goal.onclick = openGoalEditor;
   document.querySelectorAll('.order-band').forEach(band => {
+    // Register before contact so older WebViews know this region can take
+    // over a vertical gesture. Do not block normal scrolling anywhere else.
+    band.addEventListener('touchmove',e => holdOrder?.touch(e),{capture:true,passive:false});
     // A new press is intentional even immediately after a cancelled drag.
     band.addEventListener('pointerdown', () => { band.suppressClick = 0; }, true);
     band.addEventListener('click', e => {
@@ -306,6 +335,15 @@ function bindOrder() {
       }
     }, true);
   });
+  for (const mark of document.querySelectorAll('.order-static')) {
+    const explain = e => {
+      if (selection || activeDialog || e.target.closest('details')) return;
+      e.preventDefault();
+      notify(mark.getAttribute('aria-label'));
+    };
+    mark.closest('.plan-unit').oncontextmenu = explain;
+    mark.onclick = explain;
+  }
   document.querySelectorAll('[data-grip]').forEach(grip => {
     const row = grip.closest('.plan-unit'), index = +grip.dataset.grip;
     row.onpointerdown = e => beginOrder(e, row, grip);

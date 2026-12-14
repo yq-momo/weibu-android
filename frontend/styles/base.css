@@ -100,7 +100,7 @@ main::-webkit-scrollbar, .matrix-scroll::-webkit-scrollbar { display: none }
 .nav {
   display: grid;
   grid-template-columns: repeat(3,1fr);
-  padding: 6px calc(var(--gutter) + clamp(90px,24vw,106px)) calc(6px + var(--inset)) 2%;
+  padding: 6px calc(var(--gutter) + clamp(99px,26vw,109px)) calc(6px + var(--inset)) 2%;
   min-height: calc(72px + var(--inset));
   color: var(--muted);
   background-color: var(--surface);
@@ -125,56 +125,114 @@ main::-webkit-scrollbar, .matrix-scroll::-webkit-scrollbar { display: none }
 .nav .active .nav-sun { fill: var(--sun); stroke: var(--sun) }
 .nav .active .nav-ink { fill: var(--mist) }
 .nav button { border-radius: 12px }
+/* The folded note stays inside the rail's last, unshared touch area.
+   The river on the sliding slip uses the same civil minute as the scene. */
 .fab {
-  position: absolute;
-  bottom: calc(var(--inset) + 13px);
-  right: var(--gutter);
-  z-index: 6;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: clamp(82px,22.5vw,96px);
-  min-height: 46px;
-  padding: 0 8px;
-  border-radius: 28px;
-  background: #e1f0e7;
-  color: var(--deep);
-  -webkit-touch-callout: none;
-  touch-action: none;
+  --unfold: 0; --post-lit: #9dc3ac; --post-mid: #4d9282;
+  --post-deep: #245959; --post-shadow: #154559;
+  position: absolute; bottom: calc(var(--inset) + 2px); right: var(--gutter); z-index: 6;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  width: clamp(78px,21vw,96px); min-height: 68px; border-radius: 13px;
+  color: var(--deep); -webkit-touch-callout: none; touch-action: none;
 }
-.fab .seed-icon { width: 24px; height: 24px }
-.fab.holding::before {
-  position: absolute; content: '长按引用'; pointer-events: none;
-  bottom: calc(100% + 5px); right: 0; white-space: nowrap; padding: 6px 12px;
-  font-size: .81rem; line-height: 1.5; color: var(--surface); background: var(--deep);
-  border-radius: 14px 14px 4px; box-shadow: var(--lift);
-  animation: pick-hint 130ms 165ms var(--ease) both;
+.fab > * { pointer-events: none }
+.fab .post {
+  overflow: visible; transform: translateY(calc(var(--unfold)*-11px));
+  transition: transform .26s var(--ease);
 }
-@keyframes pick-hint { from { opacity: 0; transform: translateY(5px) } }
-@media (prefers-reduced-motion: reduce) { .fab.holding::before { display: none } }
-.fab-label { font-weight: 600; font-size: min(.92rem,16px); letter-spacing: .04em; margin-left: 6px; white-space: nowrap }
-.fab.selecting .fab-label { display: none }
+.post-leaf, .post-flap, .post-lining { transition: transform .3s var(--ease), opacity .22s }
+.post-lining {
+  transform-origin: 50% 7px;
+  transform: scaleY(calc(1 - var(--unfold)*1.84));
+}
+.post-flap {
+  transform-origin: 50% 7px;
+  transform: scaleY(max(0, 1 - var(--unfold)*2));
+  opacity: calc(1 - var(--unfold)*1.75);
+}
+.post-leaf { transform: translateY(calc(min(0, .55 - var(--unfold))*63px)) }
+.fab.lifting .post, .lifting .post * { transition: none }
+.post .post-seal { transform-origin: 50% 32px }
+.fab.holding .post-seal { animation: loosen .46s ease-out both }
+.fab-words, .pick-word {
+  font-weight: 600; font-size: min(.8rem,14px); letter-spacing: .045em;
+  white-space: nowrap; line-height: 1.4;
+}
+.fab-words { margin-top: 2px }
+.fab .new-words, .fab.wb-unread .talk-words { display: none }
+.fab.wb-unread .new-words { display: inline }
+.fab.wb-unread { color: var(--clay) }
+.fab.selecting .fab-words, .fab.selecting .post,
+.fab:not(.selecting) .seed-icon, .fab:not(.selecting) .pick-word { display: none }
 .fab.has-selection { background: var(--deep); color: var(--surface) }
-.fab.selecting:not(.has-selection) { background: var(--mist); color: var(--deep); box-shadow: none }
-.fab.wb-unread:not(.selecting)::after {
-  content: ''; position: absolute; right: 5px; top: 0; width: 11px; height: 11px;
-  background: var(--sun); border: 2px solid var(--surface); border-radius: 50%;
-  animation: news 2.5s ease-in-out infinite alternate;
+.fab.selecting:not(.has-selection) { background: var(--air); color: var(--deep) }
+.fab.selecting {
+  flex-direction: row; width: clamp(92px,25vw,102px); min-height: 46px;
+  bottom: calc(var(--inset) + 13px); border-radius: 23px;
+}
+.fab .seed-icon { width: 20px; height: 20px }
+.fab .pick-word { margin-left: 4px; font-size: min(.88rem,15px) }
+@keyframes loosen {
+  0% { transform: rotate(0) scale(1) }
+  65% { transform: rotate(-16deg) scale(1.65) }
+  100% { transform: rotate(-10deg) scale(1.34) }
+}
+@media (hover:hover) {
+  button.fab:not(:disabled):not(.selecting):hover { background-color: transparent }
+  .fab:not(.selecting):not(.lifting):hover .post { transform: translateY(-3px) rotate(3deg) }
+  button.fab.selecting.has-selection:hover { background-color: var(--pine); color: white }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fab .post { transform: none !important }
+  .fab.unsealed { --unfold: 1 }
 }
 @keyframes news { to { transform: scale(.8) } }
-.seed-count, .seed-target, .seed-confirm, .selecting .seed-chat, .has-selection .seed-target { display: none }
-.selecting:not(.has-selection) .seed-target, .has-selection .seed-confirm { display: block }
-.has-selection .seed-count {
-  position: absolute; top: -4px; right: -4px; display: grid; place-items: center; padding: 2px;
-  min-width: 23px; min-height: 23px; border-radius: 16px; background: var(--clay); color: white; font-size: min(.75rem,16px); line-height: 1.15; font-weight: 700;
+.seed-count:empty, .seed-confirm, .has-selection .seed-target { display: none }
+.has-selection .seed-confirm { display: block }
+.seed-count {
+  margin-left: 5px; font: 650 min(.92rem,16px)/1.3 var(--sans); color: #ffe1ab;
 }
 #hint {
-  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex: none;
-  padding: 0 var(--gutter); background: var(--air); color: var(--deep);
-  border-top: 1px solid var(--line); font-size: .875rem;
+  display: flex; align-items: center; justify-content: space-between; flex: none;
+  padding: 0 9px 0 var(--gutter); min-height: 48px; background: var(--surface);
+  color: var(--deep); font-size: .875rem; border-top: 1px solid var(--line);
 }
 #selection-count { min-width: 0; overflow-wrap: anywhere }
-#cancel-selection { flex: none; min-height: 46px; font-size: .875rem; font-weight: 600; color: var(--pine); white-space: nowrap }
+#hint.carrying { padding-left: 7px; border-bottom: 1px solid var(--line) }
+#hint.carrying + .nav { border-color: transparent }
+#hint.carrying #selection-count { position: absolute; width: 1px; height: 1px; clip: rect(0,0,0,0); overflow: hidden }
+#picked {
+  flex: 1; min-width: 0; display: flex; align-items: flex-start; padding: 6px 3px;
+  overflow: auto; max-height: min(22vh,118px); overscroll-behavior: contain; scrollbar-width: thin;
+}
+#picked:empty { display: none }
+#picked .chip { max-width: min(92%,290px) }
+#picked .chip + .chip { margin-left: 7px }
+#picked .ref-label { font-size: .85rem }
+#picked .ref-label small { font-size: .75rem; margin-right: 7px }
+#cancel-selection { flex: none; min-width: 48px; min-height: 46px; margin-left: 4px; font-size: .875rem; font-weight: 600; color: var(--pine) }
+#cancel-selection[hidden] { display: none }
+.subject-shelf { display: none }
+.selecting-mode .subject-shelf {
+  display: flex; align-items: flex-start; flex-wrap: wrap; padding: 9px 0 3px; margin-bottom: -4px;
+}
+.subject-shelf > .selectable-ref {
+  display: block; min-height: 44px; min-width: 0; max-width: 100%;
+  color: var(--deep); font-weight: 500; font-size: .88rem; line-height: 1.6;
+  padding: 10px 10px 9px 29px; margin: 3px 9px 3px 0;
+}
+.subject-shelf > .selectable-ref small { font-size: .77rem; padding-right: 6px; color: var(--muted) }
+.subject-shelf .ref-indicator { left: 0; top: 13px; width: 18px; height: 18px }
+.selection-hint + .nav { flex: none }
+@media (max-height:510px) {
+  #picked { padding-top: 3px; padding-bottom: 3px; max-height: 57px }
+  #picked.show-reference { max-height: min(36vh,128px) }
+  .fab.selecting { min-height: 44px; bottom: calc(var(--inset) + 5px) }
+}
+@media (max-height:510px) and (min-width:511px) {
+  .day-view > .landing { grid-row: 1 / span 2 }
+  .selecting-mode .day-view > .subject-shelf { grid-column: 2; margin: 0 var(--gutter) }
+}
 .selectable-ref {
   position: relative;
   border-radius: 10px;
@@ -197,7 +255,6 @@ main::-webkit-scrollbar, .matrix-scroll::-webkit-scrollbar { display: none }
 .selectable-ref.task { grid-template-columns: 34px minmax(0, 1fr) }
 .selectable-ref.task > .ref-indicator { left: 2px }
 .selecting-mode .vine-svg { visibility: hidden }
-.selectable-ref.pool .pool-arrow { width: 30px; overflow: hidden }
 .selectable-ref.growth-pref { padding-right: 34px }
 .selectable-ref .plan-card-extra summary { visibility: hidden }
 .selectable-ref .task-info.has-details { padding-right: 4px }
@@ -222,7 +279,6 @@ main::-webkit-scrollbar, .matrix-scroll::-webkit-scrollbar { display: none }
 .overlay.open ~ .toast { bottom: auto; top: max(10px,env(safe-area-inset-top)); }
 @media (hover:hover) {
   button:not(:disabled):hover { color: var(--deep); background-color: var(--air) }
-  button.fab:not(:disabled):hover { background: var(--deep); color: white }
 }
 @media (min-width: 680px) {
   #app { box-shadow: 0 0 52px rgb(21 65 52 / 7%) }
@@ -233,7 +289,9 @@ main::-webkit-scrollbar, .matrix-scroll::-webkit-scrollbar { display: none }
   .nav { min-height: 54px; padding-top: 2px; padding-bottom: 2px }
   .nav button { min-height: 48px; flex-direction: row }
   .nav .glyph { width: 30px }
-  .fab { width: 92px; min-height: 44px; bottom: calc(var(--inset) + 5px) }
+  .fab { flex-direction: row; width: 92px; min-height: 44px; bottom: calc(var(--inset) + 5px) }
+  .fab .post { width: 34px; height: 26px; margin-right: 4px }
+  .fab-words { margin-top: 0; letter-spacing: 0; font-size: 12px }
   .nav { padding-right: calc(var(--gutter) + 98px) }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -244,10 +302,28 @@ main::-webkit-scrollbar, .matrix-scroll::-webkit-scrollbar { display: none }
   }
 }
 
+/* Move the bank, while the navigation and its touch targets remain still. */
+:root[data-turn] { view-transition-name: none }
+:root[data-turn] main { background: var(--paper) }
+:root[data-turn]:not([data-arrived]) main { view-transition-name: weibu-page }
+:root[data-turn="forward"] { --leave-to: -100% }
+:root[data-turn="back"] { --leave-to: 100% }
+::view-transition { pointer-events: none }
+::view-transition-group(weibu-page) {
+  overflow: hidden; animation-duration: .27s;
+}
+::view-transition-old(weibu-page) {
+  mix-blend-mode: normal; animation: leave-bank .27s cubic-bezier(.22,.79,.26,1) both;
+  box-shadow: 0 0 24px rgb(22 57 62 / 14%);
+}
+@keyframes leave-bank { to { transform: translateX(var(--leave-to)) } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(weibu-page), ::view-transition-old(weibu-page) { animation: none !important }
+}
+
 /* The Android 11 stock WebView predates gap in flex layouts. */
-.no-flex-gap .greeting time span, .no-flex-gap .day-reference span,
-.no-flex-gap .leafrow .leaves, .no-flex-gap .pool-list .subhead span,
-.no-flex-gap .goal-line::after { margin-left: 7px }
+.no-flex-gap .day-reference span, .no-flex-gap .pool-list .subhead span { margin-left: 7px }
+.no-flex-gap .goal-line h3 { margin-left: 12px }
 .no-flex-gap .fact-time svg, .no-flex-gap .task-edit-detail svg,
 .no-flex-gap .quick-actions button svg, .no-flex-gap .ref-link,
 .no-flex-gap .pool-arrow svg, .no-flex-gap .text-button svg,
@@ -257,4 +333,4 @@ main::-webkit-scrollbar, .matrix-scroll::-webkit-scrollbar { display: none }
 .no-flex-gap .strength-options button + button, .no-flex-gap .panel-actions button + button,
 .no-flex-gap .duration-options button + button, .no-flex-gap .sheet-head .head-save { margin-left: 8px }
 .no-flex-gap .refs .chip { margin-bottom: 4px; margin-right: 4px }
-.no-flex-gap .leaves .leaf + .leaf { margin-left: 1px }
+.no-flex-gap .pocket-fold + .pocket-fold { margin-left: 1px }

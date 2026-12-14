@@ -28,7 +28,10 @@ function medalTurn(x) {
       </span>
     </span>
     <span class="turn-caption" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8c2-5 12-5 14 0m0 8c-2 5-12 5-14 0M3 10c-4 6 22 6 18 0M9 11l-3 2.6L8 17"/></svg>翻面
+      <svg viewBox="0 0 42 17" width="39" height="16" fill="none" stroke="currentColor"
+        stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 4C-10 15 44 16 35 5M31 3L38 5 35 10"/>
+      </svg>
     </span>
   </button>`;
 }
@@ -61,65 +64,85 @@ function frontispiece(x) {
     ${growthMedal('default')}<p>第一次行动、再一次出发，都会有自己的纪念。</p></div>`;
   const [year,month,day] = x.date.split('-');
   const when = (year === dateKey(0).slice(0,4) ? '' : year+'年')+Number(month)+'月'+Number(day)+'日';
-  const withinWeek = growthData().some(d => d.date === x.date && d.a);
-  const link = withinWeek ? `<button class="award-turnback" data-award-day="${esc(x.date)}">
-    翻看当天小笺 ${icon('arrow',15)}</button>` : '';
-  return `<div class="open-piece">
+  const date = `<time datetime="${esc(x.date)}">${esc(when)}</time>`;
+  const source = businessSnapshot.growth[x.date]?.a ?
+    `<button class="award-turnback" data-award-day="${esc(x.date)}" aria-label="翻看${esc(when)}的一日笺">
+      ${icon('book',17)}${date}</button>` : date;
+  return `<div class="open-piece" data-memento="${esc(x.id)}">
     <div class="engraving">${medalRosette()}${medalTurn(x)}</div>
     <div class="inscription">
-      <time datetime="${esc(x.date)}">${esc(when)}获得</time>
       <h3>${esc(x.name)}</h3>
-      <p>${esc(awardCaption(x))}</p>
-      ${link}
+      <p class="collection-fact" aria-live="polite">${esc(awardCaption(x))}</p>
+      ${source}
     </div>
   </div>`;
 }
 
-// The reverse carries the day the service awarded the piece. No new levels
-// or guessed dates. Its original day is available while it is in the week.
-function keepsake(x) {
-  const name = esc(x.name);
-  const art = growthMedal(x.kind,x.level);
-  const [year,month,day] = x.date.split('-');
-  const date = esc(year)+'年'+Number(month)+'月'+Number(day)+'日';
-  const withinWeek = growthData().some(item => item.date === x.date && item.a);
-  const link = withinWeek
-    ? `<button data-award-day="${esc(x.date)}">翻看这一天的小笺 ${icon('arrow',15)}</button>` : '';
-  return `<details class="collection-item" data-memento="${esc(x.id)}">
-    <summary aria-label="${name}，查看获得依据">${art}<span>${name}</span>${icon('up',17)}</summary>
-    <div class="collection-fact">
-      ${medalTurn(x)}
-      <time datetime="${esc(x.date)}">${date}获得</time>
-      <p>${esc(x.evidence)}</p>${link}
-    </div>
-  </details>`;
+// The date belongs to the award. Its letter changes with corrected evidence.
+// Leave no empty slots inviting someone to complete a set.
+function keepsake(x,active) {
+  return `<button class="collection-item" data-piece="${esc(x.id)}"
+      aria-pressed="${active}" aria-label="${esc(x.name)}，${esc(x.date)}">
+      ${growthMedal(x.kind,x.level)}
+    </button>`;
 }
 
+let currentPiece = '';
 function bindKeepsakes() {
-  document.querySelectorAll('.turn-medal').forEach(turn => {
-    turn.onclick = () => {
-      turn.setAttribute('aria-pressed',String(turn.getAttribute('aria-pressed') !== 'true'));
-    };
-  });
-  document.querySelectorAll('[data-award-day]').forEach(link => {
-    link.onclick = () => { if (!selection) showLetter(link.dataset.awardDay); };
-  });
-  const pieces = document.querySelectorAll('.collection-item');
-  pieces.forEach(piece => {
-    const turn = piece.querySelector('.turn-medal');
-    piece.ontoggle = () => {
-      if (!piece.open) {
-        turn.setAttribute('aria-pressed','false');
-        return;
-      }
-      if (!piece.isConnected) return;
-      pieces.forEach(other => { if (piece !== other) other.open = false; });
-      const main = $('main');
-      const frame = main.getBoundingClientRect();
-      const box = piece.getBoundingClientRect();
-      const delta = Math.min(box.top-frame.top-12, Math.max(0,box.bottom-frame.bottom+12));
-      if (!activeDialog && delta)
-        main.scrollBy({top:delta,behavior:reducedMotion() ? 'auto' : 'smooth'});
+  const chapter = $('.anthology');
+  if (!chapter || !$('.open-piece')) return;
+  const awards = growthAwards();
+  const rail = chapter.querySelector('.collection-rail');
+  const buttons = [...chapter.querySelectorAll('[data-piece]')];
+  function present() {
+    const face = chapter.querySelector('.open-piece');
+    const x = awards.find(item=>item.id===face.dataset.memento);
+    const medal = face.querySelector('.turn-medal');
+    function turn() {
+      const reverse = medal.getAttribute('aria-pressed') !== 'true';
+      medal.setAttribute('aria-pressed',String(reverse));
+      medal.setAttribute('aria-label',reverse ? '翻回'+x.name+'的正面' : '翻看'+x.name+'的获得依据');
+      face.querySelector('.collection-fact').textContent = reverse ? x.evidence : awardCaption(x);
+    }
+    medal.onclick = turn;
+    bindPageTurn(medal,turn);
+    const link = face.querySelector('[data-award-day]');
+    if (link) {
+      link.disabled = selection;
+      link.onclick = () => { if (!selection) showLetter(link.dataset.awardDay); };
+    }
+  }
+  present();
+  if (!rail) return;
+  function choose(i) {
+    const button=buttons[i];
+    if (!button) return;
+    if (button.getAttribute('aria-pressed') === 'true') return chapter.querySelector('.turn-medal').click();
+    currentPiece = button.dataset.piece;
+    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+    const x = awards.find(item=>item.id===currentPiece);
+    chapter.querySelector('.open-piece').outerHTML = frontispiece(x);
+    present();
+    const rect = button.getBoundingClientRect(), frame = rail.getBoundingClientRect();
+    const effect = reducedMotion() ? 'auto' : 'smooth';
+    if (rect.left<frame.left+10 || rect.right>frame.right-10)
+      rail.scrollBy({left:rect.left-frame.left+rect.width/2-frame.width/2,behavior:effect});
+    const cover = chapter.querySelector('.open-piece');
+    const top = cover.getBoundingClientRect().top-$('main').getBoundingClientRect().top;
+    if (top<0) $('main').scrollBy({top:top-12,behavior:effect});
+    if (cover.animate && !reducedMotion()) cover.animate([
+      {opacity:.55, transform:'translateY(6px)'},{opacity:1,transform:'none'}],
+      {duration:260,easing:'ease-out'});
+  }
+  buttons.forEach((b,i) => {
+    b.onclick = () => choose(i);
+    b.onkeydown = e => {
+      if (e.key!=='ArrowLeft' && e.key!=='ArrowRight') return;
+      e.preventDefault();
+      const next = i+(e.key==='ArrowRight'?1:-1);
+      if (!buttons[next]) return;
+      buttons[next].focus({preventScroll:true});
+      choose(next);
     };
   });
 }

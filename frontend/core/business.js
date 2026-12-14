@@ -11,6 +11,10 @@ function applyBusiness(raw) {
   }
   // A failed request for an older revision can no longer be retried as written.
   if (businessSnapshot && next.revision !== businessSnapshot.revision) pendingOps.clear();
+  if (businessSnapshot?.today !== next.today) {
+    growthReach = 0;
+    growthSelected = null;
+  }
   businessSnapshot = next;
   state.tasks = next.tasks;
   future = next.future;
@@ -25,7 +29,7 @@ async function refreshBusiness(silent = false) {
     if (epoch !== businessReadEpoch) return;
     businessError = '';
     if (businessSnapshot && JSON.stringify(raw?.state ?? raw) === JSON.stringify(businessSnapshot.raw)) {
-      refreshGreeting();
+      refreshLight();
       return;
     }
     applyBusiness(raw);
@@ -90,6 +94,8 @@ window.weibuData = {
   mount(adapter) {
     if (businessBusy) throw Error('有操作正在执行');
     if (activeDialog) closeSheet(true);
+    if (trailState) closeTrail();
+    picker = null;
     window.weibuDataAdapter = adapter;
     businessSnapshot = null;
     state = emptyUIState();
@@ -97,6 +103,8 @@ window.weibuData = {
     unresolvedChecks.clear();
     selection = false;
     growthSelected = null;
+    growthReach = 0;
+    currentPiece = '';
     growthOpen.clear();
     businessError = '';
     future = {};
@@ -107,16 +115,12 @@ window.weibuData = {
     return refreshBusiness();
   },
 };
-function refreshGreeting() {
-  const header = $('.greeting');
-  if (header && +header.dataset.hour !== businessClock().hour) {
-    // The bank can contain a selected appointment. Change only the light.
-    const { hour, greeting, season } = dayLight();
-    header.dataset.hour = hour;
-    header.classList.remove('day', 'dusk', 'night');
-    header.classList.add(season);
-    header.querySelector('h1').textContent = greeting;
-  }
+function refreshLight() {
+  riverWindow?.refresh();
+  const view = $('.landing');
+  if (!view || view.classList.contains(daylight())) return;
+  view.classList.remove('day', 'dusk', 'night');
+  view.classList.add(daylight());
 }
 const refreshOnResume = () => {
   if (!document.hidden && !businessBusy) refreshBusiness(true);
@@ -127,5 +131,5 @@ document.addEventListener('visibilitychange', refreshOnResume);
 setInterval(() => {
   if (document.hidden || businessBusy || !businessSnapshot) return;
   if (businessClock().day !== businessSnapshot.today) refreshBusiness(true);
-  else refreshGreeting();
+  else refreshLight();
 }, 60000);

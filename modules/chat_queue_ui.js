@@ -3,6 +3,8 @@
   if (!window.weibuData) return; // An unsupported browser leaves the startup notice in place.
   const MAX_MESSAGE_CODEPOINTS = 16000;
   const prefix = 'weibu-pending-chat-v1:';
+  state.conversationId = lastConversation();
+  let catalog = [], blockedConversation = null, requested = false;
   let history = [],
     pending = [],
     flushing = false,
@@ -53,11 +55,11 @@
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
     } catch {}
   }
-  async function json(path, p) {
+  async function json(path, p, headers) {
     const r = await fetch(
       path,
       p === undefined
-        ? {}
+        ? {headers}
         : {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -95,6 +97,8 @@
   function deliveryLabel(m, waitingForSetup) {
     if (m.local) return '已存本机，等待提交';
     if (m.status === 'running') return '正在处理';
+    if (m.attachments && ['request_rejected','response_format'].includes(m.errorCode))
+      return '已保存，未能处理。请核对模型与接口是否支持此附件，或取消后重发。';
     if (m.error && m.errorCode !== 'unconfigured')
       return m.errorCode === 'stale' ? m.error :
         (m.status === 'retry' ? '已保存，等待重试' : '消息已保存') + ' · ' + m.error;
@@ -155,13 +159,14 @@
   }
   const viewing = new Set();
   function markVisible() {
+    const room = state.conversationId;
     const host = $('#messages');
-    if (!host || activeDialog !== 'chat' || document.hidden) return;
+    if (!host || activeDialog !== 'chat' || document.hidden || $('#sheet').dataset.panel) return;
     const bounds = host.getBoundingClientRect();
     const entries = [];
     const replies = new Map([...host.querySelectorAll('[data-queue-reply]')].map(node => [node.dataset.queueReply, node]));
     for (const m of history) {
-      if (!m.unread || viewing.has(m.jobId)) continue;
+      if (!sameConversation(m) || !m.unread || viewing.has(m.jobId)) continue;
       const node = replies.get(m.jobId);
       if (node) {
         const b = node.getBoundingClientRect();
@@ -177,6 +182,9 @@
             const m = history.find((y) => y.jobId === x.jobId && y.replyVersion === x.replyVersion);
             if (m) m.unread = false;
           }
+          if (state.conversationId !== room) return;
+          const current = catalog.find(t=>t.id===room);
+          if (current) current.unread=history.filter(m=>m.unread && sameConversation(m)).length;
           updateFab();
         })
         .catch(() => {})
@@ -185,13 +193,19 @@
   }
   function updateFab() {
     const fab = $('#fab');
-    if (fab)
-      fab.classList.toggle('wb-unread', activeDialog !== 'chat' && history.some((m) => m.unread));
+    if (fab) {
+      fab.classList.toggle('wb-unread', activeDialog !== 'chat' && (history.some((m) => m.unread) || catalog.some(t=>t.unread)));
+      if (!selection) fab.setAttribute('aria-label',chatButtonLabel(fab));
+    }
+  }
+  function shelf() {
+    drawConversations(catalog,pending,blockedConversation);
   }
   function draw(force = false) {
     updateFab();
     const host = $('#messages');
     if (!host || activeDialog !== 'chat') return;
+    shelf();
     const notice = $('#historyNotice');
     if (notice) {
       notice.hidden = !historyOffline && !outboxBlocked;
@@ -200,14 +214,14 @@
     }
     const confirmed = new Set(history.map((x) => x.requestId));
     const all = [
-      ...history,
+      ...history.filter(sameConversation),
       ...pending
-        .filter((x) => !confirmed.has(x.requestId) && !x.cancelled)
+        .filter((x) => sameConversation(x) && !confirmed.has(x.requestId) && !x.cancelled)
         .map((x) => ({ ...x, status: 'queued', local: true })),
     ];
     const configure = $('#connectFromChat');
     const canConfigure = !!configure && !configure.hidden && !chatReadOnly;
-    const signature = JSON.stringify([businessSnapshot?.revision, chatReadOnly, canConfigure, all.map(({ unread, ...m }) => m)]);
+    const signature = JSON.stringify([state.conversationId, businessSnapshot?.revision, chatReadOnly, canConfigure, catalog.some(t=>t.setup), all.map(({ unread, ...m }) => m)]);
     if (!force && signature === lastSignature && host.querySelector('[data-queue-message]')) {
       markVisible();
       return;
@@ -219,7 +233,7 @@
     const anchor = $('#approvalList');
     // The worker marks only the head of this FIFO as unconfigured. Later
     // rows in server history already have durable receipts, too.
-    const waitingForSetup = history.some(m => m.errorCode === 'unconfigured' && !m.hasReply);
+    const waitingForSetup = catalog.some(t=>t.setup) || history.some(m => m.errorCode === 'unconfigured' && !m.hasReply);
     let prevDate = '';
     for (const m of all) {
       const at = m.recordedAt || m.createdAt;
@@ -244,6 +258,7 @@
         quote.title = labels.join(' · ');
         user.prepend(quote);
       }
+      if (m.attachments?.length) user.prepend(receivedFiles(m.attachments));
       host.insertBefore(user, anchor);
       if (['queued', 'retry', 'running'].includes(m.status) && !m.approval) {
         const status = document.createElement('div');
@@ -338,18 +353,18 @@
         const m = pending[0];
         localBusy = m.requestId;
         try {
-          const r = await json(m.cancelled ? '/api/chat-cancel-outbox' : '/api/chat-submit', {
-            text: m.text,
-            requestId: m.requestId,
-            refs: m.refs,
-            context: m.context,
-          });
+          const payload = outboxRequest(m);
+          const route = payload.attachments
+            ? (m.cancelled ? '/api/chat-parcel-cancel' : '/api/chat-parcel')
+            : (m.cancelled ? '/api/chat-cancel-outbox' : '/api/chat-submit');
+          const r = await json(route,payload);
           if (!r.persisted) { outboxBlocked = true; break; }
           if (!m.cancelled && !r.configured && !r.productFeedback) {
             lastToast.set(r.jobId, 'unconfigured');
             if (!chatReadOnly && activeDialog !== 'chat') toast('尚未配置 AI');
           }
           if (!remove(m.requestId)) break;
+          if (m.parts) discardFileParts(m.requestId);
           load();
         } catch {
           outboxBlocked = true;
@@ -363,14 +378,28 @@
     }
   }
   function poll(force = false) {
-    if (polling) return polling;
-    polling = refreshQueue(force).finally(() => { polling = null; });
+    if (polling) {
+      if (force) requested = true;
+      return polling;
+    }
+    polling = (async () => {
+      do {
+        requested = false;
+        await refreshQueue(force);
+        force = true;
+      } while (requested);
+    })().finally(() => { polling = null; });
     return polling;
   }
   async function refreshQueue(force) {
     try {
       await flush();
-      const data = await json('/api/chat-history');
+      const room = state.conversationId;
+      const data = await json('/api/chat-history',undefined,
+        {'X-Weibu-Conversation':encodeURIComponent(room)});
+      if (state.conversationId !== room) { requested=true; return; }
+      catalog=data.threads || [];
+      blockedConversation=data.blockingThread || null;
       historyOffline = false;
       history = data.messages;
       for (const m of history) {
@@ -394,7 +423,8 @@
   window.WeibuQueueUI = {
     draw,
     poll,
-    send(m) {
+    shelf,
+    send(m,files = []) {
       const count = Array.from(m.text).length,
         error = $('#chatError');
       if (count > MAX_MESSAGE_CODEPOINTS) {
@@ -408,6 +438,15 @@
         error.hidden = true;
         error.textContent = '';
       }
+      if (files.length) {
+        if (/^\s*(?:关于微步[，,]\s*我想反馈|关于微步[，,]\s*反馈|微步使用建议|微步产品反馈)/.test(m.text) ||
+            m.context.entry?.type==='product_feedback') {
+          error.textContent='使用建议只保存文字，请先移除附件。';
+          error.hidden=false;
+          return false;
+        }
+        m.attachments=files.map(({name,type,size})=>({name,type,size}));
+      }
       m.createdAt = Date.now();
       m.context.sentAt = new Date(m.createdAt).toISOString();
       if (new TextEncoder().encode(JSON.stringify(m)).length > 200000) {
@@ -417,15 +456,19 @@
         }
         return false;
       }
-      if (!store(m)) {
-        toast('本机保存失败');
+      if (!storeFileParts(m,files) || !store(m)) {
+        if (files.length) discardFileParts(m.requestId);
+        if (files.length && error) {
+          error.textContent = '本机空间不足或无法保存附件。消息尚未发送，草稿仍在。';
+          error.hidden = false;
+        } else toast('本机保存失败');
         return false;
       }
       load();
       draw(true);
-      const known = history.find((x) => x.error && x.errorCode !== 'stale');
+      const known = history.find((x) => sameConversation(x) && x.error && x.errorCode !== 'stale');
       if (known && known.errorCode !== 'unconfigured') toast(known.error);
-      flush().then(() => poll());
+      flush().then(() => poll(true));
       return true;
     },
   };

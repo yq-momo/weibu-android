@@ -232,8 +232,8 @@
     },
     "typographyMeta": {
       "display": {
-        "displayName": "页面问候",
-        "purpose": "今日页随时间变化的问候标题。"
+        "displayName": "空白页标题",
+        "purpose": "无行动时在开阔水面下方显示的标题。"
       },
       "headline": {
         "displayName": "规划主标题",
@@ -404,7 +404,7 @@
       "name": "微步入口",
       "kind": "button",
       "refersTo": "chat-entry",
-      "description": "轻点聊天，长按引用。",
+      "description": "燕子衔信。轻点进入聊天，长按可跨页选择引用。",
       "html": "<button class=\"ds-weibu\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" aria-hidden=\"true\"><path stroke=\"currentColor\" stroke-width=\"1.8\" fill=\"none\" d=\"M6 19l-3 2 1.5-5A9 8 0 1 1 6 19Z\"/><path d=\"M8 11h.1m4 0h.1m4 0h.1\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>微步</button>",
       "css": ".ds-weibu{display:flex;align-items:center;justify-content:center;gap:6px;background:#e1f0e7;color:var(--deep);min-height:46px;width:90px;border-radius:28px;border:none;font:600 .92rem var(--sans)}"
     },

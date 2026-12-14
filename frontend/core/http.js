@@ -22,6 +22,7 @@ window.createWeibuDataAdapter = function (base = '/api', extensions = []) {
       'editAction',
       'setPlanningIntensity',
       'schedule',
+      'resume',
       'reorderPlan',
       ...extensions,
     ],
@@ -33,6 +34,13 @@ window.createWeibuDataAdapter = function (base = '/api', extensions = []) {
       });
       if (!r.ok) throw Error('读取失败 (' + r.status + ')');
       return r.json();
+    },
+    async recordedWeek(end) {
+      const response = await fetch(root + '/growth-week?end=' + encodeURIComponent(end), {
+        cache:'no-store', credentials:'same-origin',
+      });
+      if (!response.ok) throw Error('暂时无法读取这一周');
+      return response.json();
     },
     async commandStatus(opId) {
       const response = await fetch(root + '/command-status?opId=' + encodeURIComponent(opId), {

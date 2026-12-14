@@ -8,7 +8,9 @@ function advancePoolChat(t) {
         ...(businessSnapshot ? { revision: businessSnapshot.revision } : {}),
       },
     ],
-    `我想开始推进「${t.title}」。`,
+    t.overdueDay ? `「${t.title}」原定在 ${t.overdueDay}，我想重新安排。` :
+      t.question ? `关于「${t.title}」，我想补充：` :
+      `我想${t.completedCount ? '继续' : '开始'}推进「${t.title}」。`,
     { type: 'advancePool' },
   );
 }
@@ -40,13 +42,19 @@ function openPoolSchedule(t) {
     error.hidden = false;
     error.textContent = message;
   };
-  input.oninput = () => { error.hidden = true; };
+  const hasDirection = () => businessSnapshot.directions.some(d => d.date === input.value);
+  input.oninput = input.onchange = () => {
+    error.hidden = true;
+    saveBtn.disabled = hasDirection();
+    if (saveBtn.disabled) fail('这天已有推进方向，不能同时排具体行动。请选择其他日期，原方向会保留。');
+  };
+  input.oninput();
   aiBtn.onclick = () => {
     closeSheet(true);
     advancePoolChat(t);
   };
   saveBtn.onclick = async () => {
-    if (businessBusy) return;
+    if (businessBusy || hasDirection()) return;
     const day = input.value;
     if (!day || day < today || !input.checkValidity()) {
       fail('请选择今天或之后的日期。');
@@ -73,6 +81,35 @@ function openPoolSchedule(t) {
         fail(e.message);
         unlock();
       } else notify(e.message);
+    }
+  };
+}
+
+function resumeSubject(t) {
+  const revision = businessSnapshot.revision;
+  openSheet('恢复事项',`<div class="panelbody">
+    <p><strong>${esc(t.title)}</strong></p>
+    ${t.holdReason ? `<p>暂放原因　${esc(t.holdReason)}</p>` : ''}
+    <p>恢复后会清除暂放原因。已有记录保留，不会自动排期。</p>
+    <p role="alert" id="resume-error" hidden></p></div>
+    <div class="panel-actions"><button id="keep-hold">继续暂放</button>
+    <button class="primary" id="resume-subject">确认恢复</button></div>`,'resume');
+  $('#keep-hold').onclick = () => closeSheet();
+  const button = $('#resume-subject'), error = $('#resume-error');
+  button.onclick = async () => {
+    if (businessBusy || sheetWriting) return;
+    error.hidden = true;
+    const unlock = lockSheet(button,'恢复中…');
+    try {
+      if (revision !== businessSnapshot.revision) throw Error('事项已更新，请关闭后重新查看。');
+      await commandBusiness('resume',{itemId:t.id});
+      closeSheet(true);
+      renderUpdates();
+      notify('已恢复，下一步由你决定');
+    } catch (e) {
+      unlock();
+      error.textContent = e.unverified ? '还没确认恢复结果，请稍后核对。' : e.message;
+      error.hidden = false;
     }
   };
 }
@@ -107,12 +144,44 @@ function editorFields() {
   <p class="edit-warning" id="editWarning" role="status" hidden></p>`;
 }
 
-function editTask(id) {
+// Keep a one-field edit visually attached to the value that opened it.
+// The same form, validation, unsaved guard and command receipt handle a
+// complete edit. The overlay only shields taps during a deliberate change.
+const editLabels = {Title:'行动名称', Criterion:'完成标准', Min:'预计用时', Note:'备注'};
+function positionField(sheet, anchor, control) {
+  const overlay = $('#overlay');
+  const place = () => {
+    if (!control.isConnected) return;
+    const height = overlay.clientHeight;
+    const top = Math.max(6, Math.min(anchor.top - 54, height-sheet.offsetHeight-8));
+    sheet.style.setProperty('--field-top', top + 'px');
+  };
+  const measure = new ResizeObserver(place);
+  measure.observe(overlay);
+  measure.observe(sheet);
+  placedEdit = measure;
+  place();
+  control.focus({preventScroll:true});
+  if (control.id === 'editMin') control.select();
+  else control.setSelectionRange(control.value.length,control.value.length);
+}
+
+function editTask(id, field = null, origin = null) {
   const task = [...tasks(), ...Object.values(future).flat(), ...pool].find(x => x.id === id);
   if (!task || !editableAction(task)) return;
   const revision = businessSnapshot.revision;
   const day = businessSnapshot.today;
-  openSheet('编辑待办', editorFields(), 'edit');
+  dismissNotice('edit');
+  const anchor = origin?.getBoundingClientRect();
+  const single = field && editLabels[field] && anchor;
+  openSheet(single ? editLabels[field] : '编辑待办', editorFields(), 'edit');
+  const sheet = $('#sheet');
+  sheet.dataset.mode = single ? 'field' : 'action';
+  if (single) {
+    $('#overlay').classList.add('field-open');
+    for (const row of sheet.querySelectorAll('.edit-field'))
+      row.hidden = !row.querySelector('#edit' + field);
+  }
   const title = $('#editTitle'), criterion = $('#editCriterion'),
     min = $('#editMin'), note = $('#editNote'), save = $('#saveEdit'),
     warning = $('#editWarning');
@@ -177,7 +246,14 @@ function editTask(id) {
     min.oninput();
   });
   validate();
+  if (single) positionField(sheet, anchor, $('#edit' + field));
   $('#cancel').onclick = () => closeSheet(true);
+  sheet.onkeydown = e => {
+    if (!e.isComposing && e.key === 'Enter' && (e.target === min || e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      if (!save.disabled) save.click();
+    }
+  };
   save.onclick = async () => {
     if (businessBusy || sheetWriting) return;
     if (!validate(true)) {
@@ -192,9 +268,11 @@ function editTask(id) {
       await commandBusiness('editAction', { actionId: id, ...patch });
       if (save.isConnected) closeSheet(true);
       renderUpdates();
-      const edited = [...document.querySelectorAll('[data-edit]')].find(el => el.dataset.edit === id);
+      const matching = [...document.querySelectorAll('[data-owner]')].find(el =>
+        el.dataset.owner === id && el.dataset.field === field && el.getClientRects().length);
+      const edited = matching || [...document.querySelectorAll('[data-edit]')].find(el => el.dataset.edit === id);
       edited?.focus({ preventScroll: true });
-      notify('已保存');
+      notify('已保存','edit');
     } catch (error) {
       unlock();
       warn(revision === businessSnapshot?.revision ? error.message : conflict);

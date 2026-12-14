@@ -69,7 +69,7 @@ function openGoalEditor() {
       reopening ? '已达成的目标将回到进行中。原有的完成记录会保留。' :
       !n ? '这天的行动都会保留，不再设达标线。' :
       complete(n) ? '这些行动已完成，调整后即达标。' :
-      diff < 0 ? `有 ${-diff} 个单元留到有余力时再做。` : `新增 ${diff} 个单元到基本目标。`;
+      diff < 0 ? `有 ${-diff} 个单元改为可选行动。` : `新增 ${diff} 个单元到基本目标。`;
     save.disabled = !diff;
     save.textContent = reopening ? '确认扩大目标' : !n && diff ? '确认取消目标' : '确认调整';
   }

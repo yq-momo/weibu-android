@@ -1,0 +1,148 @@
+/* The title opens the correspondence. Both leaves replace the reading
+   area, so neither obscures the input nor marks covered replies as seen. */
+.chat-sheet .sheet-head #chatThreads {
+  width: 100%; display: flex; align-items: center; justify-content: flex-start;
+  color: var(--ink); text-align: left; border-radius: 8px; max-width: 100%; font: inherit;
+}
+#chatThreads span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+#chatThreads svg { flex: none; color: var(--pine); margin-left: 6px; transition: transform .28s var(--ease) }
+#chatThreads[aria-expanded=true] svg { transform: rotate(-180deg) }
+#chatThreads.has-mail::after {
+  content: ''; background: var(--sun); flex: none; border-radius: 50%;
+  width: 8px; height: 8px; margin-left: 3px; align-self: flex-start; margin-top: 9px;
+}
+#newChat { color: var(--pine) }
+#newChat svg { transform: translateY(1px) }
+#otherThread {
+  min-height: 44px; flex: none; color: var(--clay); background: #f7edd7;
+  padding: 7px 14px; font-size: .875rem;
+}
+.chat-sheet[data-panel] > :not(.sheet-head):not(.chat-leaf) { display: none }
+.chat-sheet[data-panel] .head-quote { visibility: hidden }
+.chat-sheet .chat-leaf {
+  position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  margin: 0; border-radius: 0; max-height: none; font-size: 1rem; color: var(--ink);
+  background: radial-gradient(ellipse at 92% 4%,#f4dfa260,transparent 36%),
+    radial-gradient(ellipse at 6% 95%,#d7e8d880,transparent 49%);
+  padding: 18px var(--gutter) 30px; animation: turn-letters .26s var(--ease) both;
+}
+@keyframes turn-letters { from { opacity: .4; transform: translateY(-9px) } }
+.chat-leaf h3 { font: 600 1.34rem/1.52 var(--song); letter-spacing: .055em; outline: none }
+.chat-leaf h4 { color: var(--pine); font-size: .99rem; margin: 22px 0 6px }
+.chat-leaf p { font-size: .9375rem; line-height: 1.83; color: #364f5d; text-wrap: pretty }
+.chat-leaf .text-button, #composeLetter {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px 0 0;
+  font-size: .94rem; font-weight: 590; color: var(--pine); margin-top: 8px;
+}
+.chat-leaf .text-button svg, #composeLetter svg { margin-right: 3px; flex: none }
+#chatHelpConnection { color: var(--clay) }
+.thread-lines { margin-top: 9px }
+.thread-lines button {
+  width: 100%; text-align: left; padding: 14px 7px 13px 20px; min-height: 55px;
+  display: block; position: relative; color: var(--ink); font: 535 1rem/1.57 var(--sans);
+}
+.thread-lines button::before {
+  content:''; position: absolute; bottom: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg,#d9ceac,#bdd4cb,transparent);
+}
+.thread-lines button[aria-pressed=true] { color: var(--pine); font-weight: 620 }
+.thread-lines button[aria-pressed=true]::after {
+  content:''; position: absolute; top: 22px; left: 1px; width: 10px; height: 12px;
+  background: #b5522e; clip-path: polygon(0 13%, 93% 0, 100% 87%, 9% 100%);
+}
+.thread-lines small { color: var(--muted); font: 400 .825rem/1.65 var(--sans); margin-top: 5px; display: block }
+.thread-lines small:empty { display: none }
+.thread-lines b { display: inline-block; font-weight: 520; margin-left: 8px; color: var(--clay) }
+.thread-lines b:first-child { margin-left: 0 }
+
+.letter-swallow {
+  position: relative; display: inline-block; isolation: isolate;
+  background: radial-gradient(ellipse at 55% 52%,#f8db985e,transparent 68%);
+}
+.letter-swallow::before, .letter-swallow::after {
+  content: ''; position: absolute; height: 14%; top: 78%; left: -14%; width: 130%;
+  background: linear-gradient(150deg,#9fc8bc80,#dfb76c73,transparent);
+  clip-path: polygon(0 32%,50% 16%,15% 24%,27% 0,74% 17%,94% 15%,100% 30%,47% 36%,12% 48%);
+  z-index: -1;
+}
+.letter-swallow::after { top: 83%; transform: scaleX(-.61) }
+.letter-swallow .carrier { margin-bottom: 25px; transform: translate(1px,-5px) rotate(-5deg) }
+.compact-entry .letter-swallow, .keyboard .letter-swallow { display: none }
+.chat-empty #chatIntro { letter-spacing: .03em; font-size: .84rem }
+.chat-empty [data-choose-refs] { padding-inline: 9px }
+.chat-sheet .composer { padding: 5px; border-color: #9bb4aa }
+.chat-sheet #input:first-child { margin-left: 9px }
+#attachFiles {
+  flex: none; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--pine);
+}
+#attachFiles[aria-busy=true] svg { animation: queue-spin 1.4s linear infinite }
+.chat-sheet .composer textarea { padding-inline: 3px }
+.file-row {
+  flex: none; margin: 4px var(--gutter) 3px; display: flex; flex-direction: column;
+  min-height: 0; gap: 2px; color: var(--water);
+}
+.file-run { display: flex; align-items: center; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin }
+.file-token {
+  display: flex; align-items: center; flex: 0 0 auto; max-width: 91%; background: #e2ede4;
+  min-height: 53px; padding: 3px 1px 3px 5px; margin-right: 8px; border-radius: 13px 4px 13px 4px;
+}
+.file-token img { width: 48px; height: 44px; border-radius: 9px 2px 9px 2px; object-fit: cover; flex: none }
+.file-token [data-inspect-file] svg { margin: 0 5px; color: var(--pine); flex: none }
+.file-token [data-inspect-file] span { min-width: 0; margin: 0 3px 0 8px }
+.file-token b {
+  display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font: 525 .88rem/1.55 var(--sans); color: var(--ink);
+}
+.file-token small { display: block; font: 440 .755rem/1.5 var(--sans) }
+.file-token [data-discard] { display: grid; place-items: center; width: 44px; height: 44px; flex: none }
+.file-token [data-discard] svg { width: 17px; height: 17px }
+.file-run.pair .file-token { flex: 1 1 0; min-width: 0 }
+.file-run.pair .file-token:last-child { margin-right: 0 }
+.file-token [data-inspect-file] {
+  display: flex; align-items: center; text-align: left; min-width: 0; flex: 1 1 auto; min-height: 44px;
+}
+.file-run.pair small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.file-run.pair .file-token img { width: min(9vw,44px); height: min(10.5vw,44px) }
+.file-run.pair .file-token svg { width: 17px; margin: 0 1px }
+.file-run.pair [data-inspect-file] span { margin: 0 0 0 5px }
+#filePreview h3 { font: 580 1.13rem/1.5 var(--sans); letter-spacing: .01em }
+#filePreview img { display: block; max-width: 100%; margin: 16px auto; border-radius: 7px }
+#filePreview p { font-family: var(--sans); white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 9px }
+.chat-sheet #chatThreads.specific .carrier { display: none }
+#chatThreads.specific span { font: 575 min(1.04rem,4.55vw)/1.55 var(--sans) }
+.file-notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap }
+.file-notice small { font-size: .76rem; line-height: 1.55; color: var(--muted) }
+.file-notice button { min-height: 44px; padding: 0 5px; color: var(--pine); font-size: .85rem; font-weight: 555 }
+.chat-sheet.with-files .file-row { max-height: min(190px,calc(var(--chat-vh,100vh) * .29)); overflow-y: auto }
+.file-row .file-run { flex: none }
+.chat-sheet.with-files .chat-stack > .quick-actions { display: none }
+.chat-sheet.with-files .refs { flex-wrap: nowrap; align-items: flex-start; overflow-x: auto; max-height: 74px }
+.message-files { margin-bottom: 3px; font-size: .865rem; white-space: normal }
+.message-files > div { display:flex; align-items:center; flex-wrap:wrap; margin: 5px 0; line-height: 1.55 }
+.message-files svg { margin-right: 8px; color: var(--pine); flex: none }
+.message-files span { min-width: 0; flex: 1 1 44%; overflow-wrap: anywhere; font-weight: 555 }
+.msg.user .message-files small { font-size: .74rem; margin: 0 0 0 6px; padding: 0; border: 0 }
+@media (max-width: 389px) {
+  .chat-sheet .head-quote span { display: none }
+  .chat-sheet.ongoing #chatThreads .carrier { display: none }
+}
+@media (max-width: 354px) {
+  .chat-sheet .sheet-head { gap: 0; padding-inline: 10px 12px }
+  .chat-sheet #chatThreads { letter-spacing: -.01em; font-size: min(1rem,5vw) }
+  .chat-sheet .composer { gap: 2px }
+  .chat-sheet #input::placeholder { font-size: .9rem }
+}
+.overlay.keyboard .chat-sheet .chat-leaf {
+  position: relative; top: auto; left: auto; right: auto; max-height: none; margin: 0;
+}
+.overlay.keyboard .chat-sheet.with-files .file-notice button { display: none }
+.overlay.keyboard .chat-sheet.with-files .file-row { max-height: calc(var(--chat-vh,100vh) * .28); overflow: auto }
+.overlay.keyboard .chat-sheet.with-files .file-run { flex: none }
+.overlay.keyboard .chat-sheet.with-files .refs { max-height: 45px }
+@media (max-height:440px) {
+  .overlay.keyboard .chat-sheet.with-files .file-notice { display: none }
+  .overlay.keyboard .chat-sheet.with-files .file-token { min-height: 44px; margin: 0 6px 0 0; padding: 0 1px }
+  .overlay.keyboard .chat-sheet.with-files .file-token small { display: none }
+  .overlay.keyboard .chat-sheet.with-files .file-row { max-height: 46px }
+}

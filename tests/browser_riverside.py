@@ -55,7 +55,7 @@ def unmarked_day(page, net, db):
     expect(at('[data-boat]')).to_have_count(0)
     expect(at('[data-letter]')).to_have_count(0)
     checks.first.tap()
-    expect(at('.greeting [data-boat]')).to_have_count(1)
+    expect(at('.landing [data-boat]')).to_have_count(1)
     expect(at('.goal-seal')).to_have_count(0)
     at('[data-letter]').tap()
     expect(at('.letter-log button')).to_have_count(1)
@@ -110,19 +110,64 @@ def skim(page, area, left_to_right):
         devtools.detach()
 
 
-def pull(page, start, finish, *, body=False, cancel=False):
+def direct_pointer(page, units):
+    src = units.nth(1).locator('.plan-card-title').first
+    dst = units.nth(2).locator('.plan-card-title').first
+    dst.scroll_into_view_if_needed()
+    a, b = src.bounding_box(), dst.bounding_box()
+    x = a['x'] + a['width'] / 2
+    page.mouse.move(x,a['y']+a['height']/2)
+    page.mouse.down()
+    try:
+        page.mouse.move(x,b['y']+b['height']/2,steps=4)
+        expect(page.locator('.order-notice')).to_have_text('移到第 3 位')
+    finally:
+        page.mouse.up()
+    expect(page.locator('.order-notice,.plan-unit.lifted')).to_have_count(0)
+    expect(units.locator('details[open]')).to_have_count(0)
+
+
+def finger_scroll(page):
+    # A direct swipe over the title on a short screen must scroll immediately.
+    main = page.locator('main')
+    main.evaluate('el => { el.scrollTop = 0 }')
+    title = page.locator('.plan-unit').nth(1).locator('.plan-card-title').first
+    box = title.bounding_box()
+    x, y = box['x'] + box['width']/2, box['y'] + box['height']/2
+    assert 90 < y < main.bounding_box()['height'] + main.bounding_box()['y']
+    devtools = page.context.new_cdp_session(page)
+    try:
+        for i in range(5):
+            devtools.send('Input.dispatchTouchEvent', {
+                'type':'touchMove' if i else 'touchStart', 'touchPoints':[{'x':x,'y':y-20*i}],
+            })
+        # Hold the finger still at the end. An artificial high-speed fling
+        # consumes the next tap to stop the list in Chromium.
+        page.wait_for_timeout(170)
+        devtools.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+        page.wait_for_function("document.querySelector('main').scrollTop > 10")
+        page.wait_for_timeout(240)
+        expect(page.locator('.lifted,.order-notice,.plan-unit details[open]')).to_have_count(0)
+    finally:
+        devtools.detach()
+
+
+def pull(page, start, finish, *, body=False, cancel=False, jitter=False, overrun=False, immediate=False):
     # Real touch events exercise long press, cancellation and release. Neither
     # calling saveOrder() nor synthetic mouse drag would exercise touch-action.
     devtools = page.context.new_cdp_session(page)
     units = page.locator('.plan-unit')
     src, dst = units.nth(start), units.nth(finish)
-    src.scroll_into_view_if_needed()
-    dst.scroll_into_view_if_needed()
-    aligned(page)
+    if not immediate:
+        src.scroll_into_view_if_needed()
+        dst.scroll_into_view_if_needed()
+        aligned(page)
     pick = src.locator('.plan-card-title' if body else '[data-grip]').first.bounding_box()
     row, target = src.bounding_box(), dst.bounding_box()
     x, y = pick['x'] + pick['width']/2, pick['y'] + pick['height']/2
     dy = target['y'] + target['height']/2 - row['y'] - row['height']/2
+    if overrun:
+        dy = target['y'] + target['height'] + 10 - y
     assert y > 0 and y + dy < page.viewport_size['height']
 
     def touch(phase, fraction=0):
@@ -131,6 +176,8 @@ def pull(page, start, finish, *, body=False, cancel=False):
 
     try:
         touch('Start')
+        if jitter:
+            touch('Move', 8/dy)
         if body:
             expect(src).to_have_class('plan-unit adjustable lifted')
         for i in range(1,8):
@@ -158,6 +205,9 @@ def order(page, net, db):
     units = at('.plan-unit')
     expect(units).to_have_count(5)
     expect(units.first.locator('[data-grip]')).to_have_count(0)  # completed
+    units.first.locator('.order-static').tap()
+    expect(at('#toast')).to_have_text('已完成，位置保留')
+    assert not net.writes
     original = units.evaluate_all('nodes => nodes.map(n=>n.dataset.unit)')
     moved = [original[0], original[2], original[1], *original[3:]]
     with page.expect_response('**/api/command') as got:
@@ -176,6 +226,14 @@ def order(page, net, db):
     with page.expect_response('**/api/command') as got:
         pull(page,1,2,body=True)
     assert got.value.ok and net.writes[-1]['unitIds'] == original
+    # Cross a native page transition and grab the numerals before it
+    # finishes. Even a cancelled drag must lift and show the landing slots.
+    if page.viewport_size['width'] >= 390:
+        at('[data-nav=today]').tap()
+        expect(at('.landing')).to_be_visible()
+        at('[data-nav=plan]').tap()
+        expect(units).to_have_count(5)
+        pull(page,1,2,cancel=True,immediate=True)
     pull(page,1,2,cancel=True)
     other = at('[data-grip="2"]')
     other.tap()
@@ -185,8 +243,22 @@ def order(page, net, db):
     pull(page,1,3)  # an optional unit never becomes a baseline via drag
     assert len(net.writes) == 2
     expect(units.nth(1)).to_have_attribute('data-unit', original[1])
+    # Do not require a stationary press for a mouse. On the body a
+    # finger may drift slightly before lifting, or land just past the edge.
+    with page.expect_response('**/api/command') as got:
+        direct_pointer(page,units)
+    assert got.value.ok and net.writes[-1]['unitIds'] == moved
+    expect(units.nth(1)).to_have_attribute('data-unit',moved[1])
+    with page.expect_response('**/api/command') as got:
+        pull(page,1,2,body=True,jitter=True,overrun=True)
+    assert got.value.ok and net.writes[-1]['unitIds'] == original
+    expect(units.nth(1)).to_have_attribute('data-unit',original[1])
+    if page.viewport_size['width'] == 320:
+        finger_scroll(page)
+    assert len(net.writes) == 4
     # A fresh day has independent slots. The keyboard path writes the same shape.
     at('[data-day="1"]').tap()
+    expect(units).to_have_count(2)
     tomorrow = units.evaluate_all('nodes => nodes.map(n=>n.dataset.unit)')
     assert len(tomorrow)==2
     with page.expect_response('**/api/command') as got:
@@ -207,13 +279,17 @@ def river(page, net, db, data):
 
     check(3)
     check(2)
-    expect(at('.greeting [data-boat]')).to_have_count(3)
+    expect(at('.landing [data-boat]')).to_have_count(3)
     expect(at('.goal-seal')).to_have_count(0)
-    expect(at('.goal-line')).to_contain_text('已走 1 步')
+    expect(at('.goal-line')).to_have_text('可选行动')
+    expect(at('.landing [data-berth]')).to_have_count(1)
+    expect(at('.landing .bonus-light')).to_have_count(1)
     check(1)
     expect(at('.goal-seal')).to_have_count(1)
-    expect(at('.goal-line')).to_contain_text('多走了 1 步')
-    expect(at('.greeting [data-boat]')).to_have_count(4)
+    expect(at('.goal-line')).to_have_text('可选行动')
+    expect(at('.landing [data-berth]')).to_have_count(0)
+    expect(at('.landing .bonus-light')).to_have_count(1)
+    expect(at('.landing [data-boat]')).to_have_count(4)
     at('[data-letter]').tap()
     expect(at('.letter-log [data-instant]')).to_have_count(4)
     expect(at('.letter-log')).to_contain_text('选出老街的 6 张照片')
@@ -223,6 +299,10 @@ def river(page, net, db, data):
     at('[data-flip="-1"]').tap()
     expect(at('.letter-log [data-instant]')).to_have_count(5)
     picture = at('.print-plate canvas[role=img]')
+    expect(at('.goal-imprint')).to_have_attribute('aria-pressed','true')
+    expect(picture).to_have_attribute('data-light','07:26')
+    expect(at('.print-plate [data-boat]:not(.later)')).to_have_count(1)
+    at('[data-instant="4"]').tap()
     expect(picture).to_have_attribute('data-light','21:08')
     sky = 'c=>Array.from(c.getContext("2d").getImageData(100,5,1,1).data)'
     night = picture.evaluate(sky)
@@ -245,7 +325,7 @@ def river(page, net, db, data):
     assert picture.evaluate('c=>c.clientHeight') > full_height
     at('#close').tap()
     check(4)
-    before = at('.greeting [data-boat]').evaluate_all('ns=>ns.map(n=>n.dataset.boat)')
+    before = at('.landing [data-boat]').evaluate_all('ns=>ns.map(n=>n.dataset.boat)')
     assert len(before)==len(set(before))==5
     # Adding a new optional action on another client leaves the achievement intact.
     b = GatewayBusiness(db)
@@ -254,7 +334,7 @@ def river(page, net, db, data):
                   'another-client',b.rev())
     page.reload()
     expect(at('.goal-seal')).to_have_count(1)
-    expect(at('.leafrow .filled')).to_have_count(5)
+    expect(at('.landing [data-boat]')).to_have_count(5)
     expect(at('.task')).to_have_count(6)
     at('[data-nav=growth]').tap()
     today = at('[data-grow-day="6"]')
@@ -262,13 +342,25 @@ def river(page, net, db, data):
     after = today.locator('[data-boat]').evaluate_all('ns=>ns.map(n=>n.dataset.boat)')
     assert after == before, (before,after)
     skim(page,at('.river-dates'),True)
+    expect(at('[data-reach="0"]:enabled').first).to_be_visible()
+    at('[data-grow-day="5"]').tap()
+    expect(picture).to_have_attribute('data-light','06:53')
+    expect(at('.letter-log')).to_contain_text('到早市买一小束花')
+    at('[data-flip="1"]').tap()
+    expect(at('.letter-facts')).to_have_text('暂无行动记录')
+    at('[data-flip="1"]').tap()
+    expect(at('.letter-log')).to_contain_text('读完《河的另一边》第一章')
+    at('#close').tap()
+    skim(page,at('.river-dates'),False)
+    expect(at('[data-reach="-7"]:enabled').first).to_be_visible()
+    today.tap()
     expect(today).to_have_attribute('aria-pressed','true')
-    expect(at('#daydetail')).to_contain_text('完成 5 个行动单元')
+    expect(at('.letter-facts')).to_contain_text('完成 5 个行动单元')
+    at('#close').tap()
+    expect(at('#daydetail')).to_be_hidden()
     # The engraved day opens the same day and genuine completion records.
-    shelf = at('[data-growth-panel="award"] > summary')
-    shelf.tap()
-    piece = at('.collection-item').filter(has=at('[data-award-day]')).first
-    piece.locator('summary').tap()
+    at('.collection-item').last.tap()
+    piece = at('.open-piece')
     medal = piece.locator('.turn-medal')
     medal.tap()
     expect(medal).to_have_attribute('aria-pressed','true')
@@ -277,9 +369,7 @@ def river(page, net, db, data):
     expect(at('.letter-front')).to_have_attribute('data-date',award_date)
     expect(at('.print-plate [data-boat]').first).to_be_visible()
     at('#close').tap()
-    shelf.tap()
     at('[data-grow-day="5"]').tap()
-    at('[data-letter]').tap()
     expect(at('.letter-facts')).to_contain_text('完成 5 个行动单元')
     aligned(page)
     at('#askDay').tap()
@@ -329,7 +419,7 @@ def exchange(page, net, db, data):
     assert refs[0]['type']=='day' and refs[0]['date']==ctx['entry']['suggestedRange']['startDate']
     at('#closeChat').tap()
     at('[data-nav=growth]').tap()
-    at('[data-growth-panel="review"] > summary').tap()
+    expect(at('.review-choices')).to_be_visible()
     at('[data-review-last]').tap()
     at('.head-quote').tap()
     at('[data-nav=today]').tap()
@@ -359,7 +449,7 @@ def independent_drafts(page, net):
         at('#input').fill(message)
         at('#closeChat').tap()
         at('[data-nav=growth]').tap()
-        at('[data-growth-panel="review"] > summary').tap()
+        expect(at('.review-choices')).to_be_visible()
         at(f'[data-review-kind="{kind}"]').tap()
         at('#appendPrompt').tap()
         expect(at('#modeName')).to_have_text('复盘 · 只读')
@@ -392,7 +482,7 @@ def main():
                     first_visit(page,net)
                     unmarked_day(page,net,first)
         browser.close()
-    print('PASS 390 and 320 / touch drag, long press, cancel, baseline protection, keyboard order and synchronous Today')
+    print('PASS 390 and 320 / pointer drag, touch drift, landing, cancel, scroll, baseline, keyboard and Today')
     print('PASS goal and optional credits, receipt dates, post-add stability, same boats on reload, missing day')
     print('PASS marked minute changes the print, stable page controls, earned medal opens the recorded day')
     print('PASS swipe along the week and scrub the day forward and backward without claiming future completions')

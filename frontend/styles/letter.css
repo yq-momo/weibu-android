@@ -120,6 +120,13 @@
 }
 .minute-ribbon + .letter-summary { margin-top: 1px }
 .letter-summary .goal-seal { margin: 0 4px 0 9px; font-size: min(.85rem,4vw) }
+.goal-imprint {
+  min-height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: flex-end; color: var(--clay);
+}
+.goal-imprint time { margin-left: 3px; font-weight: 575; font-size: .83rem; font-variant-numeric: tabular-nums }
+.goal-imprint[aria-pressed=true] time { display: none }
+.letter-sheet .goal-imprint:disabled { opacity: 1 }
+.letter-front[aria-busy=true] { opacity: .58 }
 .letter-facts { font-size: .855rem; line-height: 1.65; color: var(--water) }
 .letter-facts span { display: block; font-size: .8rem; color: var(--muted) }
 .letter-limit { color: var(--muted); font-size: .8rem; margin-bottom: 6px }

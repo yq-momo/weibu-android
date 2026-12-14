@@ -7,6 +7,31 @@ function recordedUnitTitle(unit) {
   return unit.title;
 }
 
+// A proposal may create and schedule an action together. Resolve only
+// aliases declared earlier in this same recorded proposal. They never
+// become persisted IDs, "before" values or selectable actions.
+function proposalMembers() {
+  const planned = new Map();
+  const remember = (alias, action) => {
+    if (typeof action?.title !== 'string') return;
+    planned.set(alias,{
+      title:action.title, estimated_minutes:action.minutes, completion_criterion:action.completionCriterion,
+      note:action.note, actionDueAt:action.dueAt,
+    });
+  };
+  return ({type, payload, alias, before}) => {
+    const existing = Array.isArray(before?.actions) ? before.actions : [];
+    if (type === 'schedule' && Array.isArray(payload?.actionIds)) {
+      const recorded = new Map(existing.map(action => [action.id,action]));
+      return payload.actionIds.map(id => recorded.get(id) || planned.get(id)).filter(Boolean);
+    }
+    if (alias && type === 'createSingleAction') remember(alias,payload);
+    if (alias && type === 'decompose' && Array.isArray(payload?.actions))
+      payload.actions.forEach((action,i) => remember(`${alias}:${i}`,action));
+    return existing;
+  };
+}
+
 // Compare only fields in the recorded proposal. In particular, the current
 // plan may already differ from what the person was asked to approve.
 function compareProposal(change) {
@@ -17,7 +42,7 @@ function compareProposal(change) {
   const text = x => x == null || x === '' ? '未设置' : String(x);
   const date = x => text(x).replace(/^(\d{4}-\d\d-\d\d)T/, '$1 ');
   const minutes = x => Number.isFinite(x) ? x + ' 分钟' : text(x);
-  const target = x => [0,1,false,true].includes(x) ? (x ? '基本目标' : '有余力时') : text(x);
+  const target = x => [0,1,false,true].includes(x) ? (x ? '基本目标' : '可选行动') : text(x);
   const passed = new Set();
   function pair(label, old, proposed) {
     if (old === proposed) return;

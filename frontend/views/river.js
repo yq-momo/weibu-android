@@ -5,19 +5,67 @@ function riverSeed(value) {
   for (const c of String(value)) hash = Math.imul(hash ^ c.codePointAt(0), 16777619);
   return hash >>> 0;
 }
-function paperBoat(key, x, y, width, delay = 0) {
+function paperBoat(key, x, y, width, delay = 0, accent = '') {
   const tile = riverSeed(key) % 4;
   return `<span class="paper-boat" aria-hidden="true" data-boat="${esc(key)}" style="left:${x}%;top:${y}%;width:${width}%;--launch:${delay}ms">
-    <span class="sail"><span class="fold" style="background-position:${(tile % 2) * 100}% ${tile < 2 ? 0 : 100}%"></span></span>
+    <span class="sail"><span class="fold" style="background-position:${(tile % 2) * 100}% ${tile < 2 ? 0 : 100}%"></span>${accent}</span>
   </span>`;
 }
 
-function crossings() {
-  // Coordinates lie on open water in all three prints, clear of the ferry.
-  const berths = [[63,77], [77,70], [52,72], [88,82], [72,86], [58,88], [89,72], [81,90]];
-  const done = completedUnits();
-  return units().slice(0,berths.length).map((id,i) =>
-    done.has(id) ? paperBoat(id,...berths[i],[7.4,6.1,6.5,8,7.4,7.8,6.7,6][i]) : '').join('');
+const MAX_BERTHS = 8;
+function foldLines() {
+  return `<path class="hull" d="M6 17.5 16 20 22 12 28 20 38 17.5 31 27H13Z"/>
+    <path class="facet" d="M6 17.5 22 21.5 13 27ZM31 27 22 21.5 13 27ZM16 20 22 21.5 22 12Z"/>
+    <path class="crease" d="M16 20 22 21.5 28 20M13 27 22 21.5 31 27M22 12V21.5"/>`;
+}
+
+function crossings(folds) {
+  // Left to right in plan order. Leave the ferry, reflected sun and near
+  // reeds clear. Adding an unearned option never displaces a basic boat.
+  const shown = folds.filter(f => !f.extra || f.lit);
+  const berths = shown.length <= 5
+    ? [[14,84,15],[32,76,12],[46,89,14.8],[67,88,12.8],[80,81,10.7]]
+    : [[10,85,12.8],[19,73,10],[27,88,13],[37,77,11],[45,89,13],[60,89,12],[72,75,10],[79,86,11.8]];
+  if (shown.length === 1) berths[0] = [26,84,17];
+  return shown.slice(0,MAX_BERTHS).map(({id,extra,lit},i) => {
+    const [x,y,w] = berths[i];
+    if (lit) {
+      const sparkle = extra ? `<svg class="bonus-light" viewBox="0 0 22 22" aria-hidden="true">
+        <path d="M10 0Q10 9 18 10Q10 10 10 20Q9 10 1 10Q9 9 10 0M19 1Q19 4 22 4Q19 5 19 8Q18 5 16 4Q18 4 19 1"/></svg>` : '';
+      return paperBoat(id,x,y,w,0,sparkle);
+    }
+    return `<span class="paper-boat unlit" data-berth="${esc(id)}" aria-hidden="true" style="left:${x}%;top:${y}%;width:${w}%">
+      <span class="sail"><svg class="paper-line" viewBox="0 0 44 44">${foldLines()}
+        <path class="wake" d="M11 29.4L20 29.1 29 29.5M18 31.5L32 31.2M15 33.5L21 33.6"/></svg></span></span>`;
+  }).join('');
+}
+
+// A quiet way to follow a boat back to the work that put it there. This
+// gesture only locates a unit. It never changes completion or opens an edit.
+function locateBoat(scene, event) {
+  if (selection || activeDialog || !event.detail) return;
+  let nearest, shortest = Infinity;
+  scene.querySelectorAll('[data-boat], [data-berth]').forEach(boat => {
+    const box = boat.getBoundingClientRect();
+    const d = Math.hypot(event.clientX-box.left-box.width/2,event.clientY-box.top-box.height/2);
+    if (d < shortest && d <= Math.max(22,box.width*.42)) {
+      shortest = d;
+      nearest = boat.dataset.boat || boat.dataset.berth;
+    }
+  });
+  if (!nearest) return;
+  const matches = [...document.querySelectorAll('.task')].filter((row,i) => tasks()[i]?.unit === nearest);
+  const first = matches.find(row => !row.classList.contains('done')) || matches[0];
+  if (!first) return;
+  const frame = $('main').getBoundingClientRect();
+  const rect = first.getBoundingClientRect();
+  if (rect.bottom > frame.bottom || rect.top < frame.top)
+    first.scrollIntoView({block:'center',behavior:reducedMotion() ? 'auto' : 'smooth'});
+  for (const row of matches) {
+    clearTimeout(row.lightTimer);
+    row.classList.add('located');
+    row.lightTimer = setTimeout(() => row.classList.remove('located'), 1750);
+  }
 }
 
 // The surface is complete at rest. A touch sends a short wave outward;
@@ -55,10 +103,14 @@ function ripple(scene, x, y) {
   });
 }
 function bindWater(scene = $('#page .river-scene')) {
-  if (!scene || reducedMotion()) return;
+  if (!scene) return;
+  if (scene.closest('.landing')) {
+    scene.onclick = e => locateBoat(scene, e);
+    return;
+  }
   let last = 0;
   function skim(e) {
-    if (!e.isPrimary || !e.buttons || selection) return;
+    if (!e.isPrimary || !e.buttons || selection || reducedMotion() || e.target.closest('.river-dates')) return;
     const box = scene.getBoundingClientRect();
     if (e.clientY < box.top + box.height * (scene.closest('.garden') ? .31 : .63)) return;
     if (e.type === 'pointermove' && performance.now() - last < 185) return;
@@ -113,7 +165,7 @@ function bindScrub(area, count, select, tap) {
 // A visible confirmed check releases its own fold. Never hold up the next
 // action, draw over a sheet, or scroll somebody back to the river.
 function launchBoat(mark, id, reachedGoal) {
-  const scene = $('.greeting .river-scene');
+  const scene = $('.landing .river-scene');
   if (!scene || reducedMotion() || !mark.animate) return;
   if (reachedGoal) {
     $('.goal-seal')?.classList.add('sealed-now');
@@ -131,7 +183,7 @@ function launchBoat(mark, id, reachedGoal) {
   // Follow the quiet margin while there is still text to read. Once over
   // water the little fold can open and coast to its own place on the river.
   const sx = start.left + start.width/2, sy = start.top + start.height/2;
-  if (sx < field.left || sy < field.bottom + 55) {
+  if (sx < field.left || sx > field.right || sy < field.bottom + 55) {
     ripple(scene,x,y);
     return;
   }

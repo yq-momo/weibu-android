@@ -120,3 +120,30 @@ button.primary, .strength-options button[aria-pressed=true], .duration-options b
   .overlay { align-items: center }
   .sheet { border-radius: 23px; max-width: 546px; max-height: min(90%,900px) }
 }
+
+/* Direct edits stay near the corresponding row until the IME or enlarged
+   type requires the space above it. Keep warning and Save outside scroll. */
+.field-open.overlay {
+  align-items: flex-start; background: rgb(20 51 66 / 16%);
+  padding: 0 max(10px,calc(var(--gutter) * .6));
+}
+.sheet[data-mode=field] {
+  margin-top: var(--field-top,8px); max-height: calc(100% - 16px);
+  padding-bottom: 0; border-radius: 16px; max-width: 494px;
+  box-shadow: 0 10px 33px rgb(18 46 49 / 19%);
+  animation: field-in .17s var(--ease);
+}
+@keyframes field-in { from { opacity: .84; transform: translateY(5px) } }
+.sheet[data-mode=field] .sheet-head { border: 0; padding: 6px 12px 2px 18px }
+.sheet[data-mode=field] .sheet-head h2 { font-size: 1rem; letter-spacing: .025em }
+.sheet[data-mode=field] .head-save { border-radius: 11px; padding: 0 14px }
+.sheet[data-mode=field] .edit-field { margin-top: 0 }
+.sheet[data-mode=field] .edit-body { padding: 5px 15px 16px }
+.sheet[data-mode=field] .edit-field label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0);
+}
+.sheet[data-mode=field] .edit-warning { margin: 0 12px 10px }
+.sheet[data-mode=field] .duration-options button { border-radius: 10px }
+.sheet[data-mode=action] .edit-field label { font-weight: 540; color: var(--water); margin-bottom: 5px }
+.sheet[data-mode=action] .edit-field + .edit-field { margin-top: 16px }
+.sheet[data-mode=action] #editTitle { font-size: 1.08rem; font-weight: 600 }

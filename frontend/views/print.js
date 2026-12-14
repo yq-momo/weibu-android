@@ -42,7 +42,7 @@ function drawDay(canvas, day, mark, height = 456) {
     return seed/4294967296;
   };
   // If a date has no trustworthy minute the print wears a constant wash.
-  const hour = mark ? +mark.slice(0,2) + +mark.slice(3)/60 : 17.3;
+  const hour = mark ? +mark.slice(0,2) + +mark.slice(3)/60 : 12;
   const [sky,low,sun,far,near,lake,ink,shine] = printLight(hour);
   // More room on a quiet day opens up the sky and the water. Never stretch
   // the sun, the town or the ridges to fill a taller page.
@@ -85,14 +85,14 @@ function drawDay(canvas, day, mark, height = 456) {
   const glow = g.createRadialGradient(x,y,12,x,y,235);
   glow.addColorStop(0,sun);
   glow.addColorStop(1,'rgba(255,225,164,0)');
-  wash(0,0,W,bank,glow,night ? .3 : .55);
+  if (mark) wash(0,0,W,bank,glow,night ? .3 : .55);
   // Use a separate random stream for sky details so the shore stays put.
   const land = seed;
   if (night) {
     for (let i=0;i<116;i++)
       disc(random()*W,random()*(174+lift),.4+random()*1.4,sun,.19+random()*.65);
   }
-  disc(x,y,night ? 28 : 37,sun);
+  if (mark) disc(x,y,night ? 28 : 37,sun);
   for (let i=0;i<11;i++) {
     const a = random()*W, b = 39+random()*(137+lift), len = 42+random()*216;
     g.beginPath();

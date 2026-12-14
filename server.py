@@ -6,12 +6,13 @@ from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 ROOT=Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT/'modules'))
 from gateway import GatewayBusiness, Model, init_db, run_chat, process_chat_job, ConfigurationChanged
 from service import Conflict, now
+import chat_parcels as parcels
 from chat_queue import init_queue, submit, history, seen, reset_errors, local_receipt, Worker
 from reflection import Reflections
 from page_assets import render_page
 from release_info import VERSION_NAME, VERSION_CODE, init_feedback, record_feedback, feedback_rows, export_feedback, channel_from_file, check_update
 
-DIRECT={'deleteAction','replaceActions','deleteItem','capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
+DIRECT={'createSingleAction','deleteAction','replaceActions','deleteItem','capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
 class LocalServer(ThreadingHTTPServer):
  daemon_threads=False
  def bind_model(self):
@@ -142,6 +143,17 @@ class Handler(BaseHTTPRequestHandler):
    b=GatewayBusiness(self.server.db)
    try:self.reply(200,b.projection())
    finally:b.c.close()
+  elif u.path=='/api/growth-week':
+   from growth import recorded_week
+   params=urllib.parse.parse_qs(u.query,keep_blank_values=True)
+   if set(params)!={'end'} or len(params['end'])!=1 or not re.fullmatch(r'\d{4}-\d{2}-\d{2}',params['end'][0]):
+    return self.reply(400,{'error':'invalid week'})
+   b=GatewayBusiness(self.server.db)
+   try:
+    try:result=recorded_week(b,params['end'][0])
+    except (ValueError,KeyError,TypeError):return self.reply(400,{'error':'unavailable week'})
+    self.reply(200,result)
+   finally:b.c.close()
   elif u.path=='/api/reflections':self.reply(200,self.server.reflections.status())
   elif u.path=='/api/command-status':
    op=urllib.parse.parse_qs(u.query).get('opId',[''])[0]
@@ -152,14 +164,18 @@ class Handler(BaseHTTPRequestHandler):
      committed=bool(b.c.execute("SELECT 1 FROM command_receipts WHERE op_id=? AND actor='user'",(op,)).fetchone());state=b.projection()
     self.reply(200,{'committed':committed,'state':state})
    finally:b.c.close()
-  elif u.path=='/api/chat-history':self.reply(200,history(self.server.db))
+  elif u.path in ('/api/chat-history','/api/approvals'):
+   key=self.headers.get('X-Weibu-Conversation')
+   if key is not None:
+    try:key=parcels.conversation_id({'conversationId':urllib.parse.unquote(key,errors='strict')})
+    except ValueError:return self.reply(400,{'error':'invalid conversation'})
+   if u.path=='/api/chat-history':return self.reply(200,history(self.server.db,key))
+   b=GatewayBusiness(self.server.db)
+   try:self.reply(200,{'approvals':b.pending_approvals(key)})
+   finally:b.c.close()
   elif u.path=='/api/chat-jobs':
    b=GatewayBusiness(self.server.db)
    try:self.reply(200,{'jobs':b.pending_chat_jobs(),'configured':bool(self.server.model)})
-   finally:b.c.close()
-  elif u.path=='/api/approvals':
-   b=GatewayBusiness(self.server.db)
-   try:self.reply(200,{'approvals':b.pending_approvals()})
    finally:b.c.close()
   elif u.path=='/api/ai-permissions':
    b=GatewayBusiness(self.server.db)
@@ -180,13 +196,19 @@ class Handler(BaseHTTPRequestHandler):
   b=None
   try:
    n=int(self.headers.get('Content-Length','0'))
-   if n > MAX_REQUEST_BYTES:
+   parcel=self.path in ('/api/chat-parcel','/api/chat-parcel-cancel')
+   if n > (parcels.MAX_BODY if parcel else MAX_REQUEST_BYTES):
     return self.reject_post(400, {'ok': False, 'error': '请求内容过长，请缩短后再试。'})
    if n <= 0:
     raise ValueError('invalid request size')
    p=json.loads(self.rfile.read(n))
    if not isinstance(p,dict):
     raise ValueError('JSON object required')
+   if parcel:
+    if not p.get('attachments') or len(json.dumps({k:v for k,v in p.items() if k!='attachments'},ensure_ascii=False,separators=(',',':')).encode())>MAX_REQUEST_BYTES:
+     return self.reply(400,{'ok':False,'error':'请检查附件和引用大小。'})
+   elif 'attachments' in p:
+    return self.reply(400,{'ok':False,'error':'此入口不接收附件。'})
    if self.path=='/api/product-feedback':return self.reply(200,{'ok':True,'record':record_feedback(self.server.db,p,self.server.version)})
    if self.path=='/api/version-check':
     if p:raise ValueError('invalid version request')
@@ -206,8 +228,13 @@ class Handler(BaseHTTPRequestHandler):
     if self.path=='/api/model-test':return self.reply(200,model.probe())
     return self.reply(200,{'ok':True,'configured':True})
    if self.path=='/api/reflections':
-    if p:raise ValueError('invalid reflection request')
-    return self.reply(200,{'jobId':self.server.reflections.request(manual=True)})
+    if set(p)-{'conversationId'}:raise ValueError('invalid reflection request')
+    job=self.server.reflections.request(manual=True,conversation=parcels.conversation_id(p))
+    # A pending manual or scheduled reflection belongs to the conversation
+    # in which it started. Opening it elsewhere must not enqueue a duplicate.
+    b=GatewayBusiness(self.server.db)
+    room=b.chat_job(job)['conversation_id'] or 'main'
+    return self.reply(200,{'jobId':job,'conversationId':room})
    if self.path=='/api/chat-seen':
     seen(self.server.db,p['entries']);return self.reply(200,{'ok':True})
    if self.path=='/api/chat-jobs':
@@ -219,12 +246,14 @@ class Handler(BaseHTTPRequestHandler):
    if self.path=='/api/approvals':
     if set(p)!={'id','accept','expectedRevision'}:raise ValueError('invalid approval')
     b=GatewayBusiness(self.server.db);return self.reply(200,b.resolve_approval(p['id'],p['accept'],p['expectedRevision']))
-   if self.path in ('/api/chat','/api/chat-submit','/api/chat-cancel-outbox'):
-    if self.path=='/api/chat-cancel-outbox':
+   if parcel or self.path in ('/api/chat','/api/chat-submit','/api/chat-cancel-outbox'):
+    if self.path in ('/api/chat-cancel-outbox','/api/chat-parcel-cancel'):
      out=submit(self.server.db,p,cancelled=True);self.server.worker.wake.set();return self.reply(200,out)
     # Explicit product feedback is an independent local data domain, not an AI task.
     text=p.get('text');ctx=p.get('context') or {};entry=ctx.get('entry') or {} if isinstance(ctx,dict) else {}
     if isinstance(text,str) and (re.match(r'^\s*(?:关于微步[，,]\s*我想反馈|关于微步[，,]\s*反馈|微步使用建议|微步产品反馈)\s*[：:]?',text) or isinstance(entry,dict) and entry.get('type')=='product_feedback'):
+     if parcel:return self.reply(400,{'ok':False,'error':'使用建议只保存文字，请先移除附件。'})
+     conversation=parcels.conversation_id(p)
      # Keep exact original wording, including prefix; stable request ID makes retry safe.
      if not text.strip() or len(text)>16000:raise ValueError('invalid feedback text')
      request_id=p.get('requestId') or secrets.token_urlsafe(24)
@@ -232,9 +261,9 @@ class Handler(BaseHTTPRequestHandler):
      ident='chat-'+hashlib.sha256(request_id.encode()).hexdigest()
      record=record_feedback(self.server.db,{'id':ident,'text':text},self.server.version)
      reply='已保存为微步使用建议，可在设置中查看和导出。未创建待办或个人认知。'
-     if self.path=='/api/chat-submit':local_receipt(self.server.db,request_id,text,record['created_at'],reply)
+     if self.path=='/api/chat-submit':local_receipt(self.server.db,request_id,text,record['created_at'],reply,conversation)
      return self.reply(200,{'text':reply,'persisted':True,'productFeedback':record,'committedCommandCount':0,'pending':False,'approvalRequired':False})
-    if self.path=='/api/chat-submit':
+    if parcel or self.path=='/api/chat-submit':
      out=submit(self.server.db,p);self.server.worker.wake.set();return self.reply(200,{**out,'configured':bool(self.server.model)})
     with self.server.config_lock:model=self.server.bind_model()
     return self.reply(200,run_chat(self.server.db,p,model))

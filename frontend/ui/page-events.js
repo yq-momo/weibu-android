@@ -41,93 +41,13 @@ async function toggleAction(button) {
   const mark = focusCheck(task.id);
   if (mark?.getAttribute('aria-pressed') === 'true') {
     mark.querySelector('.checkmark').classList.add('just-checked');
-    // A long day can have more units than there is room for folds in
-    // the heading. Its last completion still deserves the same arrival.
     if (!before.has(task.unit) && completedUnits().has(task.unit)) {
-      document.querySelectorAll('.leafrow .filled').forEach(el => {
+      document.querySelectorAll('.fold-strip .lit').forEach(el => {
         if (el.dataset.unit === task.unit) el.classList.add('just-grown');
       });
       launchBoat(mark, task.unit, !hadGoal && goalMet());
     }
   } else if (mark) notify('已撤销完成');
-}
-
-function syncMatrixControls() {
-  const scroller = $('.matrix-scroll');
-  const controls = $('.matrix-navigation');
-  if (!scroller || !controls) return;
-  const max = scroller.scrollWidth - scroller.clientWidth;
-  controls.hidden = max < 2;
-  $('[data-column="-1"]').disabled = scroller.scrollLeft < 2;
-  $('[data-column="1"]').disabled = scroller.scrollLeft > max - 2;
-  if (controls.hidden) return;
-  const {columns,visible} = scroller.dataset;
-  const start = Math.round((columns-visible) * scroller.scrollLeft / max);
-  const end = start + Number(visible);
-  const label = `事项 ${start+1}${end === start+1 ? '' : '–'+end} / ${columns}`;
-  const position = controls.querySelector('.matrix-position');
-  if (position.textContent !== label) position.textContent = label;
-  const meter = controls.querySelector('.matrix-meter i');
-  meter.style.width = visible / columns * 100 + '%';
-  meter.style.left = (1-visible/columns) * 100 * scroller.scrollLeft / max + '%';
-}
-
-// Only the columns pan sideways. Follow the main vertical scroll until
-// the last concrete day so long actions never lose their subject headings.
-function pinMatrix() {
-  const frame = $('.matrix-scroll');
-  if (!frame) return;
-  const head = frame.querySelector('thead');
-  const edge = $('.switcher').getBoundingClientRect().bottom;
-  const controls = $('.matrix-navigation');
-  const limit = frame.querySelector('.direction-start').getBoundingClientRect().top;
-  const y = frame.getBoundingClientRect().top;
-  const offset = Math.max(0, Math.min(edge + controls.offsetHeight - y, limit - y - head.offsetHeight));
-  head.style.setProperty('--shift', Math.round(offset)+'px');
-  head.classList.toggle('pinned', offset > 0);
-}
-$('main').addEventListener('scroll',pinMatrix,{passive:true});
-
-// Fit a whole number of item columns so the last title stays readable.
-// The direction rows span the week and remain visible while the items scroll.
-function fitMatrix() {
-  const scroller = $('.matrix-scroll');
-  if (!scroller || !scroller.clientWidth) return;
-  const table = scroller.querySelector('table');
-  // Older WebViews apply the Android text scale to glyphs independently of rem.
-  const dateLabels = table.querySelectorAll('.matrix-date span, .matrix-date small');
-  const longest = Math.max(0, ...Array.from(dateLabels, node => node.offsetWidth));
-  scroller.style.setProperty('--label-width', (longest + 8) + 'px');
-  const dayWidth = table.querySelector('.matrix-corner').offsetWidth;
-  const available = scroller.clientWidth - dayWidth;
-  const columns = table.querySelectorAll('.matrix-group').length;
-  const style = getComputedStyle(table);
-  const minWidth = Math.max(parseFloat(style.getPropertyValue('--min-item-width')), parseFloat(style.fontSize) * 7);
-  const visible = Math.max(1, Math.min(columns,Math.floor(available / minWidth)));
-  scroller.dataset.visible = visible;
-  scroller.dataset.columns = columns;
-  $('.matrix-navigation').style.top = $('.switcher').offsetHeight + 'px';
-  table.style.width = columns > visible ? (dayWidth + available * columns / visible) + 'px' : '100%';
-  table.style.setProperty('--visible-width', available + 'px');
-  syncMatrixControls();
-  pinMatrix();
-}
-const matrixObserver = new ResizeObserver(fitMatrix);
-function bindMatrix() {
-  matrixObserver.disconnect();
-  const scroller = $('.matrix-scroll');
-  if (!scroller) return;
-  matrixObserver.observe(scroller);
-  matrixObserver.observe($('.switcher'));
-  matrixObserver.observe(scroller.querySelector('thead'));
-  fitMatrix();
-  scroller.onscroll = syncMatrixControls;
-  document.querySelectorAll('[data-column]').forEach(button => {
-    button.onclick = () => scroller.scrollBy({
-      left: +button.dataset.column * $('.matrix-group').offsetWidth,
-      behavior: reducedMotion() ? 'instant' : 'smooth',
-    });
-  });
 }
 
 // Older Android WebViews report positions behind the tab bar as tappable.
@@ -152,7 +72,11 @@ function revealTaskDetails(extra, waitForSecondTap = false) {
 }
 
 function bindPage() {
-  bindWater();
+  if ($('.garden')) mountReach();
+  else {
+    mountRiver($('#page .landing .river-scene'));
+    bindWater();
+  }
   bindLetterLink();
   bindOrder();
   bindTrail();
@@ -168,6 +92,12 @@ function bindPage() {
     openChat(day ? [elementRef(day)] : []);
     if (!day) $('#input')?.focus({preventScroll:true});
   };
+  const planToday = $('[data-plan-today]');
+  if (planToday) planToday.onclick = () => {
+    planView = 'day';
+    planDay = planWeek = 0;
+    switchPage('plan');
+  };
   const openPool = $('[data-open-pool]');
   if (openPool) openPool.onclick = () => {
     planView = 'pool';
@@ -178,7 +108,7 @@ function bindPage() {
     const retry = b.closest('.task')?.querySelector('.recover-check');
     if (retry) retry.onclick = () => toggleAction(b);
   });
-  document.querySelectorAll('[data-edit]').forEach((b) => {
+  document.querySelectorAll('[data-edit]:not([data-peek])').forEach((b) => {
     let last = 0, opened = false, pendingClose;
     const extra = b.closest('.task-info')?.querySelector('.plan-card-extra') ||
       b.querySelector('.plan-card-extra');
@@ -192,6 +122,10 @@ function bindPage() {
       const now = performance.now();
       const second = last && now - last < 420;
       clearTimeout(pendingClose);
+      if (!second && e.detail && extra?.open && b.matches('.task-name')) {
+        editTask(b.dataset.edit,'Title',b);
+        return;
+      }
       if (e.detail === 0 || second) {
         // Editing via a double tap must not leave behind a disclosure that
         // was closed when the user started the gesture.
@@ -228,7 +162,11 @@ function bindPage() {
   document.querySelectorAll('#page .task-info.has-details').forEach(info => {
     const extra = info.querySelector('.plan-card-extra');
     if (!extra) return;
-    extra.ontoggle = () => info.classList.toggle('revealed',extra.open);
+    extra.ontoggle = () => {
+      info.classList.toggle('revealed',extra.open);
+      const title = info.querySelector('[data-full]');
+      if (title) title.textContent = extra.open ? title.dataset.full : title.dataset.short;
+    };
     extra.querySelector('summary').onclick = () => {
       if (!extra.open && !selection) revealTaskDetails(extra);
     };
@@ -239,13 +177,19 @@ function bindPage() {
       if (extra.open) revealTaskDetails(extra);
     };
   });
+  document.querySelectorAll('[data-field][data-owner]').forEach(b => {
+    b.onclick = e => {
+      e.stopPropagation();
+      if (!selection && !activeDialog) editTask(b.dataset.owner,b.dataset.field,b);
+    };
+  });
   document.querySelectorAll('[data-detail-edit]').forEach(
     (b) =>
       (b.onclick = () => {
         if (!selection) editTask(b.dataset.detailEdit);
       }),
   );
-  document.querySelectorAll('[data-week]').forEach(b => b.onclick = () => switchPlanWeek(+b.dataset.week));
+  bindCalendar();
   document
     .querySelectorAll('[data-view]')
     .forEach((b) => (b.onclick = () => switchPlanView(b.dataset.view)));
@@ -255,6 +199,7 @@ function bindPage() {
   bindMemories();
   if ($('.revisit-point')) $('.revisit-point').onclick = reviewStep;
   bindKeepsakes();
+  mountMarsh();
   document.querySelectorAll('[data-growth-panel]').forEach((d) =>
     d.addEventListener('toggle', () => {
       const id = d.dataset.growthPanel;
@@ -277,13 +222,17 @@ function bindPage() {
   document.querySelectorAll('[data-review-kind]').forEach(
     (b) =>
       (b.onclick = () => {
+        if (selection) return;
         const item = reviewChoices.find((x) => x[0] === b.dataset.reviewKind);
         if (!item) return;
-        growthChat([], item[2], {
+        const prompt = !growthReach ? item[2] : item[0] === 'period' ?
+          '我想回看'+weekLabel(growthReach)+'的行动与进展。' : item[0] === 'state' ?
+            '我想回看'+weekLabel(growthReach)+'的状态变化和应对方式。' : item[2];
+        growthChat([], prompt, {
           type: 'review',
           kind: item[0],
           ...(['period', 'state'].includes(item[0])
-            ? { suggestedRange: { startDate: dateKey(-6), endDate: dateKey(0) } }
+            ? { suggestedRange: { startDate: dateKey(growthReach-6), endDate: dateKey(growthReach) } }
             : {}),
         });
       }),
@@ -292,15 +241,22 @@ function bindPage() {
     $('#collaborationReflection').onclick = async (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (chatRequest) return;
+      if (chatRequest || selection) return;
       openChat();
+      const reader = $('#messages'), room = state.conversationId;
       try {
         const r = await fetch('/api/reflections', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: '{}',
+          body: JSON.stringify({conversationId:room}),
         });
         if (!r.ok) throw Error('暂时无法发起反思');
+        const out = await r.json();
+        if (reader !== $('#messages') || room !== state.conversationId || $('#sheet').dataset.panel) return;
+        if (window.WeibuQueueUI && out.conversationId && out.conversationId !== room) {
+          chooseConversation(out.conversationId);
+          if (state.conversationId === out.conversationId) notify('已回到正在自省的聊天');
+        }
         await refreshReflectionHistory();
       } catch (e) {
         notify(e.message);
@@ -308,7 +264,7 @@ function bindPage() {
     };
   if ($('#growthDefine'))
     $('#growthDefine').onclick = () =>
-      growthChat([], '我想补充或纠正你对我的理解。', { type: 'definePreference' });
+      growthChat([], '有件事想让你多了解我一点。', { type: 'definePreference' });
   document.querySelectorAll('[data-correct-pref]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -330,6 +286,7 @@ function bindPage() {
             window.weibuDataAdapter.commands?.includes('schedule')
           )
             openPoolSchedule(t);
+          else if (t.paused && window.weibuDataAdapter.commands?.includes('resume')) resumeSubject(t);
           else advancePoolChat(t);
         }
       }),

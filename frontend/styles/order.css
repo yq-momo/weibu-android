@@ -32,6 +32,7 @@
 .order-static { color: var(--muted) }
 .order-static svg { margin-top: 3px; stroke-width: 2.2; color: var(--pine) }
 .adjustable { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+.adjustable .plan-card-title { cursor: grab }
 .adjustable details { user-select: text; -webkit-user-select: text }
 .plan-unit.lifted {
   box-shadow: 0 0 0 6px #e2f0e7,0 7px 14px -7px #07303b33,0 18px 38px -6px #14334238;

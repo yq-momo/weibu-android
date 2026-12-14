@@ -7,6 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
+from river_clock import light_and_memory
 from browser_week import GatewayBusiness, aligned, build_fixture, build_week, rows, session
 
 
@@ -53,7 +54,9 @@ def change_goal(page, net, db, data):
     expect(at('.goal-editor')).to_have_count(0)
     assert baseline(db, day) == [(uid, int(i < 2)) for i, (uid, _) in enumerate(before)]
     at('[data-nav=today]').tap()
-    expect(at('.sectiontitle .count')).to_have_text('1 / 2')
+    expect(at('.landing')).to_have_attribute('aria-label','基本目标完成 1 个行动单元，共 2 个')
+    expect(at('.landing [data-boat]')).to_have_count(1)
+    expect(at('.landing [data-berth]')).to_have_count(1)
     at('[data-check]').nth(1).tap()
     expect(at('.goal-letter')).to_be_visible()
     at('[data-nav=plan]').tap()
@@ -99,7 +102,8 @@ def grouped_day(page, net, db, day):
     assert baseline(db, day) == [(before[0][0], 1), (before[1][0], 0)]
     assert net.writes[-1]['baselineCount'] == 1
     at('[data-nav=today]').tap()
-    expect(at('.sectiontitle .count')).to_have_text('0 / 1')
+    expect(at('.landing')).to_have_attribute('aria-label','基本目标完成 0 个行动单元，共 1 个')
+    expect(at('.landing [data-berth]')).to_have_count(1)
     at('[data-check]').first.tap()
     expect(at('[data-check]').first).to_have_attribute('aria-pressed','true')
     expect(at('.goal-seal')).to_have_count(0)
@@ -114,11 +118,10 @@ def grouped_day(page, net, db, day):
 
 def reading_size(page, net):
     at = page.locator
-    schedule = at('.banked .today-events')
-    expect(schedule).to_be_visible()
-    day = at('.almanac time span')
-    normal = day.bounding_box()['width']
-    assert schedule.bounding_box()['width'] < 160
+    expect(at('.greeting, .almanac, .event-info')).to_have_count(0)
+    expect(at('.landing [data-boat]')).to_have_count(2)
+    title = at('#today-heading')
+    normal = title.evaluate("e=>parseFloat(getComputedStyle(e).fontSize)")
 
     def resize(scale):
         page.evaluate("""n => {
@@ -128,17 +131,23 @@ def reading_size(page, net):
 
     for scale in (155,200):
         resize(scale)
-        assert schedule.bounding_box()['width'] > 255
-        assert day.bounding_box()['width'] >= normal * scale / 105
-        assert at('.almanac h1').evaluate("""e => e.offsetHeight < 1.1 * parseFloat(getComputedStyle(e).lineHeight)""")
         scene = at('.river-scene').bounding_box()
-        assert schedule.bounding_box()['y'] >= scene['y'] + scene['height'] - 1
-        expect(schedule.locator('[data-ref]')).to_have_count(2)
+        assert scene['width'] >= page.viewport_size['width'] - 1 and scene['height'] > 110
+        assert title.evaluate("e=>parseFloat(getComputedStyle(e).fontSize)") >= normal * scale / 105
+        assert title.bounding_box()['y'] >= scene['y'] + scene['height'] - 1
         aligned(page)
+        at('[data-nav=plan]').tap()
+        schedule = at('.calendar-times')
+        expect(schedule.locator('[data-ref]')).to_have_count(2)
+        assert schedule.bounding_box()['width'] > 255
+        aligned(page)
+        at('[data-nav=today]').tap()
     resize(0)
-    assert schedule.bounding_box()['width'] < 160
+    expect(at('.landing [data-berth]')).to_have_count(0)
+    expect(at('.landing [data-boat]')).to_have_count(2)
+    expect(at('.goal-seal')).to_be_visible()
     assert not net.writes and not net.messages
-    print('PASS large weekday moves the schedule off the image and returns without losing references')
+    print('PASS unobstructed water, enlarged title and full appointments in planning')
 
 
 def separate_drafts(page):
@@ -169,18 +178,24 @@ def separate_drafts(page):
 
 def paper(page, net):
     at = page.locator
-    # Updating the greeting must not duplicate appointments or recreate
-    # their reference controls.
+    # A change of light must never recreate the chosen action or duplicate an appointment.
     at('#fab').press('Shift+Enter')
-    at('.today-events [data-ref]').first.tap()
-    page.evaluate("""() => { document.querySelector('.greeting').dataset.hour = '-1'; refreshGreeting() }""")
-    expect(at('.today-events [data-ref]')).to_have_count(2)
-    expect(at('.today-events .chosen')).to_have_count(1)
+    at('.task').first.tap()
+    chosen = at('.task.chosen').element_handle()
+    page.evaluate("""() => { document.querySelector('.landing').className = 'landing'; refreshLight() }""")
+    assert chosen.evaluate("e=>e.isConnected && e.classList.contains('chosen')")
+    expect(at('.landing.day,.landing.dusk,.landing.night')).to_have_count(1)
+    at('[data-nav=plan]').tap()
+    expect(at('.calendar-times [data-ref]')).to_have_count(2)
+    at('.calendar-times [data-ref]').first.tap()
+    expect(at('.calendar-times .chosen')).to_have_count(1)
+    expect(at('#picked .chip')).to_have_count(2)
     at('#cancel-selection').tap()
+    at('[data-nav=today]').tap()
     at('.task').nth(1).locator('summary').tap()
     at('.task').nth(1).locator('[data-trail]').tap()
     expect(at('.thread-copy [aria-current=true]')).to_contain_text('选出老街的 6 张照片')
-    at('#close').tap()
+    at('#closeTrail').tap()
     at('[data-nav=growth]').tap()
     expect(at('.open-piece')).to_be_visible()
     expect(at('.begin-review')).to_contain_text('把借来的书还到图书馆')
@@ -189,12 +204,14 @@ def paper(page, net):
     at('.open-piece .turn-medal').tap()
     expect(at('.open-piece .turn-medal')).to_have_attribute('aria-pressed','true')
     at('[data-grow-day="4"]').tap()
+    expect(at('.letter-facts')).to_have_text('暂无行动记录')
+    at('#close').tap()
     expect(at('[data-review-last]')).to_have_count(0)
     expect(at('[data-revisit="4"]')).to_be_visible()
     at('[data-grow-day="5"]').tap()
     expect(at('.river-day.active [data-boat]')).to_have_count(5)
     expect(at('.begin-review')).to_contain_text('把共读的页码发给大家')
-    at('[data-letter]').tap()
+    expect(at('.goal-imprint')).to_have_attribute('aria-pressed','true')
     # The old WebView wrapped each glyph into its own right-to-left column.
     assert at('.print-name').evaluate("""e => {
         const range = document.createRange(), text = e.firstChild;
@@ -205,7 +222,12 @@ def paper(page, net):
         return y.length === 3 && y[0] < y[1] && y[1] < y[2];
     }""")
     slider = at('.minute-track input')
+    expect(slider).to_have_value('0')
+    slider.press('End')
     expect(slider).to_have_value('4')
+    at('.goal-imprint').tap()
+    expect(slider).to_have_value('0')
+    slider.press('End')
     slider.press('Home')
     expect(slider).to_have_attribute('aria-valuetext','07:26，当时已完成 1 个行动单元')
     expect(at('.print-plate [data-boat]:not(.later)')).to_have_count(1)
@@ -230,7 +252,7 @@ def paper(page, net):
 
 
 def long_week(page, db):
-    # Keep the fixture's first three groups and add ten different ones.
+    # Keep two real subjects and one independent lane. Add ten real subjects.
     b = GatewayBusiness(db)
     with closing(b.c):
         for i in range(10):
@@ -245,24 +267,26 @@ def long_week(page, db):
     at('[data-view=matrix]').tap()
     expect(at('.matrix-group')).to_have_count(13)
     expect(at('.matrix-position')).to_contain_text('/ 13')
-    at('[data-column="1"]').tap()
-    expect(at('[data-column="-1"]')).to_be_enabled()
     strip = at('.matrix-scroll')
-    strip.evaluate('e => e.scrollLeft=e.scrollWidth')
-    expect(at('[data-column="1"]')).to_be_disabled()
+    expect(strip).to_have_js_property('scrollLeft',0)
+    strip.press('ArrowRight')
+    expect(at('.matrix-position')).to_contain_text('事项 2–')
+    strip.press('End')
     expect(at('.matrix-position')).to_contain_text('13 / 13')
     at('main').evaluate('e=>e.scrollTop=140')
     expect(at('thead')).to_have_class('pinned')
     corner = at('.matrix-corner').bounding_box()
     last = at('.matrix-group').last.bounding_box()
-    bar = at('.matrix-navigation').bounding_box()
+    bar = at('.switcher').bounding_box()
     assert abs(corner['y'] - last['y']) < 1 and last['y'] >= bar['y'] + bar['height'] - 1
     assert last['x'] + last['width'] <= page.viewport_size['width'] + 1
-    at('.matrix-group').last.locator('button').tap()
+    expect(at('.matrix-group').last).to_have_text('独立行动')
+    expect(at('.matrix-group').last.locator('button,[data-ref]')).to_have_count(0)
+    at('.matrix-group button').last.tap()
     expect(at('.item-thread h3')).to_contain_text('小番茄')
-    at('#close').tap()
+    at('#closeTrail').tap()
     aligned(page)
-    print('PASS thirteen subjects, horizontal range, pinned headers, full name and last-column trail')
+    print('PASS thirteen columns, pinned headers, independent lane and last subject trail')
 
 
 def lost_toggle(browser, db):
@@ -337,6 +361,8 @@ def main():
             lost_toggle(browser, Path(folder)/'receipt.db')
             db = Path(folder)/'book.db'
             data = build_week(db)
+            with session(browser, db, 390, 844) as (page,net):
+                light_and_memory(page, net, data['today'])
             with session(browser, db, 390, 844) as (page,net):
                 paper(page,net)
                 change_goal(page, net, db, data)

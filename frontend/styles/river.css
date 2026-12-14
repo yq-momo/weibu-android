@@ -20,3 +20,26 @@
   content: ''; position: absolute; top: 19%; right: 12%; bottom: 19%; left: 12%;
   border-radius: 50%; border-bottom: 1px solid #f4d89b; border-top: 1px solid #fff5cb;
 }
+
+.river-print, .river-air {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  pointer-events: none; user-select: none;
+}
+.landing .river-scene.painted, .garden .river-scene.painted { background-image: none }
+.river-air { z-index: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  .landing .river-scene.painted .paper-boat > .sail > .fold {
+    animation: river-drift 7.8s ease-in-out infinite alternate;
+  }
+  .landing .river-scene.painted .paper-boat:nth-child(2n) > .sail > .fold {
+    animation-delay: -3.4s; animation-duration: 6.3s;
+  }
+  .landing .river-scene.painted .paper-boat:nth-child(3n) > .sail > .fold { animation-delay: -6.1s }
+  .landing .river-scene.painted:not(.river-playing) .paper-boat > .sail > .fold {
+    animation-play-state: paused;
+  }
+}
+@keyframes river-drift {
+  from { transform: translateY(1px) rotate(.7deg) }
+  to { transform: translateY(-1.5px) rotate(-1.1deg) }
+}

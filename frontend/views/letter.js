@@ -1,5 +1,5 @@
 // A day is a view onto live receipts, never a separate award or a saved
-// snapshot. The same page can be opened here or from any of the seven dates.
+// snapshot. Its first light is the verified goal minute, when one exists.
 function letterEntries(facts) {
   return [...(facts.completed || [])].sort((a,b) =>
     (a.markedAt || '99').localeCompare(b.markedAt || '99'));
@@ -22,14 +22,15 @@ function bindLetterLink() {
   const marked = entries.filter(u => u.markedAt).pop();
   link.onclick = () => { if (!selection && !activeDialog) showLetter(day.date); };
   requestAnimationFrame(() => {
-    if (link.isConnected) drawDay(link.querySelector('canvas'), day.date, marked?.markedAt);
+    if (link.isConnected) drawDay(link.querySelector('canvas'),day.date,day.goalAt || marked?.markedAt);
   });
 }
 
 function reviewDate(iso) {
-  const day = growthData().findIndex(d => d.date === iso);
-  if (selection || day < 0) return;
-  const label = dateLabel(day - 6);
+  const offset = offsetOf(iso);
+  if (selection || offset > 0 || !validReach(weekEnd(offset))) return;
+  const label = (date(offset).getFullYear() !== date(0).getFullYear() ? iso.slice(0,4)+'年' : '') +
+    dateLabel(offset);
   growthChat([{type:'date',id:'day:'+iso,date:iso,revision:businessSnapshot.revision,label:label+' · 当日记录'}],
     '我想回看' + label + '这一天。', {type:'review',kind:'period',suggestedRange:{startDate:iso,endDate:iso}});
 }
@@ -94,29 +95,45 @@ function letterBoats(entries, pick) {
   return boats.map((u,i) => paperBoat(u.id,...moorings[i])).join('');
 }
 
-function letterHeading(label, iso, index) {
+function letterHeading(label, iso, offset) {
   return `<span class="print-name">${label}</span>
-    <time class="letter-date" datetime="${iso}">${dateLabel(index-6)}<small>${iso.slice(0,4)} 年<br>星期${weekdayName(index-6)}</small></time>`;
+    <time class="letter-date" datetime="${iso}">${dateLabel(offset)}<small>${iso.slice(0,4)} 年<br>星期${weekdayName(offset)}</small></time>`;
 }
 
-function showLetter(iso, keepId = '') {
+let letterRequest = 0;
+async function showLetter(iso, keepId = '') {
   if (selection || (activeDialog && activeDialog !== 'letter')) return;
-  const days = growthData();
-  const index = days.findIndex(d => d.date === iso);
-  if (index < 0) {
+  const offset = offsetOf(iso), end = weekEnd(offset);
+  if (offset>0 || !validReach(end) || dateKey(offset)!==iso) {
     if (activeDialog === 'letter') closeSheet();
     return;
   }
-  const facts = days[index];
+  const request = ++letterRequest;
+  const old = $('.letter-front'), caller = page;
+  const origin = $('#page').firstElementChild;
+  if (!haveWeek(end)) {
+    if (old) old.setAttribute('aria-busy','true');
+    const loaded = await readWeek(end);
+    if (request !== letterRequest) return;
+    old?.removeAttribute('aria-busy');
+    if (!loaded || selection || caller !== page || !origin?.isConnected || old !== $('.letter-front') ||
+        (activeDialog && activeDialog!=='letter')) return;
+  }
+  const facts = growthData(end)[offset-end+6];
   const entries = letterEntries(facts);
   const times = entries.filter(u => u.markedAt);
   // Equal minutes share one moment. Without a timestamp for every unit
   // there is no reliable order, so retain the whole scene at every touch.
-  const moments = [...new Map(times.map(u => [u.markedAt,u])).values()];
+  const distinct = new Map(times.map(u => [u.markedAt,u]));
+  // A goal reduction can have its own moment without a new paper boat.
+  const seal = facts.goalAt && (distinct.get(facts.goalAt) ||
+    {id:'goal',markedAt:facts.goalAt,adjusted:true});
+  if (seal) distinct.set(facts.goalAt,seal);
+  const moments = [...distinct.values()].sort((a,b)=>a.markedAt.localeCompare(b.markedAt));
   const timeline = moments.length > 1 && times.length === facts.a;
-  const hint = timeline ? '' : times.length > 1 ? '点行动找小船' : times.length ? '画中天色取自勾选时间' : '';
-  const label = index === 6 ? '今日小笺' : '一日笺';
-  const status = facts.a == null ? '暂无行动记录' :
+  const hint = timeline || seal ? '' : times.length > 1 ? '点行动找小船' : times.length ? '画中天色取自勾选时间' : '';
+  const label = offset === 0 ? '今日小笺' : '一日笺';
+  const status = facts.unverified ? '记录暂时无法核实' : facts.a == null ? '暂无行动记录' :
     !facts.a ? '这一天还没有完成的行动单元' : `完成 ${facts.a} 个行动单元`;
   if (activeDialog !== 'letter') {
     openSheet(label,
@@ -126,10 +143,12 @@ function showLetter(iso, keepId = '') {
         <button data-flip="1" aria-label="后一天">${icon('right',22)}</button>
       </div>`, 'letter');
   }
-  $('#sheet-title').innerHTML = letterHeading(label, iso, index);
+  $('#sheet-title').innerHTML = letterHeading(label, iso, offset);
   const sheet = $('.letter-front');
   letterObserver.disconnect();
+  sheet.removeAttribute('aria-busy');
   sheet.dataset.date = iso;
+  sheet.dataset.goalAt = facts.goalAt || '';
   sheet.innerHTML = `<div class="letter-page">
     <div class="print-plate river-scene">
       <canvas role="img" width="800" height="456"></canvas>
@@ -138,7 +157,8 @@ function showLetter(iso, keepId = '') {
     ${timeline ? minuteRibbon(moments) : ''}
     <div class="letter-summary">
       <p class="letter-facts">${facts.a ? '当天' : ''}${status}${hint ? `<span>${hint}</span>` : ''}</p>
-      ${facts.goal ? targetSeal() : ''}
+      ${seal ? `<button class="goal-imprint" aria-label="回到 ${facts.goalAt} 基本目标达成时刻"${timeline ? '' : ' disabled'}>
+        ${targetSeal()}<time>${facts.goalAt}</time></button>` : facts.goal ? targetSeal() : ''}
     </div>
     ${entries.length > 8 ? '<p class="letter-limit">水面上最多有 8 叶船，轻点记录可以找到对应的船。</p>' : ''}
     <div class="letter-log">${letterRows(entries)}</div>
@@ -151,6 +171,8 @@ function showLetter(iso, keepId = '') {
     sheet.dataset.active = up?.id || '';
     sheet.dataset.ready = '1';
     const canvas = lightPrint(plate,iso,mark);
+    const stamp = sheet.querySelector('.goal-imprint');
+    if (stamp) stamp.setAttribute('aria-pressed',String(mark===facts.goalAt));
     const earlier = timeline && mark !== moments[moments.length-1].markedAt;
     if (entries.length > 8) plate.querySelector('.print-boats').innerHTML = letterBoats(entries,up);
     const visible = earlier ? times.filter(u => u.markedAt <= mark).length : entries.length;
@@ -161,7 +183,7 @@ function showLetter(iso, keepId = '') {
       sheet.querySelector('.print-time').textContent = mark;
       sheet.querySelector('.minute-track').style.setProperty('--passed', cursor * 100 / (moments.length-1) + '%');
     }
-    canvas.setAttribute('aria-label', dateLabel(index-6) + (mark ? '，按 ' + mark + ' 勾选时刻着色' : '') +
+    canvas.setAttribute('aria-label', dateLabel(offset) + (mark ? '，按 ' + mark + (up?.adjusted ? ' 达标时刻着色' : ' 勾选时刻着色') : '') +
       '的江岸版画' + (earlier ? '，当时已完成 ' + visible + ' 个行动单元' : ''));
     sheet.querySelectorAll('[data-instant]').forEach(row =>
       row.setAttribute('aria-pressed',String(entries[+row.dataset.instant] === up)));
@@ -176,7 +198,9 @@ function showLetter(iso, keepId = '') {
     });
   }
   sheet.removeAttribute('data-ready');
-  light(times.find(u => u.id===keepId) || times[times.length-1]);
+  light(times.find(u=>u.id===keepId) || seal || times[times.length-1]);
+  const imprint = sheet.querySelector('.goal-imprint');
+  if (imprint) imprint.onclick = () => light(seal);
   letterObserver.observe(plate);
   sheet.querySelectorAll('[data-instant]').forEach(b => b.onclick = () => {
     light(entries[+b.dataset.instant]);
@@ -192,15 +216,16 @@ function showLetter(iso, keepId = '') {
   $('#askDay').onclick = () => reviewDate(iso);
   document.querySelectorAll('[data-flip]').forEach(b => {
     const step = +b.dataset.flip;
-    b.disabled = !days[index+step];
-    const other = days[index+step];
+    const next = offset+step;
+    b.disabled = next>0 || !validReach(weekEnd(next));
     const arrow = icon(step < 0 ? 'left' : 'right',17);
-    b.innerHTML = `${step < 0 ? arrow : ''}<span>${other ? date(index+step-6).getDate()+'日' : ''}</span>${step > 0 ? arrow : ''}`;
-    b.setAttribute('aria-label', (step < 0 ? '前一天' : '后一天') + (other ? '，'+dateLabel(index+step-6) : ''));
-    b.onclick = () => {
-      const next = days[index+step];
-      if (!next) return;
-      showLetter(next.date);
+    b.innerHTML = `${step < 0 ? arrow : ''}<span>${b.disabled ? '' : date(next).getDate()+'日'}</span>${step > 0 ? arrow : ''}`;
+    b.setAttribute('aria-label', (step < 0 ? '前一天' : '后一天') + (b.disabled ? '' : '，'+dateLabel(next)));
+    b.onclick = async () => {
+      if (b.disabled) return;
+      const target = dateKey(next);
+      await showLetter(target);
+      if (!sheet.isConnected || sheet.dataset.date !== target) return;
       sheet.scrollTop = 0;
       if (!reducedMotion() && sheet.animate)
         sheet.animate([{opacity:.56,transform:`translateX(${step*16}px)`},{opacity:1,transform:'none'}],

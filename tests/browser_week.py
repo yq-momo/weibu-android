@@ -46,7 +46,7 @@ def fixture(db):
             action = write('createAction', title=f'小组练习 {index + 1}', itemId=group)['actionId']
             write('schedule', day=data['tomorrow'], actionIds=[action])
         fourth = (tomorrow + dt.timedelta(days=2)).isoformat()
-        other = b.one('actions', data['unknown'])['item_id']
+        other = write('createItem', title='露台种植')['itemId']
         # Exercise the real proposal boundary with a scripted fixture, not a model.
         request, _, _ = b.save_input({'text': '第四天再看进度', 'expectedRevision': b.rev()})
         job = b.claim(request['jobId'])
@@ -56,7 +56,9 @@ def fixture(db):
                          for item, text in directions],
             'reply': '已记下两个方向。', 'reason': '合成测试',
         })
-        assert len(b.projection()['directions']) == 2
+        active = [(d['itemId'], d['text']) for d in b.projection()['directions'] if d['date'] == fourth]
+        assert all(active.count(pair) == 1 for pair in directions)
+        assert (group, '看样片，定下影集的色调') not in active
         return data
     finally:
         b.c.close()
@@ -169,10 +171,19 @@ def aligned(page):
 def short_screen(page):
     portrait = page.viewport_size
     page.set_viewport_size({'width': 568, 'height': 320})
-    assert page.locator('.today-events .event-info').first.evaluate("""event => {
+    assert page.locator('.landing').evaluate("""scene => {
+        const row = document.querySelector('.task').getBoundingClientRect();
+        return row.left >= scene.getBoundingClientRect().right - 1 &&
+               row.top >= 0 && row.bottom <= document.querySelector('#nav').getBoundingClientRect().top;
+    }""")
+    page.locator('[data-nav=plan]').tap()
+    event = page.locator('.calendar-times .event-info').first
+    event.scroll_into_view_if_needed()
+    assert event.evaluate("""event => {
         const row = event.getBoundingClientRect();
         return row.top >= 0 && row.bottom <= document.querySelector('#nav').getBoundingClientRect().top;
     }""")
+    page.locator('[data-nav=today]').tap()
     page.set_viewport_size(portrait)
     page.evaluate("document.documentElement.style.fontSize = '140%'")
     page.locator('#fab').tap()
@@ -200,18 +211,24 @@ def large_text(page, data):
     target.locator('summary').tap()
     at('#fab').press('Shift+Enter')
     expect(target.locator('.task-detail-body')).to_be_visible()
+    target.tap()
     for scale in ('130%', '200%'):
         page.evaluate("size => document.documentElement.style.fontSize = size", scale)
         aligned(page)
-        assert at('.event-info').first.evaluate("""event => {
+        expect(target.locator('[data-detail-edit]')).to_be_hidden()
+        expect(at('#cancel-selection')).to_be_visible()
+        assert at('#cancel-selection').evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+    at('[data-nav="plan"]').tap()
+    for scale in ('130%', '200%'):
+        page.evaluate("size => document.documentElement.style.fontSize = size", scale)
+        aligned(page)
+        assert at('.calendar-times .event-info').first.evaluate("""event => {
           const time = event.querySelector('time').getBoundingClientRect();
           const copy = event.querySelector('.event-copy').getBoundingClientRect();
           return copy.top >= time.bottom - 1 || copy.left >= time.right - 1;
         }""")
-        expect(target.locator('[data-detail-edit]')).to_be_hidden()
-        assert at('#cancel-selection').evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+        expect(at('.calendar-times [data-check]')).to_have_count(0)
     page.keyboard.press('Escape')
-    at('[data-nav="plan"]').tap()
     aligned(page)
     assert at('.switcher button, .dates button').evaluate_all("""buttons => buttons.every(b =>
         b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1)""")
@@ -229,7 +246,7 @@ def editor(page, network, db, data):
     at = page.locator
     subject = data['edit']
     expect(at(f'[data-edit="{data["done"]}"]')).to_have_count(0)
-    expect(at('.today-events [data-check]')).to_have_count(0)
+    expect(at('.today-events, .event-info')).to_have_count(0)
     target = at(f'[data-edit="{subject}"]')
     target.dblclick()
     expect(at('#saveEdit')).to_be_disabled()
@@ -315,19 +332,20 @@ def award_art(page):
     assert len(tiles) == 18
     cards = page.locator('.collection-item')
     expect(cards).to_have_count(len(artwork['awards']))
-    page.locator('[data-growth-panel="award"] > summary').tap()
-    cards.first.locator('summary').tap()
-    proof = cards.first.locator('.collection-fact')
+    cards.last.tap()
+    expect(cards.last).to_have_attribute('aria-pressed', 'true')
+    page.locator('.open-piece .turn-medal').tap()
+    proof = page.locator('.open-piece .collection-fact')
     expect(proof).to_be_visible()
     assert any(item['evidence'] in proof.inner_text() for item in artwork['awards'])
-    page.locator('[data-growth-panel="award"] > summary').tap()
+    expect(page.locator('.open-piece .turn-medal')).to_have_attribute('aria-pressed', 'true')
     print('PASS 17 distinct achievement images and neutral sprout, earned evidence only')
 
 
 def completion(page, network, db, data):
     at = page.locator
     first, second = data['pair']
-    leaf = at('.leafrow .filled')
+    leaf = at('.landing [data-boat]')
     expect(leaf).to_have_count(1)
     for subject, count in ((second, 1), (first, 2), (second, 1)):
         button = at(f'[data-check="{subject}"]')
@@ -340,14 +358,14 @@ def completion(page, network, db, data):
     at('[data-nav="growth"]').tap()
     expect(at('[data-grow-day="6"] [data-action-leaf]')).to_have_count(1)
     at('[data-grow-day="6"]').press('Enter')
-    expect(at('#daydetail')).to_contain_text('完成 1 个行动单元')
+    expect(at('.letter-facts')).to_contain_text('完成 1 个行动单元')
     expect(at('[data-grow-day="6"]')).to_have_attribute('aria-pressed', 'true')
-    at('[data-grow-day="6"]').tap()
+    at('#close').tap()
     expect(at('#daydetail')).to_be_hidden()
     award_art(page)
-    at('[data-growth-panel="understand"] summary').tap()
+    expect(at('.growth-pref')).to_be_visible()
     expect(at('.preference-origin')).to_have_text('你说过')
-    expect(at('.growth-understand')).not_to_contain_text('user_stated')
+    expect(at('.read-together')).not_to_contain_text('user_stated')
     at('[data-nav="today"]').tap()
     network.delayed = '/api/command'
     subject = data['edit']
@@ -362,12 +380,38 @@ def completion(page, network, db, data):
     print('PASS one leaf per unit, undo, growth, command response while changing tabs')
 
 
+def pan(page, locator, direction=-1, distance=0.52):
+    """Dispatch a finger across the visible strip, with no application hooks."""
+    box = locator.bounding_box()
+    assert box
+    lo = max(box['y'], page.locator('.switcher').bounding_box()['height'] if page.locator('.switcher').count() else 0)
+    hi = min(box['y']+box['height'], page.locator('#nav').bounding_box()['y'])
+    assert hi-lo > 15
+    cdp = page.context.new_cdp_session(page)
+    try:
+        for i in range(10):
+            point = {'x':box['x']+box['width']*(.5+(i/9-.5)*direction*distance),
+                     'y':(lo+hi)/2, 'id':3}
+            cdp.send('Input.dispatchTouchEvent', {'type':'touchMove' if i else 'touchStart','touchPoints':[point]})
+            page.wait_for_timeout(18)
+        cdp.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
+    finally:
+        cdp.detach()
+
+
 def planning(page, data, db, width):
     at = page.locator
     at('[data-day="3"]').tap()
     for phrase in ('确定影集顺序', '准备花盆和土'):
         expect(at('.day-direction')).to_contain_text(phrase)
-    at('[data-week="1"]').tap()
+    expect(at('[data-week], .date-dot, .switcher h1')).to_have_count(0)
+    pan(page, at('.dates'))
+    expect(at('[data-day="10"]')).to_have_attribute('aria-pressed', 'true')
+    pan(page, at('.dates'), 1)
+    expect(at('[data-day="3"]')).to_have_attribute('aria-pressed', 'true')
+    at('[data-day="3"]').press('PageDown')
+    expect(at('[data-day="10"]')).to_be_focused()
+    at('[data-day="7"]').tap()
     expect(at('[data-day="7"]')).to_have_attribute('aria-pressed', 'true')
     at('[data-return-today]').tap()
     expect(at('[data-day="0"]')).to_have_attribute('aria-pressed', 'true')
@@ -375,20 +419,26 @@ def planning(page, data, db, width):
     at('[data-view="matrix"]').tap()
     for phrase in ('确定影集顺序', '准备花盆和土'):
         expect(at('.matrix')).to_contain_text(phrase)
-    if width == 320:
-        # Synchronize on the scroll handler, then verify the actual geometry.
-        # wait_for_function re-evaluates strings in the page under its CSP.
-        back = at('[data-column="-1"]')
-        matrix = at('.matrix-scroll')
-        expect(back).to_be_disabled()
-        at('[data-column="1"]').tap()
-        expect(back).to_be_enabled(timeout=8000)
-        assert matrix.evaluate('el => el.scrollLeft') > 1
-        back.press('Enter')
-        expect(back).to_be_disabled(timeout=8000)
-        assert matrix.evaluate('el => el.scrollLeft') < 1
-    else:
-        expect(at('.matrix-navigation')).to_be_hidden()
+    # The fourth subject only exists in a remote direction.
+    expect(at('.matrix-group')).to_have_count(4)
+    expect(at('.matrix-group')).to_contain_text(['街巷影集','周末读书会','露台种植','独立行动'])
+    expect(at('.matrix-navigation, .matrix-action [data-trail]')).to_have_count(0)
+    matrix = at('.matrix-scroll')
+    assert matrix.evaluate('el=>el.scrollLeft<1 && el.scrollWidth>el.clientWidth')
+    pan(page,matrix)
+    expect(at('.matrix-position')).not_to_contain_text('事项 1–',timeout=8000)
+    assert matrix.evaluate('el => el.scrollLeft') > 1
+    matrix.press('End')
+    expect(at('.matrix-position')).to_contain_text('4 / 4',timeout=8000)
+    expect(matrix).to_have_js_property('scrollLeft',matrix.evaluate('el=>el.scrollWidth-el.clientWidth'))
+    matrix.press('Home')
+    expect(at('.matrix-position')).to_contain_text('事项 1–',timeout=8000)
+    expect(matrix).to_have_js_property('scrollLeft',0)
+    assert matrix.evaluate('el => el.scrollLeft') < 1
+    matrix.press('ArrowRight')
+    expect(at('.matrix-position')).to_contain_text('事项 2–',timeout=8000)
+    matrix.press('ArrowLeft')
+    expect(at('.matrix-position')).to_contain_text('事项 1–',timeout=8000)
     aligned(page)
     at('[data-view="pool"]').tap()
     action = data['pending']
@@ -415,7 +465,11 @@ def conversation(page, network, db, data):
     target = at(f'.task[data-ref="{data["edit"]}"]')
     expect(target).to_have_accessible_name(re.compile(r'^引用 '))
     expect(target.get_by_role('button')).to_have_count(0)
-    at('.today-events [data-ref]').first.tap()
+    at('[data-nav="plan"]').tap()
+    at('[data-view="day"]').tap()
+    at('[data-day="0"]').tap()
+    at('.calendar-times [data-ref]').first.tap()
+    at('[data-nav="today"]').tap()
     # Selection deliberately routes this physical hit to the containing action.
     check = at(f'.task[data-ref="{data["edit"]}"] .ref-indicator')
     check.scroll_into_view_if_needed()
@@ -476,7 +530,7 @@ def settings(page, network):
     at('#input').fill('待处理的草稿')
     at('#closeChat').tap()
     at('[data-nav="growth"]').tap()
-    at('[data-growth-panel=review] summary').tap()
+    expect(at('.review-choices')).to_be_visible()
     at('[data-review-kind="task"]').tap()
     expect(at('#input')).to_have_value('待处理的草稿')
     at('#appendPrompt').tap()
@@ -595,9 +649,13 @@ def empty_state(page):
     expect(at('#fab')).to_have_attribute('aria-pressed', 'true')
     page.keyboard.press('Escape')
     expect(at('#fab')).to_have_attribute('aria-pressed', 'false')
+    expect(at('#input')).to_be_visible()
+    at('#closeChat').tap()
     at('[data-nav="plan"]').tap()
     at('[data-day="1"]').tap()
-    at('[data-open-chat]').tap()
+    at('#fab').press('Shift+Enter')
+    at('.day-reference').tap()
+    at('#fab').tap()
     expect(at('#refs .chip')).to_have_count(1)
     at('#refs [data-remove]').tap()
     at('#closeChat').tap()

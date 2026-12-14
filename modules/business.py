@@ -1,6 +1,8 @@
 """Deterministic command routing. No model dependency. Single writer transaction."""
 from service import Service, Conflict, now, uid, dump, required_text
 from week_reads import read_week
+from single_actions import expose_actions
+from reference_context import current_preferences
 import datetime as dt, hashlib, json
 from zoneinfo import ZoneInfo
 
@@ -119,30 +121,21 @@ class Business(Service):
             app=dict(self.c.execute('SELECT * FROM app_state WHERE id=1').fetchone());tz=ZoneInfo(app['timezone'] or 'Asia/Shanghai');today=dt.datetime.now(tz).date();start=today.isoformat()
             version=self.c.execute('PRAGMA user_version').fetchone()[0];v8=version>=8
             tasks=self.rows("SELECT id,title,status,due_at,outcome"+(',review_after,hold_reason,hold_kind' if version==8 else ',hold_reason,hold_kind,method_scope' if version>=9 else '')+" FROM items WHERE status!='deleted' ORDER BY id")
-            actions=self.rows("SELECT id,item_id AS itemId,title,status,estimated_minutes AS minutes,note,completion_criterion AS completionCriterion FROM actions WHERE status!='deleted' ORDER BY id")
+            actions=self.rows("SELECT id,item_id AS itemId,title,status,estimated_minutes AS minutes,note,completion_criterion AS completionCriterion,prerequisites,stage_id AS stageId FROM actions WHERE status!='deleted' ORDER BY id")
+            stages=[]
+            if version==10:
+                owners=self.rows("""SELECT id,due_at,json_extract(details_json,'$.singleActionId') AS singleActionId
+                                    FROM items WHERE status!='deleted' AND json_extract(details_json,'$.singleActionId') IS NOT NULL""")
+                if owners:
+                    singles={i['id']:i for i in owners}
+                    tasks=[item for item in tasks if item['id'] not in singles]
+                    expose_actions(actions,'itemId',singles)
+                stages=self.rows("SELECT id,item_id AS itemId,outcome,target_date AS targetDate,status FROM stages WHERE status!='deleted' ORDER BY id")
             plans,schedules,directions=read_week(self.rows,today,tz,extended=True)
             stamp=now()
             active="k.status='active' AND (k.valid_from IS NULL OR julianday(k.valid_from)<=julianday(?)) AND (k.valid_until IS NULL OR julianday(k.valid_until)>julianday(?))"
             if version == 10 and include_history:
-                # Read only the revision that produced THIS live preference.
-                # No input text, past versions or nearby conversations. A manual
-                # reason in the legacy setKnowledge command is not proof that the
-                # user wrote it when that command actually came from a chat batch.
-                preferences = self.rows(f"""
-                    SELECT k.id, k.content AS title, k.certainty AS source,
-                           k.scope, k.version, r.changed_at AS changedAt,
-                           CASE WHEN p.method_version='gateway-rc1-confirmed' THEN 1 ELSE 0 END AS confirmed,
-                           CASE WHEN d.actor='ai' THEN COALESCE(NULLIF(p.reason,''),
-                                   CASE WHEN d.kind='setMethod' THEN r.reason END)
-                                WHEN d.actor='user' THEN r.reason END AS evidence
-                    FROM personal_knowledge k
-                    LEFT JOIN knowledge_revisions r ON r.knowledge_id=k.id AND r.version=k.version
-                    LEFT JOIN decision_log d ON d.id=r.source_decision_id
-                    LEFT JOIN decision_log p ON p.kind='chat_batch' AND p.status='applied' AND p.id=(
-                        SELECT MIN(dst_id) FROM trace_edges
-                        WHERE src_kind='decision' AND src_id=d.id AND dst_kind='decision'
-                            AND relation='result_of' HAVING COUNT(*)=1)
-                    WHERE {active} ORDER BY k.id""", (stamp,stamp))
+                preferences=current_preferences(self.rows,stamp)
             else:
                 preferences=self.rows(f"SELECT k.id,k.content AS title,k.certainty AS source FROM personal_knowledge k WHERE {active} ORDER BY k.id",(stamp,stamp))
             growth,awards,coverage=[],[],{}
@@ -151,6 +144,6 @@ class Business(Service):
                 try:growth,awards,coverage=project_growth(self.c,start,str(tz))
                 except (ValueError,TypeError,KeyError):coverage={'complete':False,'reason':'invalid_history'}
             overdue=self.rows("SELECT DISTINCT a.id,u.day AS originalDay,u.id AS unitId FROM plan_units u JOIN plan_unit_actions m ON m.unit_id=u.id JOIN actions a ON a.id=m.action_id WHERE u.day<? AND u.status='scheduled' AND a.status='pending' AND EXISTS(SELECT 1 FROM items i WHERE i.id=a.item_id AND i.status='active') ORDER BY u.day,a.id",(start,))
-            return {'revision':app['revision'],'today':start,'targetIntensity':app['target_intensity'] or 'balanced','tasks':tasks,'actions':actions,'plans':plans,'directions':directions,'schedules':schedules,'preferences':preferences,'growthDays':growth,'achievements':awards,'growthCoverage':coverage,'overdueActions':overdue,**({'readyActionIds':[r['id'] for r in self.rows('SELECT id FROM ready_action_pool')]} if v8 else {})}
+            return {'revision':app['revision'],'today':start,'targetIntensity':app['target_intensity'] or 'balanced','tasks':tasks,'actions':actions,'stages':stages,'plans':plans,'directions':directions,'schedules':schedules,'preferences':preferences,'growthDays':growth,'achievements':awards,'growthCoverage':coverage,'overdueActions':overdue,**({'readyActionIds':[r['id'] for r in self.rows('SELECT id FROM ready_action_pool')]} if v8 else {})}
         finally:
             if own:self.c.execute('ROLLBACK')
