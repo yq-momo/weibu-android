@@ -102,3 +102,61 @@ class ConsistencyTests(unittest.TestCase):
         self.assertEqual(len(p.calls),2)
         self.assertNotIn("仅供内部",row["reply"])
         self.assertNotIn("多余",row["reply"])
+
+    def test_prospective_finish_is_not_an_activity_query(self):
+        blank = ui.propose([],reply="")
+        for text in ("今天能一次做完吗？只分析，不动安排。",
+                     "按这个速度，今天大概能完成几步？",
+                     "假如我今天点了完成，明天还能接着做吗？",
+                     "估一下今天可以勾掉几项，不动计划。",
+                     "给我一句今天能用的完成标准，不改行动。",
+                     "如果今天做完，再从明天排下一条，可以吗？只聊聊。",
+                     "今天想把标题改成《昨天勾过几次》，你怎么看？"):
+            model=ui.Provider(blank,ui.propose([],reply="只讨论可行性。"))
+            row=self.t.send(text,model,refs=self.refs)
+            self.assertNotIn("periodSummary",model.record(),text)
+            self.assertNotIn("review",row.get("receipt") or {},text)
+            self.assertIn("只讨论可行性",row["reply"])
+            self.assertFalse(row.get("appliedKinds"))
+        check=ui.Provider(blank)
+        row=self.t.send("今天这一步完成过几次？",check,refs=self.refs)
+        self.assertEqual(check.record()["periodSummary"]["actionId"],self.a)
+        self.assertEqual(row["receipt"]["review"]["checks"],0)
+        self.assertIn("勾选",row["reply"])
+        query=ui.Provider(blank)
+        self.t.send("能帮我查下今天勾选了几次吗？",query,refs=self.refs)
+        self.assertEqual(query.record()["periodSummary"]["actionId"],self.a)
+        mixed=ui.Provider(ui.propose([],reply="这次没查到记录。"))
+        self.t.send("今天我勾过几次？接下来还能完成几步？",mixed,refs=self.refs)
+        self.assertEqual(mixed.record()["periodSummary"]["actionId"],self.a)
+
+    def test_missing_public_caption_uses_only_matching_planner_evidence(self):
+        _,other=self.t.ready("过一遍清样")
+        refs=[{"type":"action","id":other}]
+        question="今天只空出二十分钟。这条能做完再安排，没把握就放着。"
+        plan=ui.base.call("preview_day",dict(day=self.t.today,only=[other],availableMinutes=20))
+        blank=ui.base.call("apply_changes",dict(commands=[],reason="错误的内部说法，已经排好",reply=""))
+        p=ui.Provider(plan,blank)
+        row=self.t.send(question,p,refs=refs)
+        self.assertEqual(len(p.calls),2)
+        self.assertNotIn("periodSummary",p.record())
+        self.assertIn("预计用时",row["reply"])
+        self.assertNotIn("内部",row["reply"])
+        self.assertNotIn("勾选",row["reply"])
+        self.assertNotIn("review",row.get("receipt") or {})
+        self.assertFalse(row.get("appliedKinds"))
+        self.assertFalse(row["approval"])
+        self.assertEqual(self.b.live(self.t.today),[])
+        # The provider checked another action. The selected one has an estimate.
+        good=ui.propose([],reply="预估时间较长，今天先不安排。")
+        p=ui.Provider(plan,blank,good)
+        row=self.t.send(question,p,refs=self.refs)
+        self.assertEqual(len(p.calls),3)
+        self.assertIn("预估时间较长",row["reply"])
+        self.assertNotIn("预计用时",row["reply"])
+        self.assertEqual(self.b.live(self.t.today),[])
+        # A non-empty answer supersedes the missing-estimate fallback.
+        p=ui.Provider(plan,ui.propose([],reply="保留待办，等你估好时间。"))
+        row=self.t.send(question,p,refs=refs)
+        self.assertIn("保留待办",row["reply"])
+        self.assertEqual(self.b.live(self.t.today),[])

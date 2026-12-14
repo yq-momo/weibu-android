@@ -260,6 +260,7 @@
   .chat-sheet .chat-stack > .quick-actions svg { display: none }
   .composer { margin-left: 10px; margin-right: 10px }
 }
+.chat-sheet.composer-anchored { animation: none }
 .overlay.keyboard .chat-sheet { height: 100%; padding-bottom: 7px; border-radius: 0 }
 .overlay.keyboard .draft-mode { max-height: 68px; overflow-y: auto }
 .overlay.keyboard .chat-sheet .sheet-head { min-height: 48px }

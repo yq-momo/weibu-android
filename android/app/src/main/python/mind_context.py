@@ -29,8 +29,7 @@ def enrich(b, stored, frame, window, draft=None):
         frame["noAdjustments"] = {k:trail[k] for k in ("from","to","title")}
     frame["planChanges"] = (None if any(x["type"] in ("item","action") for x in frame["refs"])
                             else plan_changes(b,frame,text))
-    frame["counts"] = review_counts(b,frame,text) if frame["entry"].get("type")=="review" or re.search(
-        "复盘|回看|回顾|勾|做完|完成|撤[销掉回]|有效几|算数|多少步",text) else None
+    frame["counts"] = review_counts(b,frame,text)
     frame["simpleCount"] = direct_count(b,frame,text)
     frame["resultCheck"] = mind_results.selected(b,frame)
     if reply:=mind_results.direct_order(frame,text):

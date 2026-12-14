@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 import mind_trials
 import mind_outcomes
 import mind_relief
-from mind_time import dates, number, origin
+from mind_time import LITERAL_QUOTE, dates, number, origin
 from mind_estimates import ESTIMATE_HINT, estimate_evidence
 
 
@@ -173,7 +173,26 @@ def direct_count(b,frame,text):
     return "，".join(parts)+"。"
 
 
+def asks_for_activity(text):
+    """A period and an action are a scope, not a request for execution history."""
+    for clause in re.split(r"[，,。；;？！?!\n]",text):
+        if re.search(r"如果|假[如设]|要是|万一",clause):
+            continue
+        if (not re.search(r"查|核对|记录|过几|复盘|回顾|已经",clause)
+                and re.search(r"预计|估[算计]|打算|争取|(?:能|可以|应该|需要).{0,5}(?:点|勾|完成|做完)",clause)):
+            continue
+        if re.search(r"勾|撤[销掉回]|有效几|算数|(?:做完|完成)(?:了|过|几|多少|没|数|记录|情况|次数)"
+                     r"|(?:已经?|有没有|没)(?:做完|完成)|(?:几|多少)(?:步|项|件事).{0,4}(?:做完|完成)",clause):
+            return True
+    return False
+
+
 def review_counts(b, frame, text):
+    text = LITERAL_QUOTE.sub("□",text)
+    history = asks_for_activity(text)
+    review = frame.get("entry",{}).get("type")=="review" or re.search("复盘|回看|回顾",text)
+    if not (history or review):
+        return
     try:
         span = requested_period(frame,text)
         if span:
@@ -181,7 +200,7 @@ def review_counts(b, frame, text):
             if not objects:
                 return daily_activity(b.c,*span,frame["timeZone"])
             if (len(objects)!=1 or objects[0]["type"]!="action" or frame.get("fromMaterial") or
-                    not re.search("打勾|勾|做完|完成|撤[销掉回]|有效|算数",text)):
+                    not history):
                 return
             ident = objects[0]["id"]
             row = b.c.execute("""SELECT a.title FROM actions a JOIN items i ON a.item_id=i.id

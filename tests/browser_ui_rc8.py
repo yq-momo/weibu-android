@@ -76,6 +76,25 @@ with tempfile.TemporaryDirectory() as td:
    page.locator('#fab').click();page.locator('[data-queue-reply]').last.wait_for();page.wait_for_function("(()=>{const m=document.querySelector('#messages');return m.scrollHeight-m.scrollTop-m.clientHeight<3})()");assert page.evaluate("document.querySelector('#messages').scrollTop>1000");page.screenshot(path=str(screenshots/'chat-390.png'),animations='disabled');print('PASS entering chat lands at latest messages immediately')
    page.locator('#input').fill('这里正在输入一条消息');page.set_viewport_size({'width':390,'height':440});page.locator('#overlay.keyboard').wait_for();box=page.locator('#input').bounding_box();assert box['y']>=0 and box['y']+box['height']<=440;assert page.locator('#send').bounding_box()['y']+page.locator('#send').bounding_box()['height']<=440;page.screenshot(path=str(screenshots/'chat-keyboard-390.png'),animations='disabled');page.locator('#closeChat').click();page.set_viewport_size({'width':390,'height':844});page.locator('#fab').click();assert page.locator('#input').input_value()=='这里正在输入一条消息';print('PASS simulated keyboard resize preserves visible composer/send and draft')
    page.locator('#input').fill('请安排这项求职作业');page.locator('#send').click();page.get_by_text('待你确认 · 尚未写入',exact=True).wait_for();ap=page.locator('.approval-card');assert day in ap.inner_text();assert '45 分钟' in ap.inner_text();assert '写情境化自我介绍' in ap.inner_text();assert ap.locator('details').first.get_attribute('open') is None;assert ap.locator('.approval-action .plan-card-criterion').count()==2;assert ap.locator('.approval-action .plan-card-meta').all_inner_texts()==['30 分钟','45 分钟'];assert '准备求职自我介绍' in ap.inner_text();assert '75 分钟' in ap.inner_text();check=GatewayBusiness(db);assert not any(r.get('action_id') in [pending,short] for r in check.rows('select * from plan_unit_actions'));check.c.close();page.locator('#toast.on').wait_for(state='detached');page.screenshot(path=str(screenshots/'approval-390.png'),animations='disabled');ap.get_by_text('不修改',exact=True).click();page.locator('#approvalList').wait_for(state='hidden');print('PASS real schedule proposal shows date/title/duration and explicit confirmation; rejection works')
-   page.locator('#closeChat').click();page.set_viewport_size({'width':320,'height':640});page.locator('#fab').click();page.locator('#input').fill('窄屏输入测试');page.set_viewport_size({'width':320,'height':320});page.locator('#overlay.keyboard').wait_for();box=page.locator('#input').bounding_box();assert box['y']>=0 and box['y']+box['height']<=320;page.screenshot(path=str(screenshots/'chat-keyboard-320.png'),animations='disabled');print('PASS narrow 320px simulated keyboard viewport keeps input visible');assert not errors,errors
+   page.locator('#closeChat').click()
+   page.set_viewport_size({'width':320,'height':640})
+   # Reproduce a keyboard arriving on the first frame of opening the sheet.
+   # Keep the animation clock still so a slow test machine cannot mask it.
+   freeze = page.add_style_tag(content='.chat-sheet { animation-play-state: paused !important }')
+   page.locator('#fab').click()
+   page.locator('#input').fill('窄屏输入测试')
+   page.set_viewport_size({'width':320,'height':320})
+   page.locator('#overlay.keyboard').wait_for()
+   for selector in ('#input','#send'):
+    box = page.locator(selector).bounding_box()
+    assert box['y']>=0 and box['y']+box['height']<=320, (selector,box)
+   page.screenshot(path=str(screenshots/'chat-keyboard-320.png'),animations='disabled')
+   page.set_viewport_size({'width':320,'height':640})
+   page.locator('#overlay.keyboard').wait_for(state='detached')
+   assert not page.locator('#sheet').evaluate("el => el.getAnimations().some(a=>a.animationName==='unfold-sheet')")
+   assert page.locator('#input').input_value()=='窄屏输入测试'
+   freeze.evaluate('el => el.remove()')
+   print('PASS narrow 320px keyboard at first frame keeps input/send visible and retains draft on restore')
+   assert not errors,errors
    browser.close()
  finally:server.shutdown();server.server_close()

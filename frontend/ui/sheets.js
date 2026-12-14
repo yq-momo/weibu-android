@@ -35,7 +35,11 @@ function syncChatViewport() {
   chatBaseH = Math.max(chatBaseH, h);
   o.style.setProperty('--chat-vh', h + 'px');
   o.style.setProperty('--chat-top', Math.max(0, v?.offsetTop || 0) + 'px');
-  o.classList.toggle('keyboard', chatBaseH - h > 100 || h < 520);
+  const keyboard = chatBaseH - h > 100 || h < 520;
+  o.classList.toggle('keyboard', keyboard);
+  // The keyboard can arrive before the first sheet frame. End the entrance
+  // for this opening and keep it ended when the viewport grows again.
+  if (keyboard) $('#sheet').classList.add('composer-anchored');
   if (near)
     requestAnimationFrame(() => {
       if (m.isConnected && activeDialog === 'chat') showChatEnd(m);
@@ -117,7 +121,7 @@ function openSheet(title, inner, kind) {
   sheet.removeAttribute('aria-busy');
   delete sheet.dataset.panel;
   delete sheet.dataset.readTop;
-  sheet.classList.remove('reading-material');
+  sheet.classList.remove('reading-material','composer-anchored');
   sheet.classList.toggle('chat-sheet', chat);
   sheet.classList.toggle('letter-sheet', kind === 'letter');
   overlay.classList.toggle('letter-open', kind === 'letter');

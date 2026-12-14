@@ -176,6 +176,7 @@ class Workbench:
         self.capture = False
         self.previous = previous
         self.offers = {}
+        self.missing_estimate = False
         self.relief = None
         self.references = set()
         self.methods = {}
@@ -199,11 +200,22 @@ class Workbench:
                 self.observe(sub)
 
     def preview(self, args):
+        self.missing_estimate = False
         if self.read_only and not self.can_try:
             raise ValueError("unavailable")
-        return self._offer(args)
+        result = self._offer(args)
+        # Only an explicit check of this turn's selected action can explain a
+        # blank reply. Automatic suggestions and unrelated previews cannot.
+        refs = [r for r in self.frame["refs"] if r["type"] in ("action","item","calendar")]
+        self.missing_estimate = bool(
+            len(refs)==1 and refs[0]["type"]=="action" and args.get("only")==[refs[0]["id"]]
+            and not result.get("planId") and result.get("withoutEstimate")
+            and ("availableMinutes" in args or self.window) and not self.frame.get("fromMaterial")
+            and re.search("安排|排到|排入|排进|就排|试排|计划|来得及|做完|能否完成",surface(self.text)))
+        return result
 
     def preview_days(self, args):
+        self.missing_estimate = False
         if not self.multi or self.window:
             raise ValueError("unavailable")
         check_fields(args,["days"],["only","priority","light"])
@@ -912,6 +924,8 @@ class Workbench:
             if self.frame["entry"].get("type")=="review" and self.frame.get("counts") and not any(
                     ref["type"] in ("item","action","calendar") for ref in self.frame["refs"]):
                 self.guidance["review"] = self.frame["counts"]
+            if not proposal["reply"] and self.missing_estimate and not self.guidance:
+                proposal["reply"] = "这一步还没有预计用时，没法确定能否在这段时间里做完。先不安排。"
             if not proposal["reply"]:
                 proposal["reply"] = evidence_answer(self.frame,self.text) or NO_ANSWER
         proposal["evidence"] = self._evidence(commands)
