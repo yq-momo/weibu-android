@@ -211,4 +211,4 @@
 | WB-MIND-047 | 真日程按原时区与完整区间编辑，跨夜保留两天切片。编辑地点不丢秒，取消需确认，不猜夏令时歧义或不存在的钟点 | `test_mind_calendar.py`、`browser_event_editor.py` |
 | WB-MIND-048 | 明确要求的估时和截止一次修改。书名、引用内容、可用时长及明确要求不修改的字段不能变成额外写入。复盘卡只显示选中对象，空答恢复无写入权 | `test_mind_consistency.py`、`test_mind_edits.py` |
 | WB-MIND-049 | 试排早于规划快照返回时等待核对，防止新试排被标成旧建议。采纳后保留当时的建议，不能继续声称尚未安排。390 像素的默认聊天标题完整可见 | `browser_choices.py` |
-| WB-MIND-050 | 用两版旧程序各生成一套合成数据。升级重开保留既有行与权限，确认与拒绝分别验证，备份副本可恢复。覆盖安装仅在专用空白模拟器选验 | [数据升级](../research/mind/upgrade.py)、[安卓升级](../research/mind/android_upgrade.py) |
+| WB-MIND-050 | 日常回归用合成旧库核对权限、待处理消息、重复提交与备份恢复。另以两版旧程序检查[数据升级](../research/mind/upgrade.py)，用专用空白模拟器选验[安卓升级](../research/mind/android_upgrade.py) | `test_mind_upgrade.py` |
