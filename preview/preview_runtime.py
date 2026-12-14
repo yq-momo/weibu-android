@@ -22,7 +22,7 @@ class DemoHandler(Handler):
         return super().do_GET()
 
     def do_POST(self):
-        if urlsplit(self.path).path in {'/api/model-config', '/api/model-test', '/api/version-check'}:
+        if urlsplit(self.path).path in {'/api/model-config', '/api/model-test', '/api/version-check', '/api/update'}:
             return self.reject_post(403, {'error': 'disabled in offline preview'})
         return super().do_POST()
 
@@ -44,7 +44,7 @@ def prepare_demo(seed: Path, destination: Path):
         database.rename(destination)
 
 
-def start_local(seed, _config, html_path, version_name, version_code, _channel):
+def start_local(seed, _config, html_path, version_name, version_code, _channel, *_unused):
     global _server
     with _start_lock:
         if _server is None:

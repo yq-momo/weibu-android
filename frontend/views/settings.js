@@ -5,7 +5,7 @@ function settings() {
     ['connection', 'link', 'AI 连接', '读取中…', modelSettings],
     ['permissions', 'shield', 'AI 权限', '自主与确认', permissionSettings],
     ['feedback', 'feedback', '微步使用建议', '查看与导出', () => productFeedback()],
-    ['version', 'update', '版本检查与更新', '', versionSettings],
+    ['version', 'update', '版本检查与更新', updateDetail(), versionSettings],
     ['data', 'database', '数据管理', '本机数据', dataSettings],
   ];
   openSheet('设置', `<div class="panelbody settings-list">
@@ -105,7 +105,9 @@ function dataSettings() {
     <p>统计包含已完成的记录。</p>
     <p>${window.WeibuFiles
       ? '微步将记录保存在本机。卸载应用或清除应用数据会丢失本地记录。'
-      : '网页里的记录保存在运行微步的服务中。临时预览结束后，记录可能被清除。'}当前版本尚未开放完整备份与导入。</p>
+      : '网页里的记录保存在运行微步的服务中。临时预览结束后，记录可能被清除。'}${window.WeibuUpdates
+      ? '升级时只在本机保留最近一次更新前的数据库副本。该副本不能用于换机，卸载也会删除副本。'
+      : '当前版本尚未开放完整备份与导入。'}</p>
     <p>「微步使用建议」可以单独导出，不包含任务、聊天或模型配置。</p>
     <button id="viewSuggestions" class="text-button">查看与导出使用建议 ${icon('right', 16)}</button>
   </div>`, false);

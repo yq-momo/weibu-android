@@ -1,0 +1,39 @@
+.update-notice {
+  display: flex; align-items: center; flex: none; background: var(--mist); color: var(--deep);
+  border-top: 1px solid var(--rim); padding: 3px var(--gutter); gap: 6px; z-index: 6;
+}
+.update-notice button {
+  min-height: 44px; font-size: .9rem; font-weight: 600;
+  display: flex; gap: 8px; align-items: center; border-radius: 9px; padding: 4px;
+}
+.update-notice button:first-child { flex: 1; text-align: left; overflow-wrap: anywhere }
+.update-notice button:last-child { flex: none; color: var(--muted); font-weight: 400 }
+.update-found .settings-control::after, .update-found [data-nav="growth"] .glyph::after {
+  content: ""; width: 8px; height: 8px; border: 2px solid var(--surface); position: absolute;
+  background: var(--sun); border-radius: 50%; right: 4px; top: 4px;
+}
+.update-found [data-nav="growth"] .glyph { position: relative }
+.update-found [data-nav="growth"] .glyph::after { top: -3px; right: -6px }
+.update-panel .version-mark { display: flex; align-items: center; gap: 14px; margin: 3px 0 14px }
+.version-mark > span {
+  background: var(--mist); color: var(--pine); display: grid; place-items: center;
+  width: 50px; height: 50px; border-radius: 50%; flex: none;
+}
+.version-mark h3 { font-size: 1.28rem; letter-spacing: .05em; font-family: var(--song) }
+.version-mark p { margin: 2px 0 0; font-size: .84rem; font-variant-numeric: tabular-nums }
+.update-panel #updateStatus { color: var(--pine); font-weight: 600 }
+.update-panel #updateResult {
+  border-top: 1px solid var(--rim); padding: 15px 0 8px; margin-top: 14px;
+}
+.update-panel #releaseNotes { color: var(--ink); white-space: pre-wrap; max-height: 32vh; overflow: auto }
+.update-panel .automatic {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; padding: 16px 0 4px; margin-top: 14px; border-top: 1px solid var(--line);
+}
+.automatic input { width: 22px; height: 22px; flex: none; accent-color: var(--pine) }
+.update-panel small { display: block; line-height: 1.65; color: var(--muted) }
+.update-panel .panel-actions { flex-wrap: wrap }
+.update-panel .panel-actions button { min-width: 5.5em }
+.update-panel progress { display: block; width: 100%; height: 8px; accent-color: var(--pine); margin: 12px 0 }
+.update-panel #checkUpdate { display: flex; width: 100%; margin: 12px 0 0 }
+.update-panel .safety { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 14px; font-size: .83rem }

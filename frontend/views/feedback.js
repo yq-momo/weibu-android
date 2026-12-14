@@ -148,6 +148,7 @@ function productFeedback(returnTo = settings) {
   loadFeedback();
 }
 function versionSettings() {
+  if (window.WeibuUpdates) return updateSettings();
   openSheet(
     '版本检查与更新',
     `<div class="panelbody"><p id="currentVersion">正在读取安装版本…</p><p id="updateStatus" role="status" aria-live="polite"></p><button id="checkUpdate" class="primary" disabled>检查更新</button><div id="updateResult"></div><p>更新需使用原发布者提供的 APK。保持相同应用 ID、签名及递增版本号，才能保留现有安装数据。请勿为了更新卸载旧版。</p></div><div class="panel-actions"><button id="back">返回</button></div>`,

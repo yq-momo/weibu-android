@@ -3,8 +3,8 @@ import json, re, sqlite3, urllib.request, urllib.parse, urllib.error
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION_NAME='0.1-rc7'
-VERSION_CODE=7
+VERSION_NAME='0.2.0'
+VERSION_CODE=8
 PACKAGE='com.weibu.local'
 MAX_MANIFEST=65536
 MAX_FEEDBACK=16000

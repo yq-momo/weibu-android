@@ -84,7 +84,14 @@ def main():
             challenge(root, name, injected(root / "modules" / (path + ".py"), before, after),
                       ["-m", "unittest", test], message)
         page = root / "frontend/core/business.js"
-        challenge(root, "historical receipt source mismatch", injected(page, page.read_bytes(), old),
+        # The current UI reads unresolvedChecks before the first row appears. Replacing the
+        # entire module with RC7 would fail during rendering, never exercising a lost receipt.
+        def command(source):
+            start = source.index(b"async function commandBusiness(")
+            end = source.index(b"window.weibuData =", start)
+            return source[start:end]
+
+        challenge(root, "historical receipt source mismatch", injected(page, command(page.read_bytes()), command(old)),
                   ["-c", ADAPTER], "AssertionError: {'error': 'lost receipt'")
 
 
