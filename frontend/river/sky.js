@@ -38,7 +38,9 @@ function mountRiver(stage, travel = 0) {
   }
   function draw(now) {
     frame = 0;
-    if (resting() || motion.matches) return;
+    // A queued frame can see reduced motion before the media change
+    // listener runs. Stop the CSS boat and the canvas together.
+    if (resting() || motion.matches) return sync();
     const dt = lastFrame ? Math.min(180,now-lastFrame) : 0;
     waterTime += dt/1000;
     lastFrame = now;

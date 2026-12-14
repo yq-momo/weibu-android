@@ -162,11 +162,13 @@ function bindPage() {
   document.querySelectorAll('#page .task-info.has-details').forEach(info => {
     const extra = info.querySelector('.plan-card-extra');
     if (!extra) return;
-    extra.ontoggle = () => {
+    // Native toggle fires in a later task. Update the heading and the
+    // condensed fields together before the first layout used to reveal them.
+    const title = info.querySelector('[data-full]');
+    new MutationObserver(() => {
       info.classList.toggle('revealed',extra.open);
-      const title = info.querySelector('[data-full]');
       if (title) title.textContent = extra.open ? title.dataset.full : title.dataset.short;
-    };
+    }).observe(extra, {attributes:true, attributeFilter:['open']});
     extra.querySelector('summary').onclick = () => {
       if (!extra.open && !selection) revealTaskDetails(extra);
     };

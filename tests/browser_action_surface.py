@@ -133,6 +133,31 @@ def fields(p, net, db, data):
 def cite(p, net, db, data):
     at = p.locator
     entry = at('#fab')
+    expect(at('.task')).to_have_count(5)
+    # Exercise both ways of picking up the envelope before any action
+    # has loaded. Cancelling a pending pick must still take effect.
+    net.delayed = '/api/state'
+    with p.expect_request('**/api/state'):
+        p.reload()
+    try:
+        expect(at('.data-loading')).to_be_visible()
+        entry.press('Shift+Enter')
+        expect(entry).to_have_attribute('aria-pressed','true')
+        expect(at('#selection-count')).to_have_text('正在读取可引用的内容')
+        entry.press('Shift+Enter')
+        expect(at('#hint')).to_be_hidden()
+        press_fab(p)
+        expect(at('#picked .chip')).to_have_count(0)
+    finally:
+        net.resume()
+    expect(at('.task.selectable-ref')).to_have_count(5)
+    at('.task').first.tap()
+    expect(at('.task.chosen')).to_have_count(1)
+    expect(at('#picked .chip')).to_have_count(1)
+    at('#cancel-selection').tap()
+    expect(entry).to_have_attribute('aria-pressed','false')
+    assert not net.writes and not net.messages
+    print('PASS delayed startup, keyboard cancellation, held envelope, one real reference without a write')
     expect(at('.task [data-open-chat]')).to_have_count(0)
     press_fab(p, move=True)
     at('.task.next summary').tap()

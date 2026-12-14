@@ -112,8 +112,10 @@ function updateSelection(revealLast = false) {
   $('#cancel-selection').hidden = !count && !emptying;
   $('#hint').classList.toggle('carrying', Boolean(count));
   const hasTargets = [...document.querySelectorAll('main [data-ref]')].some(allowedRef);
+  const waiting = businessError ? '重新读取后即可点选' : '正在读取可引用的内容';
   $('#selection-count').textContent = count ? `已选 ${count} 项，可跨页添加` :
-    emptying ? '确定后将移除全部引用' : hasTargets ? '点选要引用的内容，可以换页' : '可以换页选择其他内容';
+    emptying ? '确定后将移除全部引用' : !businessSnapshot ? waiting :
+    hasTargets ? '点选要引用的内容，可以换页' : '可以换页选择其他内容';
   paintPicker(revealLast);
   document.querySelectorAll('[data-ref]').forEach((el) => {
     const ok = selection && allowedRef(el),
@@ -205,7 +207,9 @@ $('main').addEventListener('keydown', (e) => {
   }
 });
 function enterSelection(fromComposer = false) {
-  if (selection || activeDialog || !businessSnapshot) return;
+  // The envelope is ready before the first read. Keep the user's choice
+  // of mode, but only offer objects once render() has the actual data.
+  if (selection || activeDialog) return;
   releaseOrder();
   closeMatrixReader();
   // A long press starts an ordinary message. A picker opened *inside* a

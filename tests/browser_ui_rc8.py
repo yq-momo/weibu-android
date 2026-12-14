@@ -52,8 +52,24 @@ with tempfile.TemporaryDirectory() as td:
    assert card.locator('.plan-card-title').inner_text().endswith('…')
    assert card.locator('.plan-card-extra').get_attribute('open') is None
    assert card.locator('.plan-card-meta').inner_text()=='45 分钟'
-   page.screenshot(path=str(screenshots/'pool-390.png'),animations='disabled');card.locator('summary').click()
-   assert long_title in card.inner_text() and long_criterion in card.inner_text();card.locator('summary').click()
+   page.screenshot(path=str(screenshots/'pool-390.png'),animations='disabled')
+   # Sample before the browser can paint or measure a half-expanded card.
+   # Waiting for the later native toggle event would hide a one-frame jump.
+   card.evaluate("""el => {
+     const details = el.querySelector('.plan-card-extra');
+     el.frames = [];
+     new MutationObserver(() => queueMicrotask(() => {
+       el.frames.push([details.open, el.querySelector('.plan-card-title').innerText,
+         el.querySelector('.task-info').classList.contains('revealed')]);
+     })).observe(details, {attributes:true, attributeFilter:['open']});
+   }""")
+   short_title=card.locator('.plan-card-title').inner_text()
+   card.locator('summary').click()
+   assert long_title in card.inner_text() and long_criterion in card.inner_text()
+   assert card.evaluate('el => el.frames') == [[True, long_title, True]]
+   card.locator('summary').click()
+   assert card.evaluate('el => el.frames') == [[True, long_title, True], [False, short_title, False]]
+   assert card.locator('.plan-card-title').inner_text()==short_title
    print('PASS compact pool retains exact full title, completion criterion and duration')
    page.get_by_text('生长',exact=True).last.click();page.locator('#settings').click();assert page.locator('.growth-title h1').count()==0;page.locator('[data-set="connection"]').click();page.locator('#modelStatus').wait_for();assert page.locator('label[for="modelEndpoint"]').inner_text()=='接口地址';assert page.locator('#modelEndpointHelp').is_hidden();assert page.locator('#modelNameHelp').is_hidden();assert page.locator('#modelKeyHelp').is_hidden();page.screenshot(path=str(screenshots/'api-390.png'),animations='disabled');page.locator('[aria-controls="modelEndpointHelp"]').click();assert page.locator('#modelEndpointHelp').is_visible();page.screenshot(path=str(screenshots/'api-help-390.png'),animations='disabled');page.locator('[aria-controls="modelNameHelp"]').click();assert page.locator('#modelEndpointHelp').is_hidden() and page.locator('#modelNameHelp').is_visible();page.locator('[aria-controls="modelNameHelp"]').click();assert page.locator('#modelNameHelp').is_hidden();page.locator('.model-config summary').click();assert 'Bearer' in page.locator('.model-config').inner_text();page.locator('#close').click();print('PASS growth settings remains tappable; API help and exact labels available')
    # Seed only ephemeral UI history, then test dialog entry, no scroll from history, and resize.

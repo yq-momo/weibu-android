@@ -40,11 +40,18 @@ def light_and_memory(page, net, day):
         if page.evaluate('waterTime') > t:
             break
     assert page.evaluate('waterTime') > t
-    page.emulate_media(reduced_motion='reduce')
-    expect(bank).not_to_have_class(playing)
-    fixed = page.evaluate('waterTime')
-    page.wait_for_timeout(260)
-    assert page.evaluate('waterTime') == fixed
+    # Change the preference with a river frame still queued. The canvas
+    # clock and the CSS animation state must pause and resume in step.
+    for attempt in range(3):
+        if attempt:
+            page.emulate_media(reduced_motion='no-preference')
+            expect(bank).to_have_class(playing)
+            page.wait_for_function('t => waterTime > t', arg=fixed)
+        page.emulate_media(reduced_motion='reduce')
+        expect(bank).not_to_have_class(playing)
+        fixed = page.evaluate('waterTime')
+        page.wait_for_timeout(260)
+        assert page.evaluate('waterTime') == fixed
     sky(2, 8)
     at('[data-nav=growth]').tap()
     expect(bank).to_have_attribute('data-light', day+'T02:08')
@@ -109,6 +116,3 @@ def light_and_memory(page, net, day):
         'e=>e.clientHeight<1.6*parseFloat(getComputedStyle(e).fontSize)')
     aligned(page)
     assert not net.writes and not net.messages
-    print('PASS clock and moon across midnight, manual time affects only the live bank')
-    print('PASS reduced motion, pause off stage and in a letter, date and water hit testing')
-    print('PASS failed history, late response, older references and large-type wrap')

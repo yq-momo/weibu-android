@@ -160,6 +160,50 @@ def exercise(page,db,data):
     print('PASS 12 appointments, 14 actions today, 14 columns, 25 directions, real intervals, reader, question and explicit resume')
 
 
+def offscreen_drop(page, network, db):
+    # The last position is well below the fold. Let the real edge scroll
+    # move the list, then drop as soon as the destination is offered.
+    at = page.locator
+    at('[data-view=day]').tap()
+    units = at('.plan-unit')
+    expect(units).to_have_count(8)
+    page.evaluate("document.documentElement.style.fontSize='160%'")
+    before = units.evaluate_all('rows => rows.map(row => row.dataset.unit)')
+    grip = units.nth(3).locator('[data-grip]')
+    grip.evaluate("e => e.scrollIntoView({block:'center',behavior:'instant'})")
+    aligned(page)
+    area = at('main')
+    bottom, start = area.evaluate('e => [e.getBoundingClientRect().bottom,e.scrollTop]')
+    box = grip.bounding_box()
+    x, y = box['x'] + box['width']/2, box['y'] + box['height']/2
+    touch = page.context.new_cdp_session(page)
+    writes = len(network.writes)
+    try:
+        touch.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+        for step in range(1, 7):
+            point = {'x':x,'y':y + (bottom-33-y)*step/6}
+            touch.send('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[point]})
+        expect(at('.order-notice')).to_have_text('移到第 8 位', timeout=35000)
+        assert area.evaluate('e => e.scrollTop') > start
+        with page.expect_response('**/api/command') as sent:
+            touch.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
+        assert sent.value.ok
+    finally:
+        touch.detach()
+    expect(units.last).to_have_attribute('data-unit',before[3])
+    rect = units.last.bounding_box()
+    assert rect['y'] + rect['height'] <= bottom
+    expect(at('#toast[role=status]')).to_have_text('已移到第 8 位')
+    assert at('#toast').evaluate("e => getComputedStyle(e).clipPath !== 'none'")
+    assert len(network.writes) == writes + 1
+    action = network.writes[-1]
+    assert action['type'] == 'reorderPlan' and action['baselineCount'] == 3
+    saved = rows(db, "SELECT id FROM plan_units WHERE day=? AND status IN ('scheduled','completed') "
+                    "ORDER BY position", (action['day'],))
+    assert [r[0] for r in saved] == action['unitIds'] == before[:3]+before[4:]+[before[3]]
+    print('PASS large type, edge scroll to a tall neighbour, fully visible landing and one write')
+
+
 def shifting_dates(browser, db):
     build_fixture(db,'empty')
     b = GatewayBusiness(db)
@@ -176,8 +220,10 @@ def shifting_dates(browser, db):
             'reply':'留下了一个方向。','reason':'合成测试'})
     with session(browser,db,390,844,True) as (page,network):
         at = page.locator
-        if at('#retryData').count():
-            at('#retryData').tap()
+        # This session deliberately fails the first state read. The error
+        # can arrive after navigation has finished loading the document.
+        expect(at('#retryData')).to_be_visible()
+        at('#retryData').tap()
         at('[data-nav=plan]').tap()
         at('[data-view=matrix]').tap()
         expect(at('.matrix-later [data-peek="6"]')).to_have_text('问老周借一幅照片')
@@ -214,6 +260,7 @@ def main():
         data = filled_week(db)
         with session(browser,db,320,640) as (page,network):
             exercise(page,db,data)
+            offscreen_drop(page,network,db)
             assert not network.messages
         shifting_dates(browser,Path(td)/'other.sqlite')
         browser.close()

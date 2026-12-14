@@ -112,7 +112,7 @@ async function saveOrder(from, to, keepTools) {
   if (next[from] === from) return;
   const subject = order.groups[from].id;
   const unitIds = next.map(i => order.groups[i].id);
-  const frame = $('.action-block');
+  const frame = $('.action-block'), main = $('main'), scrollAtDrop = main.scrollTop;
   frame?.setAttribute('aria-busy','true');
   try {
     await commandBusiness('reorderPlan', { day, unitIds, baselineCount: order.baselineCount });
@@ -122,6 +122,7 @@ async function saveOrder(from, to, keepTools) {
     return;
   }
   const here = frame.isConnected && !activeDialog && !selection;
+  const stayed = Math.abs(main.scrollTop - scrollAtDrop) < 2;
   // Capture the drop where it has actually arrived when the receipt
   // comes back, including any scrolling during a slow write.
   const previous = new Map([...frame.querySelectorAll('.plan-unit')].map(el =>
@@ -130,14 +131,27 @@ async function saveOrder(from, to, keepTools) {
   if (!here || page !== 'plan' || planView !== 'day' || day !== dateKey(planDay)) return;
   const current = [...document.querySelectorAll('.plan-unit')];
   const grip = current.find(el => el.dataset.unit === subject)?.querySelector('[data-grip]');
-  if (grip) {
-    grip.focus({preventScroll: true});
-    if (keepTools) showOrderTools(grip);
-  }
   const landed = current.findIndex(el => el.dataset.unit === subject);
   if (landed !== to) {
     notify('安排有更新，请核对当前顺序。');
     return;
+  }
+  if (grip && stayed) {
+    grip.focus({preventScroll:true});
+    if (keepTools) showOrderTools(grip);
+    else {
+      // A tall neighbour may leave the new position just below the fold.
+      // Fit a short row, or the start of a tall one. Don't chase a reader
+      // who has scrolled elsewhere while we waited for the receipt.
+      const box = current[landed].getBoundingClientRect();
+      const top = $('.switcher').getBoundingClientRect().bottom + 8;
+      const bottom = main.getBoundingClientRect().bottom - 12;
+      const height = Math.min(box.height,bottom-top);
+      const delta = box.top < top ? box.top-top : Math.max(0,box.top+height-bottom);
+      if (height > 0 && delta) main.scrollTop += delta;
+    }
+    grip.classList.add('landed');
+    setTimeout(() => grip.classList.remove('landed'),1450);
   }
   if (!reducedMotion()) current.forEach(el => {
     const dy = previous.get(el.dataset.unit) - el.getBoundingClientRect().top;
@@ -148,7 +162,7 @@ async function saveOrder(from, to, keepTools) {
       {transform:'translateY(0)', backgroundColor:'var(--paper)'},
     ], {duration:placed ? 360 : 245, easing:'cubic-bezier(.18,.81,.23,1.06)'});
   });
-  notify('已移到第 ' + (landed + 1) + ' 位');
+  notify('已移到第 ' + (landed + 1) + ' 位',grip && stayed ? 'order-placed' : '');
 }
 
 // A mouse or pen can pick up the row directly. A finger scrolls normally
@@ -172,6 +186,7 @@ function beginOrder(e, row, grip) {
         Math.abs(main.scrollTop-scrollOrigin) > 3) return finish(false);
     clearTimeout(timer);
     op.lifted = true;
+    grip.classList.remove('landed');
     // Capture only after pickup. A tap still belongs to its original field.
     try { row.setPointerCapture(id); } catch { /* document listeners remain active */ }
     const tools = $('.order-grip[aria-expanded="true"]');

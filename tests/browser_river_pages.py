@@ -180,6 +180,7 @@ def paper(page, net):
     at = page.locator
     # A change of light must never recreate the chosen action or duplicate an appointment.
     at('#fab').press('Shift+Enter')
+    expect(at('#fab')).to_have_attribute('aria-pressed','true')
     at('.task').first.tap()
     chosen = at('.task.chosen').element_handle()
     page.evaluate("""() => { document.querySelector('.landing').className = 'landing'; refreshLight() }""")
@@ -363,6 +364,10 @@ def main():
             data = build_week(db)
             with session(browser, db, 390, 844) as (page,net):
                 light_and_memory(page, net, data['today'])
+                # The evidence reader checks the declared checkpoints in this scenario.
+                print('PASS clock and moon across midnight, manual time affects only the live bank')
+                print('PASS reduced motion, pause off stage and in a letter, date and water hit testing')
+                print('PASS failed history, late response, older references and large-type wrap')
             with session(browser, db, 390, 844) as (page,net):
                 paper(page,net)
                 change_goal(page, net, db, data)

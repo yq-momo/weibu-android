@@ -148,9 +148,12 @@
 | WB-RIVER-030 | 待安排遇有效方向日不写入。无历史的待反馈事项只展示真实问题，不虚构进度。暂放可取消或明确恢复，不自动排期或生成行动 | `browser_planning_art.py` |
 | WB-RIVER-031 | 日历行动的正文支持鼠标直接拖，手指长按允许轻微漂移，越过末项少许仍能落在末项。短屏上直接划过正文滚动，跨区和取消不写入。核对单次调序、今日与落库顺序 | `browser_riverside.py` |
 | WB-RIVER-032 | 同日基本达成后追加、调序或晚间再做不抹去印记，改小目标、撤销与重做按证据重算。早先的一周只读七天并校验日期和版本 | `test_riverside.py`、`browser_riverside.py` |
-| WB-RIVER-033 | 今日与生长随钟表变色，午夜没有日月跳位。关闭动态、离开水面、打开小笺暂停持续绘制；触水不选日期。当前夜色下小笺仍能留住早晨，拨到夜晚可沿印记回去 | `browser_river_pages.py`、`river_clock.py` |
+| WB-RIVER-033 | 今日与生长随钟表变色，午夜没有日月跳位。连续切换系统动态偏好时水面与纸船同步停下和恢复，离开水面、打开小笺暂停持续绘制；触水不选日期。当前夜色下小笺仍能留住早晨，拨到夜晚可沿印记回去 | `browser_river_pages.py`、`river_clock.py` |
 | WB-RIVER-034 | 翻七天遇失败与延迟，选择日期优先。跨周翻笺、纪念物追溯、旧周与行动引用、放大文字换排、复盘和自省各有可操作入口 | `browser_riverside.py`、`browser_river_pages.py`、`browser_week.py`、`browser_reflection_rc8.py` |
 | WB-RIVER-035 | 新聊天不带旧原话，草稿、附件、引用、提案和迟到回复各自留在原处。共享业务事实。重复点自省不重复发起 | `test_chat_parcels.py`、`browser_chat_letters.py` |
 | WB-RIVER-036 | 选取真实图片、PDF 和文稿，验证格式与大小、待发预览、发件箱中断后重试、模型请求内容和确认前后落库差异。普通后续消息不重发文件 | `test_chat_parcels.py`、`browser_chat_letters.py` |
 | WB-RIVER-037 | 信封快滑后第一下点击有效，半途取消或拉回不误开。转场期间立即拖序号、滑日期，快速换页后仍在最后点选的位置。帮助在本机打开，不派发模型请求 | `browser_chat_letters.py`、`browser_riverside.py` |
 | WB-RIVER-038 | 180% 字号下同时引用两个对象、带两份附件并误选超长文稿，键盘上方只剩 320×260 或 568×240 时仍能看到错误、编辑和发送，移除附件保留草稿 | `browser_chat_letters.py` |
+| WB-RIVER-039 | 展开长标题时首帧就能读到完整标题和原始标准，收起同步恢复短标题。覆盖原生详情控件在稍后才发出切换通知的情形 | `browser_ui_rc8.py` |
+| WB-RIVER-040 | 320 像素宽、160% 字号的日历中，把第 4 个单元沿屏幕边缘拖到屏外的第 8 位。松手后新位置整行可见，序号反馈不遮标题，读屏保留结果，只写一次并保留基本目标 | `browser_planning_art.py` |
+| WB-RIVER-041 | 首次读取尚未返回时，快捷键和长按信封可先进入选择，也可取消。读到真实行动后再选中一项，既不触发完成，也不发送消息 | `browser_action_surface.py`、`browser_river_pages.py` |

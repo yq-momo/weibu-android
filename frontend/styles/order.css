@@ -26,9 +26,21 @@
   width: 44px; margin-left: -9px; margin-top: 7px; padding-top: 7px;
   min-height: 49px; font-size: min(.78rem,18px); font-weight: 600; border-radius: 10px;
 }
-.order-grip { color: var(--pine); touch-action: none; cursor: grab }
+.order-grip {
+  color: var(--pine); touch-action: none; cursor: grab;
+  position: relative; isolation: isolate; transition: color .20s var(--ease);
+}
 .order-grip svg { margin-top: -2px; stroke-width: 2 }
 .order-grip[aria-expanded=true] { background: var(--mist) }
+.order-grip::before {
+  content: ''; position: absolute; z-index: -1; top: 2px; bottom: 2px; left: 4px; right: 4px;
+  border-radius: 13px 10px 14px 11px; transition: background-color .20s var(--ease);
+}
+.order-grip.landed { color: var(--paper) }
+.order-grip.landed::before { background-color: var(--pine) }
+/* The new number is the visual receipt. Keep the shared spoken status
+   without covering the row, even when it lands against the bottom bar. */
+.toast[data-origin="order-placed"] { clip-path: inset(50%) }
 .order-static { color: var(--muted) }
 .order-static svg { margin-top: 3px; stroke-width: 2.2; color: var(--pine) }
 .adjustable { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }

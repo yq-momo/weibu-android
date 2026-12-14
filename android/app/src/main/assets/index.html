@@ -1139,9 +1139,21 @@ button.fact-time {
   width: 44px; margin-left: -9px; margin-top: 7px; padding-top: 7px;
   min-height: 49px; font-size: min(.78rem,18px); font-weight: 600; border-radius: 10px;
 }
-.order-grip { color: var(--pine); touch-action: none; cursor: grab }
+.order-grip {
+  color: var(--pine); touch-action: none; cursor: grab;
+  position: relative; isolation: isolate; transition: color .20s var(--ease);
+}
 .order-grip svg { margin-top: -2px; stroke-width: 2 }
 .order-grip[aria-expanded=true] { background: var(--mist) }
+.order-grip::before {
+  content: ''; position: absolute; z-index: -1; top: 2px; bottom: 2px; left: 4px; right: 4px;
+  border-radius: 13px 10px 14px 11px; transition: background-color .20s var(--ease);
+}
+.order-grip.landed { color: var(--paper) }
+.order-grip.landed::before { background-color: var(--pine) }
+/* The new number is the visual receipt. Keep the shared spoken status
+   without covering the row, even when it lands against the bottom bar. */
+.toast[data-origin="order-placed"] { clip-path: inset(50%) }
 .order-static { color: var(--muted) }
 .order-static svg { margin-top: 3px; stroke-width: 2.2; color: var(--pine) }
 .adjustable { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
@@ -4176,7 +4188,9 @@ function mountRiver(stage, travel = 0) {
   }
   function draw(now) {
     frame = 0;
-    if (resting() || motion.matches) return;
+    // A queued frame can see reduced motion before the media change
+    // listener runs. Stop the CSS boat and the canvas together.
+    if (resting() || motion.matches) return sync();
     const dt = lastFrame ? Math.min(180,now-lastFrame) : 0;
     waterTime += dt/1000;
     lastFrame = now;
@@ -6525,8 +6539,10 @@ function updateSelection(revealLast = false) {
   $('#cancel-selection').hidden = !count && !emptying;
   $('#hint').classList.toggle('carrying', Boolean(count));
   const hasTargets = [...document.querySelectorAll('main [data-ref]')].some(allowedRef);
+  const waiting = businessError ? '重新读取后即可点选' : '正在读取可引用的内容';
   $('#selection-count').textContent = count ? `已选 ${count} 项，可跨页添加` :
-    emptying ? '确定后将移除全部引用' : hasTargets ? '点选要引用的内容，可以换页' : '可以换页选择其他内容';
+    emptying ? '确定后将移除全部引用' : !businessSnapshot ? waiting :
+    hasTargets ? '点选要引用的内容，可以换页' : '可以换页选择其他内容';
   paintPicker(revealLast);
   document.querySelectorAll('[data-ref]').forEach((el) => {
     const ok = selection && allowedRef(el),
@@ -6618,7 +6634,9 @@ $('main').addEventListener('keydown', (e) => {
   }
 });
 function enterSelection(fromComposer = false) {
-  if (selection || activeDialog || !businessSnapshot) return;
+  // The envelope is ready before the first read. Keep the user's choice
+  // of mode, but only offer objects once render() has the actual data.
+  if (selection || activeDialog) return;
   releaseOrder();
   closeMatrixReader();
   // A long press starts an ordinary message. A picker opened *inside* a
@@ -6849,7 +6867,7 @@ async function saveOrder(from, to, keepTools) {
   if (next[from] === from) return;
   const subject = order.groups[from].id;
   const unitIds = next.map(i => order.groups[i].id);
-  const frame = $('.action-block');
+  const frame = $('.action-block'), main = $('main'), scrollAtDrop = main.scrollTop;
   frame?.setAttribute('aria-busy','true');
   try {
     await commandBusiness('reorderPlan', { day, unitIds, baselineCount: order.baselineCount });
@@ -6859,6 +6877,7 @@ async function saveOrder(from, to, keepTools) {
     return;
   }
   const here = frame.isConnected && !activeDialog && !selection;
+  const stayed = Math.abs(main.scrollTop - scrollAtDrop) < 2;
   // Capture the drop where it has actually arrived when the receipt
   // comes back, including any scrolling during a slow write.
   const previous = new Map([...frame.querySelectorAll('.plan-unit')].map(el =>
@@ -6867,14 +6886,27 @@ async function saveOrder(from, to, keepTools) {
   if (!here || page !== 'plan' || planView !== 'day' || day !== dateKey(planDay)) return;
   const current = [...document.querySelectorAll('.plan-unit')];
   const grip = current.find(el => el.dataset.unit === subject)?.querySelector('[data-grip]');
-  if (grip) {
-    grip.focus({preventScroll: true});
-    if (keepTools) showOrderTools(grip);
-  }
   const landed = current.findIndex(el => el.dataset.unit === subject);
   if (landed !== to) {
     notify('安排有更新，请核对当前顺序。');
     return;
+  }
+  if (grip && stayed) {
+    grip.focus({preventScroll:true});
+    if (keepTools) showOrderTools(grip);
+    else {
+      // A tall neighbour may leave the new position just below the fold.
+      // Fit a short row, or the start of a tall one. Don't chase a reader
+      // who has scrolled elsewhere while we waited for the receipt.
+      const box = current[landed].getBoundingClientRect();
+      const top = $('.switcher').getBoundingClientRect().bottom + 8;
+      const bottom = main.getBoundingClientRect().bottom - 12;
+      const height = Math.min(box.height,bottom-top);
+      const delta = box.top < top ? box.top-top : Math.max(0,box.top+height-bottom);
+      if (height > 0 && delta) main.scrollTop += delta;
+    }
+    grip.classList.add('landed');
+    setTimeout(() => grip.classList.remove('landed'),1450);
   }
   if (!reducedMotion()) current.forEach(el => {
     const dy = previous.get(el.dataset.unit) - el.getBoundingClientRect().top;
@@ -6885,7 +6917,7 @@ async function saveOrder(from, to, keepTools) {
       {transform:'translateY(0)', backgroundColor:'var(--paper)'},
     ], {duration:placed ? 360 : 245, easing:'cubic-bezier(.18,.81,.23,1.06)'});
   });
-  notify('已移到第 ' + (landed + 1) + ' 位');
+  notify('已移到第 ' + (landed + 1) + ' 位',grip && stayed ? 'order-placed' : '');
 }
 
 // A mouse or pen can pick up the row directly. A finger scrolls normally
@@ -6909,6 +6941,7 @@ function beginOrder(e, row, grip) {
         Math.abs(main.scrollTop-scrollOrigin) > 3) return finish(false);
     clearTimeout(timer);
     op.lifted = true;
+    grip.classList.remove('landed');
     // Capture only after pickup. A tap still belongs to its original field.
     try { row.setPointerCapture(id); } catch { /* document listeners remain active */ }
     const tools = $('.order-grip[aria-expanded="true"]');
@@ -7691,11 +7724,13 @@ function bindPage() {
   document.querySelectorAll('#page .task-info.has-details').forEach(info => {
     const extra = info.querySelector('.plan-card-extra');
     if (!extra) return;
-    extra.ontoggle = () => {
+    // Native toggle fires in a later task. Update the heading and the
+    // condensed fields together before the first layout used to reveal them.
+    const title = info.querySelector('[data-full]');
+    new MutationObserver(() => {
       info.classList.toggle('revealed',extra.open);
-      const title = info.querySelector('[data-full]');
       if (title) title.textContent = extra.open ? title.dataset.full : title.dataset.short;
-    };
+    }).observe(extra, {attributes:true, attributeFilter:['open']});
     extra.querySelector('summary').onclick = () => {
       if (!extra.open && !selection) revealTaskDetails(extra);
     };
