@@ -1,3 +1,18 @@
+// Preserve the proposal's own wall time and offset. Do not parse into the
+// current device timezone or hide an offset change across midnight or DST.
+function proposalInterval(start,end) {
+  const parse = x => {
+    const m = /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)(:\d\d(?:\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.exec(x);
+    return m && {day:m[1], time:m[2]+(m[3] && m[3]!==':00' ? m[3] : ''),
+                 zone:m[4]==='Z' ? 'UTC' : 'UTC'+m[4]};
+  };
+  const a=parse(start), b=parse(end);
+  if (!a || !b) return '';
+  const first=a.day+' '+a.time;
+  const last=(a.day===b.day?'':b.day+' ')+b.time;
+  return first+(a.zone===b.zone?'':' '+a.zone)+'–'+last+' '+b.zone;
+}
+
 function recordedUnitTitle(unit) {
   if (Array.isArray(unit.memberTitles) && unit.memberTitles.length)
     return unit.memberTitles.join('、');
@@ -70,6 +85,8 @@ function compareProposal(change) {
     compare('开始', 'starts_at', 'startsAt', date);
     compare('结束', 'ends_at', 'endsAt', date);
     compare('时区', 'timezone', 'timezone');
+    compare('地点', 'location', 'location');
+    compare('备注', 'note', 'note');
   } else if (type === 'moveUnit') {
     compare('日期', 'day', 'day', date);
     // moveUnit creates a new assignment. The command's default for an
@@ -85,6 +102,12 @@ function compareProposal(change) {
     compare('预计', 'estimated_minutes', 'minutes', minutes);
     compare('完成标准', 'completion_criterion', 'completionCriterion');
     compare('备注', 'note', 'note');
+    compare('截止', 'due_at', 'dueAt', date);
+  } else if (type === 'editItem') {
+    compare('事项', 'title', 'title');
+    compare('截止', 'due_at', 'dueAt', date);
+    compare('目标', 'outcome', 'outcome');
+    compare('最近进展', 'progress', 'progress');
   } else if (type === 'setItemScope') {
     compare('方法范围', 'method_scope', 'scope');
   } else if (type === 'reorderPlan' && Array.isArray(before.units) && Array.isArray(next.unitIds)) {

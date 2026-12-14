@@ -63,7 +63,7 @@ function timetable(d) {
     <div class="time-labels"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
   </div>` : '';
   const rows = events.map(({event,overlap}) => `<div class="event${overlap ? ' parallel' : ''}"
-      ${ref(event.id,event.title,'event',d)}>${eventInfo(event)}</div>`).join('');
+      ${ref(event.id,event.title,'event',d)}>${eventInfo(event,d)}</div>`).join('');
   return `<section class="calendar-times schedule-block" aria-label="现实日程">
     ${rail}${rows}${lanes.length > 1 ? '<p class="parallel-key">朱色时段有日程重叠</p>' : ''}
   </section>`;
@@ -90,6 +90,7 @@ function calendarView() {
       ${dayEvents(d).length ? timetable(d) :
         d < 0 || d > 6 ? '<p class="week-limit">日程只显示从今天起的七天</p>' : ''}
       <section class="action-block">
+        ${mindDayRow(d)}
         ${actions.length ? dayOrder(actions,d) :
           !directions.length ? `<p class="empty">${fallback}</p>` : ''}
       </section>

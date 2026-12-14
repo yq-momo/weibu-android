@@ -1,0 +1,256 @@
+.mind-day { font-size: .85625rem; line-height: 1.5; color: var(--muted) }
+.mind-day button { display: flex; align-items: center; gap: 8px; min-height: 44px; text-align: left; max-width: 100% }
+.mind-day-top { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.mind-day .mind-goal { color: var(--pine); min-width: 0 }
+.mind-day .mind-quick { flex: none; color: var(--pine); gap: 3px; font-weight: 600 }
+.mind-quick span { font-size: 1rem; font-weight: 400 }
+.mind-destination { display: block; color: var(--muted); font-size: .8125rem; margin-top: 7px }
+.mind-quick:active { opacity: .65 }
+.mind-more-fields { margin-top: 16px; text-align: left }
+.mind-more-fields summary { color: var(--pine); font-size: .9rem; min-height: 44px; padding-top: 12px; cursor: pointer }
+.mind-more-fields[open] summary { margin-bottom: 8px }
+.mind-day .mind-goal span { text-wrap: pretty }
+.mind-report { font-size: .875rem; margin-bottom: -10px }
+.mind-progress-goal { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted) }
+.mind-result { overflow-wrap: anywhere }
+.task-detail-actions { display: flex; flex-wrap: wrap; margin: 3px 0 -5px }
+.task-detail-actions .task-edit-detail { margin: 0 18px 0 0; min-height: 44px }
+.task-detail-actions .task-edit-detail:last-child { margin-right: 0 }
+.mind-past-estimate {
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rim);
+  font-size: .8125rem; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere;
+}
+.mind-past-estimate strong { display: block; font-size: .9375rem; margin-top: 3px; color: var(--ink) }
+.mind-past-estimate button {
+  display: block; min-height: 44px; color: var(--pine); text-align: left;
+  font-size: .9375rem; font-weight: 600; margin: 2px 0 -6px; max-width: 100%;
+}
+.mind-day .mind-notice { width: 100%; color: var(--clay); font-weight: 600 }
+.mind-notice span { flex: 1; font-weight: 400 }
+.mind-day svg { flex: none }
+.mind-stepper { display: flex; align-items: center; gap: 8px }
+.mind-stepper button {
+  border: 1px solid var(--rim); height: 46px; min-width: 46px; color: var(--pine);
+  border-radius: 12px; display: grid; place-items: center; padding: 0 12px;
+}
+.mind-stepper button[aria-pressed=true] { color: white; border-color: var(--pine); background: var(--pine) }
+.mind-stepper output { text-align: center; flex: 1; font-size: 1.2rem; font-weight: 600 }
+.mind-stepper #floorAuto { margin-left: 8px }
+.mind-summary { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 9px }
+.mind-summary #mindImpact { color: var(--clay) }
+.mind-compat summary, .mind-compat label { min-height: 44px; padding: 12px 0; color: var(--pine); cursor: pointer }
+.mind-compat label { display: flex; align-items: center; gap: 10px; color: var(--ink) }
+.mind-compat input { width: 20px; height: 20px; accent-color: var(--pine) }
+.panelbody #mindError { color: var(--danger) }
+
+/* A short drawer belongs to the existing composer. File review temporarily
+   takes the message area so nothing can be sent behind a preview. */
+.chat-sheet .composer { padding-left: 3px; gap: 2px }
+#mindMore {
+  color: var(--pine); display: grid; place-items: center; flex: none;
+  height: 44px; width: 44px; border-radius: 50%;
+}
+#mindMore[aria-expanded=true] svg { transform: rotate(45deg) }
+#mindMore:hover { background: var(--air) }
+#mindDraft, #mindTools {
+  display: flex; margin: 0 14px 6px; gap: 6px; flex: none; overflow-x: auto;
+  scrollbar-width: thin; max-width: calc(100% - 28px);
+}
+#mindDraft button, #mindTools button {
+  display: inline-flex; flex: none; min-height: 44px; gap: 6px; align-items: center;
+  padding: 0 12px; background: var(--air); color: var(--pine); font-size: .9rem; border-radius: 12px;
+}
+#mindDraft button { color: var(--water); background: var(--wash) }
+#mindRead svg, #mindRemove svg { width: 18px; height: 18px }
+#mindDiscuss[aria-pressed=true] { background: var(--pine); color: white }
+#mindDraft #mindRemove { width: 44px; justify-content: center }
+#mindReview { padding: 0 var(--gutter) 20px; overflow-y: auto; min-height: 0; flex: 1 1 auto; overflow-wrap: anywhere }
+#mindReview .mind-review-head { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 12px; gap: 10px }
+#mindReview p { color: var(--muted); font-size: .9375rem; margin: 8px 0; line-height: 1.65 }
+#mindReview .mind-preview { max-width: 100%; max-height: 35vh; display: block; margin: 0 auto 14px; object-fit: contain }
+#mindReview #mindText {
+  border: 1px solid var(--rim); border-radius: 12px; width: 100%; margin-top: 8px;
+  min-height: 140px; height: clamp(140px, 39vh, 410px); resize: vertical;
+  padding: 13px; background: var(--surface); color: var(--ink); line-height: 1.55; user-select: text;
+}
+#mindReview .mind-review-actions { padding-top: 10px }
+#mindReview .primary { min-height: 48px; padding: 0 16px; width: 100%; border-radius: 14px }
+#mindReview [role=alert] { color: var(--danger) }
+.mind-source { margin-top: 8px; font-size: .9rem; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text }
+.mind-source summary { font-weight: 600; min-height: 38px; padding: 8px 0; cursor: pointer }
+.chat-sheet.reading-material > :not(.sheet-head):not(#mindReview),
+.chat-sheet.reading-material > .sheet-head > :not(h2):not(#closeChat) { display: none !important }
+.chat-sheet.reading-material #chatThreads { pointer-events: none }
+.overlay.keyboard #mindReview #mindText { height: 25vh }
+
+/* Receipts stay separate from the assistant's own words. */
+.mind-receipt {
+  padding: 0 15px; border: 1px solid var(--rim); border-radius: 14px;
+  margin: 12px 0 0; background: var(--surface); white-space: normal; overflow-wrap: anywhere;
+}
+.mind-accept-draft {
+  text-align: center; width: 100%; min-height: 46px; font-weight: 600; font-size: .9375rem;
+  border-top: 1px solid var(--line); color: var(--pine);
+}
+.mind-activity { margin-top: 15px; border-top: 1px solid var(--rim); padding-top: 13px; white-space: normal }
+.mind-activity summary { color: var(--pine); font-weight: 600; padding: 12px 0; min-height: 44px; cursor: pointer }
+.mind-activity details { overflow-wrap: anywhere }
+.mind-activity strong { display: block; font-size: .9375rem; font-weight: 600 }
+.mind-activity p { margin: 4px 0 0; color: var(--muted); font-size: .875rem; line-height: 1.55 }
+.mind-activity dl { display: flex; margin: 12px 0; gap: 8px; flex-wrap: wrap }
+.mind-activity dl div { flex: 1 0 57px; background: var(--surface); padding: 6px; border-radius: 9px; text-align: center }
+.mind-activity dt { color: var(--muted); font-size: .8125rem }
+.mind-activity dd { margin: 0; color: var(--pine); font-weight: 600; font-variant-numeric: tabular-nums }
+.mind-receipt-header { padding-top: 14px; color: var(--pine); font-size: .9rem; font-weight: 600 }
+.mind-receipt-row { padding-bottom: 15px; min-width: 0 }
+.mind-receipt-row + .mind-receipt-row, .mind-receipt > details { border-top: 1px solid var(--line) }
+.mind-receipt-label {
+  display: flex; min-height: 42px; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0 6px; color: var(--muted); font-size: .825rem;
+}
+.mind-receipt-row .task-info { padding-top: 0; padding-bottom: 0 }
+.mind-receipt-row .event { display: block; padding: 0 }
+.mind-receipt-row .event-info { max-width: 100% }
+.mind-receipt-row .event-info time { overflow-wrap: anywhere; white-space: normal }
+.mind-receipt-row strong { font-weight: 600; white-space: pre-wrap; user-select: text }
+.mind-receipt p { margin: 6px 0 0; font-size: .9rem; color: var(--muted) }
+.mind-receipt > p { padding: 12px 0 14px; margin: 0; border-top: 1px solid var(--line) }
+.mind-receipt > details > summary { padding: 12px 0; cursor: pointer; color: var(--pine) }
+.mind-requote { font-size: .875rem; color: var(--pine); min-height: 44px; font-weight: 500 }
+.growth-pref .pref-scope, .mind-receipt p { text-wrap: pretty }
+.mind-more-text > summary { color: var(--pine); font-size: .875rem; cursor: pointer; padding: 10px 0; min-height: 44px }
+.mind-zero { display: block; color: var(--muted); margin-top: 7px; font-size: .8125rem; font-weight: 400 }
+.mind-choices { display: flex; flex-wrap: wrap; margin-top: 9px; gap: 8px; white-space: normal }
+.mind-choices button {
+  min-height: 44px; padding: 9px 13px; background: var(--air); color: var(--deep);
+  border-radius: 12px; font-size: .9375rem; text-align: left; max-width: 100%; overflow-wrap: anywhere;
+}
+.mind-choices button:hover, #mindTools button:not([aria-pressed=true]):hover { background: var(--mist) }
+
+.mind-relief > p { border-top: none; padding: 9px 0 13px; line-height: 1.55 }
+.mind-relief-group { display: grid; padding: 11px 0; gap: 4px; border-top: 1px solid var(--line) }
+.mind-relief-group small { font-size: .8125rem; color: var(--muted) }
+.mind-relief-group strong { font-size: .95rem; line-height: 1.45; font-weight: 550 }
+
+.mind-study {
+  display: flex; justify-content: space-between; align-items: center; width: 100%;
+  margin: 18px 0 0; padding: 13px 14px; font-size: .9375rem; color: var(--pine);
+  background: var(--air); border-radius: 14px; min-height: 50px; font-weight: 550;
+}
+.mind-study span { display: inline-flex; align-items: center; gap: 3px; font-size: .8125rem; color: var(--muted); font-weight: 400 }
+
+.mind-receipt-row .mind-clock { margin-top: 7px; color: var(--pine); font-variant-numeric: tabular-nums }
+.mind-receipt > p { text-wrap: balance }
+
+/* The whole marked body selects this row. The adjacent pencil path just quotes it. */
+.mind-pick { position: relative; margin: 0 0 10px }
+.mind-pick-body {
+  display: flex; width: 100%; flex-direction: column; gap: 5px; text-align: left;
+  background: var(--wash); color: var(--ink); padding: 12px 13px 10px;
+  min-height: 94px; border-radius: 11px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.mind-pick-body strong { font-size: 1rem; font-weight: 600 }
+.mind-pick-body span { font-size: .875rem; color: var(--muted) }
+.mind-pick-body .mind-pick-action { margin-top: 4px; padding-right: 76px; color: var(--pine); font-weight: 600 }
+.mind-pick .mind-requote { position: absolute; right: 0; bottom: 0; padding: 0 12px; color: var(--muted); font-size: .8125rem }
+.mind-options { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 3px }
+.mind-options button {
+  flex: 1 0 auto; min-height: 44px; background: var(--air); color: var(--pine);
+  padding: 8px 10px; font-size: .875rem; line-height: 1.45; font-weight: 500; border-radius: 12px;
+}
+.mind-options .mind-all { color: white; background: var(--pine) }
+.mind-options button:active, .mind-pick-body:active { filter: brightness(.95) }
+.mind-has-options .mind-accept-draft {
+  margin: 0 0 3px; border: none; font-size: .8125rem; background: none;
+  color: var(--muted); font-weight: 400; min-height: 44px;
+}
+.mind-offer-note { margin-bottom: 13px; color: var(--muted); font-size: .875rem }
+@media(max-width: 365px) {
+  .mind-options .mind-all { flex-basis: 100% }
+}
+
+.mind-lead { display: block; margin-bottom: .48em; color: var(--ink); font-weight: 580; line-height: 1.65 }
+.mind-example {
+  padding: 11px 14px 13px; margin: -5px 0 16px; background: var(--wash);
+  color: var(--ink); border-radius: 12px; text-align: left; line-height: 1.6;
+}
+.mind-example span { color: var(--water); font-size: .8125rem; font-weight: 500 }
+.mind-example #voiceExample { margin: 4px 0 0; color: var(--ink); font-size: .9375rem }
+.strength-options [data-pref="voice"] { padding: 8px 3px; min-height: 46px; min-width: 0; flex-basis: 0 }
+.mind-activity summary::after { content: '﹢'; padding-left: 6px }
+.mind-activity details[open] > summary::after, details.mind-activity[open] > summary::after { content: '﹣' }
+.mind-result > summary { display: flex; justify-content: space-between; align-items: center }
+.mind-result ol { list-style: none; margin: 3px 0 8px; padding: 0 }
+.mind-result li { display: flex; flex-wrap: wrap; align-items: baseline; position: relative; padding: 0 0 12px 16px }
+.mind-result li:last-child { padding-bottom: 0 }
+.mind-result li::before { content: ''; position: absolute; width: 6px; height: 6px; top: .56em; left: 1px; border-radius: 50%; background: var(--pine) }
+.mind-result li:not(:last-child)::after { content: ''; position: absolute; left: 3px; top: calc(.56em + 10px); bottom: calc(4px - .56em); width: 1px; background: var(--rim) }
+.mind-result li strong { font-size: .875rem; margin-right: 5px }
+.mind-result time { margin-left: auto; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums }
+.mind-result li span { width: 100%; color: var(--muted); font-size: .875rem }
+.mind-result[open] > p { margin-top: 12px; font-size: .8125rem }
+
+.mind-trial {
+  margin: 12px 0 2px; padding: 12px 14px;
+  border-left: 3px solid var(--pine);
+  background: var(--surface);
+  border-radius: 2px 12px 12px 2px;
+}
+.mind-trial p, .mind-buffer { margin: 0; line-height: 1.58; overflow-wrap: anywhere }
+.mind-trial p:first-child { font-weight: 600; font-size: .9375rem }
+.mind-trial p+p { margin: 5px 0 10px; font-size: .875rem; color: var(--muted) }
+.mind-estimate { overflow-wrap: anywhere }
+.mind-estimate dl { margin-bottom: 2px }
+.mind-estimate details { font-size: .875rem }
+.mind-estimate details[open] { margin-bottom: 12px }
+.mind-estimate-set { max-width: 100%; text-align: left }
+.mind-start-trial, .mind-estimate-set {
+  font-size: .875rem; min-height: 44px; padding: 8px 14px;
+  background: var(--pine); color: white; border-radius: 12px;
+}
+.mind-receipt .mind-buffer { color: var(--pine); padding: 8px 0 1px; font-size: .875rem }
+
+.mind-activity .mind-follow-up strong { margin-top: 12px; font-size: .875rem }
+.mind-follow-up p { font-variant-numeric: tabular-nums }
+
+/* An editable local recommendation. Only the explicit footer commits. */
+.mind-balance { overflow-wrap: anywhere }
+.mind-balance h3 { margin: 19px 0 7px; font-size: .9375rem; font-weight: 600; color: var(--ink) }
+.mind-budget,.mind-back-row,.mind-keep > div {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px;
+}
+.mind-budget { color: var(--muted); font-size: .875rem }
+.mind-budget strong { font-variant-numeric: tabular-nums; font-size: 1.1875rem; color: var(--pine) }
+.mind-back-row { margin: 8px 0; border-left: 3px solid var(--clay); padding: 10px 12px; background: var(--surface) }
+.mind-back-row div,.mind-keep span { flex: 1 1 125px; min-width: 0 }
+.mind-back-row strong { display: block; font-size: .984375rem; line-height: 1.55 }
+.mind-balance small { color: var(--muted); font-size: .8125rem; line-height: 1.65 }
+.mind-balance button { min-height: 44px; color: var(--pine); display: flex; align-items: center; gap: 5px; font-size: .9rem }
+.mind-back-row button { font-weight: 600; border-bottom: 1px solid var(--rim) }
+.mind-balance .mind-risk { color: var(--clay); font-weight: 600 }
+.mind-keep { padding-bottom: 10px; border-bottom: 1px solid var(--line) }
+.mind-keep > div { padding: 5px 0; font-size: .9rem; line-height: 1.5 }
+#mindDiscussDay { margin-top: 8px }
+
+.move-day ul { padding:0; margin:12px 0; list-style:none; border-bottom:1px solid var(--line) }
+.move-day li { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:10px 0; border-top:1px solid var(--line); font-weight:570 }
+.move-day li small { flex:none; font-weight:400; color:var(--muted) }
+.move-day, .move-day li { overflow-wrap:anywhere }
+.move-day .duration-options button:last-child { flex:1.4; white-space:nowrap }
+.move-day #moveImpact { color:var(--water); margin-top:14px }
+.move-day [role=alert], .edit-body .remove-one { color:var(--danger) }
+.edit-body .remove-one { min-height:44px; margin-top:20px; font-size:.9rem }
+#sheet #removeOne { background:var(--danger); color:var(--surface) }
+
+/* Wall clocks and a small, explicit action in the existing calendar. */
+.event-editor .event-clock { min-inline-size: 0; margin-inline: 0; padding: 0; border: 0 }
+.event-clock legend { padding: 0; font-size: .9rem; font-weight: 600; margin-bottom: 8px }
+.event-clock div { display: flex; flex-wrap: wrap; gap: 8px }
+.event-clock input[type=date] { flex: 1.5 1 9em; padding-inline: 8px; min-width: 0 }
+.event-clock input[type=time] { flex: 1 1 6.5em; padding-inline: 8px; min-width: 0; color: var(--deep) }
+.event-editor .event-zone { font-size: .825rem; overflow-wrap: anywhere }
+#eventMessage { padding: 8px var(--gutter); margin: 0; color: var(--water); font-size: .875rem; overflow-wrap: anywhere }
+#eventMessage.invalid { color: var(--danger) }
+.event-copy .event-change { min-height: 44px; display: inline-flex; align-items: center; gap: 5px; font-size: .85rem; color: var(--pine) }
+.event-copy .task-fact + .event-change { margin-inline-start: .55em }
+.selectable-ref .event-change { display: none }

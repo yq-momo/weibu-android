@@ -120,7 +120,7 @@ function inspectFile(part) {
   }
   showChatPanel('file');
 }
-function attachPicker(input, changed, syncSend) {
+function attachPicker(input, changed, syncSend, hasExcerpt) {
   const picker=$('#fileInput'), trigger=$('#attachFiles'), tray=$('#draftFiles');
   if (!picker) return {refresh() {},busy:()=>false};
   let busy=false;
@@ -170,6 +170,7 @@ function attachPicker(input, changed, syncSend) {
   }
   async function add(chosen) {
     if (!chosen.length || busy) return;
+    if (hasExcerpt()) return error('请先发送或移除摘录，再添加原件。');
     if (state.draftFiles.length+chosen.length>3) return error('每条消息最多 3 份附件。');
     busy=true;
     error('');
@@ -196,7 +197,7 @@ function attachPicker(input, changed, syncSend) {
       if (input.isConnected) { refresh(); syncSend(); }
     }
   }
-  trigger.onclick=()=>picker.click();
+  trigger.onclick=()=>hasExcerpt()?error('请先发送或移除摘录，再添加原件。'):picker.click();
   picker.onchange=()=>{
     const chosen=Array.from(picker.files||[]);
     picker.value='';

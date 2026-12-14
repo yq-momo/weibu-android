@@ -1,6 +1,7 @@
 function settings() {
   const rows = [
     ['strength', 'intensity', '今日目标强度', currentStrength(), strengthSettings],
+    ...mindSettingsRows(),
     ['connection', 'link', 'AI 连接', '读取中…', modelSettings],
     ['permissions', 'shield', 'AI 权限', '自主与确认', permissionSettings],
     ['feedback', 'feedback', '微步使用建议', '查看与导出', () => productFeedback()],

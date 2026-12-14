@@ -1,5 +1,6 @@
 """Durable local chat queue. A single worker processes captured input in FIFO order."""
 import json, threading
+from mind_receipts import attach
 from contextlib import nullcontext
 from gateway import MANUAL_RECEIPT, ConfigurationChanged, GatewayBusiness, ModelError, execute_claimed_chat
 from chat_state import BLOCKING_ERRORS, interpret, waiting_for_approval
@@ -114,7 +115,7 @@ def _visible_history(b,conversation):
     SELECT j.id AS jobId,q.request_id AS requestId,r.text,r.recorded_at AS recordedAt,
            COALESCE(r.conversation_id,'main') AS conversationId, p.manifest,
            j.status,j.reply,j.updated_at AS replyVersion,j.last_error,a.status AS approval_status,
-           c.refs_json,json_extract(c.context_json,'$.entry.trigger') AS reflectionTrigger,
+           c.refs_json,json_extract(c.context_json,'$.material') AS material_json,json_extract(c.context_json,'$.entry.trigger') AS reflectionTrigger,
            d.error_code AS errorCode,d.error_serial AS errorSerial,d.seen_version,
            CASE WHEN j.status='succeeded' THEN (
              SELECT group_concat(DISTINCT l.object_kind)
@@ -139,8 +140,11 @@ def _visible_history(b,conversation):
    kinds=r.pop('applied_kinds')
    if kinds:r['appliedKinds']=sorted(kinds.split(','))
    r['refs']=json.loads(r.pop('refs_json'));r['approval']=waiting_for_approval(r);r.pop('approval_status');r['hasReply']=r['status']=='succeeded' or r['approval'] or r['status']=='cancelled';r['unread']=r['hasReply'] and r['seen_version']!=r['replyVersion'];r.pop('seen_version');r.pop('last_error');r['error']=ERRORS.get(r['errorCode']);
+   material=r.pop('material_json')
+   if material:r['material']=json.loads(material)
    if r['approval']:r['reply']='请确认下方提案。'
    if r['status']=='cancelled':r['reply']='已拒绝，未修改业务数据。'
+  attach(b.c,rows)
   for r in b.rows("""SELECT l.*,COALESCE(t.conversation_id,'main') AS conversationId
     FROM chat_local_receipts l LEFT JOIN chat_receipt_threads t ON t.request_id=l.request_id
     WHERE (? IS NULL OR COALESCE(t.conversation_id,'main')=?) ORDER BY l.recorded_at,l.request_id""",

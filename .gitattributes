@@ -16,3 +16,6 @@ android/app/src/main/assets/weibu-seed.sqlite linguist-generated=true
 
 # Vendored skill files are verified against upstream Git blob IDs on disk.
 .agents/skills/** text eol=lf
+
+# Stable synthetic fixtures and scores, including literal nulls on the frozen split.
+research/mind/** text eol=lf

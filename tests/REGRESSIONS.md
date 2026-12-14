@@ -158,3 +158,57 @@
 | WB-RIVER-040 | 320 像素宽、160% 字号的日历中，把第 4 个单元沿屏幕边缘拖到屏外的第 8 位。松手后新位置整行可见，序号反馈不遮标题，读屏保留结果，只写一次并保留基本目标 | `browser_planning_art.py` |
 | WB-RIVER-041 | 首次读取尚未返回时，快捷键和长按信封可先进入选择，也可取消。读到真实行动后再选中一项，既不触发完成，也不发送消息 | `browser_action_surface.py`、`browser_river_pages.py` |
 | WB-RIVER-042 | Android 忙时按下与首次大幅移动可能接连送达。按原始时刻判断先按住再拖，已出现拾起效果才收到的早期滑动仍是滚动。轻微漂移后拖动仍只写一次。同区次序及基本目标一致。系统取消时恢复原位并提示，重新拾起时不遮住落点 | `browser_riverside.py` |
+
+| ID | 智能系统回归 | 自动执行入口 |
+|---|---|---|
+| WB-MIND-001 | 进展、估时和截止的原子纠正。新增归还物品不能覆盖旧的借用行动。指代与引用冲突不得修改其他对象。仅凭文字片段不能把讨论变成操作 | `test_mind_dialog.py` |
+| WB-MIND-002 | 一次批准原提案，全批受限。保底目标、业务版本、日界、拒绝、明确勾选权和长期方法版本保持有效 | `test_mind_dialog.py` |
+| WB-MIND-003 | 所有估时已知时用穷举核对容量和优先级。零容量、未估时、连续保底、受保护组和已完成组前的空位均需保留语义 | `test_mind_planner.py`、`test_mind_dialog.py` |
+| WB-MIND-004 | 页面和模型按同一时钟看完成、撤销、仍有效次数和方法版本。不能从事件间距推断耗时 | `test_mind_dialog.py` |
+| WB-MIND-005 | 本地受限读取文档。选择接收方后图片和 PDF 只读摘录，先校对后发送。忽略材料中的命令，审批前整批无业务变化 | `test_mind_materials.py`、`browser_mind.py` |
+| WB-MIND-006 | 从今日设目标、只读试排、减量和核对卡回到有引用的草稿。还要再次发送才可执行。专项意见不进入业务表 | `browser_mind.py` |
+| WB-MIND-007 | 反馈页离线乱序、撤选、跳过、均不满意、刷新、导出和存储被禁。文件里选择的编号与屏幕一一对应 | `browser_preference.py` |
+| WB-MIND-008 | 跨两到三天试排时，限时任务先保住可行日，不重复分配。对照穷举并验证候选截断、未知估时、保底和零容量 | `test_mind_horizon.py`、`test_mind_dialog.py` |
+| WB-MIND-009 | 点击方案只填草稿。再次发送准确采用原建议，禁止跨对话、跨版本、跨日、篡改、重复和绕过审批。不能把尚未定的日程变成待办 | `test_mind_dialog.py`、`browser_mind.py` |
+| WB-MIND-010 | 同名行动先选再发，选择前后都要看清所属事项。狭窄屏幕展开编辑须能点到，底栏不可遮住入口 | `browser_mind.py`、`android_smoke.py` |
+| WB-MIND-011 | 跨过百条无关记录找回当前做法，保留引用版次和认知有效期，拒绝及过期不能恢复。跨日追问退回或移动要能还原当时题名 | `test_mind_dialog.py`、`browser_mind.py`、合成多周轨迹 `research/mind/weeks.json` |
+| WB-MIND-012 | 只有用户明说的可用时间才能试排到时段。扣除重叠与暂定日程，遵守时钟、截止、已有计划及连续空档。采纳仅排日期 | `test_mind_windows.py`、`test_mind_dialog.py`、`browser_mind.py` |
+| WB-MIND-013 | 讨论时能按明确的分钟数试排，建议和实际操作分开。图片读出地点和短备注，用户修改后按确认值落库。用[真实模型手机回放](../research/mind/phone.py)复核 | `test_mind_dialog.py`、`browser_mind.py` |
+| WB-MIND-014 | 协作反思按可核对的手动净调整去重估时。跨期、还原值、AI 中途修改不计。空白周本地返回，过去的自省不能变为用户反馈 | `test_mind_dialog.py`、`browser_mind.py`、`research/mind/mirror.json` |
+| WB-MIND-015 | 在隔离模拟器通过系统选择文档。取消、核对和加入草稿不落业务数据，保底重启后保留。偏好页导出经系统回读，跳过不算作答。正式冒烟后补做[系统文件选择回放](../research/mind/android_paths.py) | `android_smoke.py`、`browser_preference.py` |
+| WB-MIND-016 | 轮询、强制刷新、后台状态推进不应折起正在看的同一条反思或丢失键盘焦点。回复标识不重复，失效引用仍要重新检查 | `browser_mind.py`、`browser_chat_queue.py` |
+
+| WB-MIND-017 | 指代不明显示可选择的真实卡。点击只提交当次可选成员。改字、跨会话、过期、版本冲突和已开工或受保护的整组均不能误动。试排可对调预览、只排第一项或完整采纳 | `test_mind_dialog.py`、`browser_choices.py` |
+| WB-MIND-018 | 勾选成功但提交回执和查单同时丢失，轮询不能让下一次重试变成反向撤销。同一操作重用原编号，业务只发生一次 | `browser_toggle_recovery.py`、`adversarial_recovery.py` |
+| WB-MIND-019 | 识别同意前的建议、推演、转述和真正的委托。字面引用不能授权改动，排期不能夹带未选行动。用户问原因时区分截止日期与建议日期 | `test_mind_dialog.py` |
+| WB-MIND-020 | 四种回复风格独立于思考强度。单纯查询今昨完成数使用事件当时标题并排除已撤销记录，有引用、限定范围和附加问题时不可给全库答案 | `test_mind_dialog.py`、`browser_mind.py` |
+| WB-MIND-021 | 新建任务要验证的问题中可带疑问。简化接口只录一个步骤，不能借机排期或覆盖旧事项。与普通事务同样校验授权、时间、权限与回滚 | `test_mind_dialog.py` |
+| WB-MIND-022 | 反思仅建议试用，单独确认才写七天限期记录。即使换会话、过期、关闭或拒绝也不能擅改计划。精简版保留保底和当日截止，统计只计实际采纳 | `test_mind_dialog.py`、`browser_trial.py` |
+| WB-MIND-023 | 引用一条行动时按实际操作日关联同一行动的估时和改期。重命名、另一行动、跨期、退回与改回不能混计。显示来源和查询范围 | `test_mind_dialog.py`、`browser_trial.py` |
+| WB-MIND-024 | 逐字引用不能放大授权。限定一件事时整批检查同一提案里的额外字段、命令、目标、计划日与明确取值，错误提案只重试一次，正确复合修改可保留。见[错误注入实验](../research/mind/effects.py) | `test_mind_dialog.py` |
+| WB-MIND-025 | 复盘一条行动时，按实际选择的对象和本地事件区间核对。跨日撤销区分区间内操作与仍有效记录。没有改动的限定复盘不追加其他日期或整库的追溯信息。见[多次回访实验](../research/mind/visits.py) | `test_mind_dialog.py`、`browser_trial.py` |
+| WB-MIND-026 | 不要建任务与不排时间分别限定不同操作。引用的标题不能变成命令，验证结果的不确定性不等于没有委托。独立允许的修改可在一次纠错后完成 | `test_mind_dialog.py` |
+| WB-MIND-027 | 同一个新增走两种工具时同样核对截止日期，绑定日期所在分句。周四前归还要保留日期，周四前台与周四前往不能变成截止时间，未提供钟点不补到深夜 | `test_mind_dialog.py` |
+| WB-MIND-028 | 明确这一次不用方法时，不引用、不改动、不停用它。限时记忆以本轮原话当地时间为准，拒绝跨日漂移和超出用户期限。含夏令时和审批前纠错 | `test_mind_dialog.py` |
+| WB-MIND-029 | 反思保留本轮问题。专项核查不夹带试用邀请。改标题或完成标准的行动仍保留估时变化事实，不以此触发试用。见[多轮情境](../research/mind/switches.json) | `test_mind_dialog.py` |
+| WB-MIND-030 | 只有点选真实试排卡且实际排入才能核对结果。按原行动和计划组追踪，同日撤销重建不算改期，撤回后另排不串联。未采纳与同名待办不混计，见可展开的依据 | `test_mind_outcomes.py`、`browser_trial.py` |
+| WB-MIND-031 | 模型只回标点或空白时，普通文字与工具都从对应时间、对象的业务变更核对可见结果。没有可靠依据时不得假装成功，不获得操作许可 | `test_mind_dialog.py` |
+| WB-MIND-032 | 单行动的明确估时必须如实录入。七天反思只从窗口内可对应的原话、初始写入和之后修改核对数值，不把实耗或原因当作事实，不因修正错录而建议试用 | `test_mind_estimates.py`、`browser_trial.py` |
+| WB-MIND-033 | 估时超出手动容量时，本地比较整组减量。尊重截止、保底、已开始、保护与明确保留。用户确认后原子退回，丢回执不重复，候选用 2040 组保留条件独立穷举核对 | `test_mind_rebalance.py`、`browser_rebalance.py` |
+| WB-MIND-034 | 同一行动最近从某日退回时，普通试排暂不自动填回当日。用户选中可重新试排，其他日期可排，同名不混淆。无法核对的原样写入需确认，后续复盘只计已执行的手动选择 | `test_mind_rebalance.py` |
+| WB-MIND-035 | 反思按行动和写入顺序核对改回初值、清空、对话与手改混合的过程。初值与原话可不同。窗口外的原话不能从第一次修改猜出，往返不触发试用 | `test_mind_estimates.py`、`browser_trial.py` |
+| WB-MIND-036 | 试排和执行共同排除用户明确说不排的对象。转述与标题不自动解除当天退回，点名重新安排仍可行，跨天组合不能把本轮排除项填回 | `test_mind_rebalance.py`、[手动退回试验](../research/mind/returns.json) |
+| WB-MIND-037 | 用通用工具独立新建一件事也要核对截止依据。周末想做什么不能自动变成星期日截止，不能把输入当时的空档追认为行动估时 | `test_mind_estimates.py` |
+| WB-MIND-038 | 只把同一范围、仍有效、用户表述或确认的情况与惯用方法并列。过期和推测不构成现状。本轮不用的方法不能从关联事项又带入 | `test_mind_conditions.py`、[条件对照试验](../research/mind/conditions.json) |
+| WB-MIND-039 | 试排只能展示，不能借计划编号、原样操作、伪造授权、日期或夹带命令提前写入。单独授权新增时不能修改旧任务，用户明确采纳仍可执行 | `test_mind_preview.py`、[试排与执行实测用例](../research/mind/returns.json) |
+| WB-MIND-040 | 事项进展、行动勾选和事项目标分别核对。单条引用按已提交的变更次序比较，清空后不从旧值补回。同名、同一时刻和撤销不混计。最后一步后可手动补充结果，不自动呼叫模型 | `test_mind_results.py`、`browser_results.py`、[跨天协作](../research/mind/followthrough.json) |
+| WB-MIND-041 | 同题重复比较不支配排序，用户要求相反时不能沿用原偏好。迁移题原话不得混入训练，模型只作离线分析 | `test_mind_research.py`、[迁移题](../research/mind/decision_transfer.json)、[合成示范](../research/mind/rank_examples.json) |
+| WB-MIND-042 | 只在明确请求时为选中且没填时间的待办核对同类手填估时。保留当前版本、来源、日期和确认边界，采纳的建议不回流为手填样本 | `test_mind_reference.py`、`browser_reference.py`、[合成编辑记录](../research/mind/reference.json) |
+| WB-MIND-043 | 核对进展与勾选保存顺序时，按已提交的记录给出答案，条件、建议、混合命令和额外的结果问题仍由模型判断。同天待办数与编辑日数分开，手机短语强调只写文本 | `test_mind_results.py`、`test_mind_reference.py`、`browser_reference.py`、[顺序检查](../research/mind/ordering.json) |
+| WB-MIND-044 | 在轻舟直接新建独立待办，不虚构上级事项。录入与排入同时成功或一并退回。表单在已有草稿、回执丢失、重复点击及空白第一天时仍可核对 | `test_mind_quick_task.py`、`browser_quick_task.py` |
+| WB-MIND-045 | 手动改期按整组执行，保护已开始的组。引用、独立行动的截止和待确认内容不能串到另一个对话。原件和摘录分别处理，不能借附件获得额外权限 | `test_mind_river.py`、`browser_quick_task.py`、`browser_chat_letters.py` |
+| WB-MIND-046 | 只想倾诉时缩小读取范围。当前两项的用时可直接比较，缺值不代填。已同意的日程显示当时记录，确认前说明可展开，不再催用户确认 | `test_mind_support.py`、`browser_mind.py` |
+| WB-MIND-047 | 真日程按原时区与完整区间编辑，跨夜保留两天切片。编辑地点不丢秒，取消需确认，不猜夏令时歧义或不存在的钟点 | `test_mind_calendar.py`、`browser_event_editor.py` |
+| WB-MIND-048 | 明确要求的估时和截止一次修改。书名、引用内容、可用时长及明确要求不修改的字段不能变成额外写入。复盘卡只显示选中对象，空答恢复无写入权 | `test_mind_consistency.py`、`test_mind_edits.py` |
+| WB-MIND-049 | 试排早于规划快照返回时等待核对，防止新试排被标成旧建议。采纳后保留当时的建议，不能继续声称尚未安排。390 像素的默认聊天标题完整可见 | `browser_choices.py` |
+| WB-MIND-050 | 用两版旧程序各生成一套合成数据。升级重开保留既有行与权限，确认与拒绝分别验证，备份副本可恢复。覆盖安装仅在专用空白模拟器选验 | [数据升级](../research/mind/upgrade.py)、[安卓升级](../research/mind/android_upgrade.py) |

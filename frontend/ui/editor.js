@@ -114,17 +114,35 @@ function resumeSubject(t) {
   };
 }
 
-function editorFields() {
+function editorFields(addToDay, standalone) {
+  const adding = addToDay!==undefined;
+  const due = adding || standalone ? `<div class="edit-field">
+      <label for="editDue">行动截止日<small>选填，不改变计划日</small></label>
+      <input id="editDue" type="date" min="1000-01-01" max="9998-12-31">
+      <small class="mind-destination" id="dueTime" hidden></small>
+    </div>` : '';
+  const criterion = `<div class="edit-field">
+      <label for="editCriterion">完成标准<small>选填</small></label>
+      <textarea id="editCriterion" rows="1" placeholder="做到什么程度算完成？"></textarea>
+    </div>`;
+  const note = `<div class="edit-field">
+      <label for="editNote">备注<small>选填</small></label>
+      <textarea id="editNote" rows="1" placeholder="补充材料、地点或步骤"></textarea>
+    </div>`;
   return `<div class="panelbody edit-body">
     <div class="edit-field">
       <label for="editTitle">行动名称</label>
       <textarea id="editTitle" rows="1" required aria-describedby="titleError" placeholder="想做哪件事？"></textarea>
       <p id="titleError" class="field-error" role="alert" hidden>请填写行动名称。</p>
     </div>
-    <div class="edit-field">
-      <label for="editCriterion">完成标准<small>选填</small></label>
-      <textarea id="editCriterion" rows="1" placeholder="做到什么程度算完成？"></textarea>
-    </div>
+    ${!adding ? '' : `<div class="edit-field">
+      <div class="duration-options" role="group" aria-label="保存到">
+        <button type="button" id="quickToday" aria-pressed="${addToDay}" ${addToDay?'':'disabled'}>今天</button>
+        <button type="button" id="quickLater" aria-pressed="${!addToDay}">待安排</button>
+      </div>
+      <small class="mind-destination" id="quickDestination" role="status"></small>
+    </div>`}
+    ${adding ? '' : criterion}
     <div class="edit-field">
       <label for="editMin">预计用时<small>留空表示待定</small></label>
       <div class="time-line">
@@ -136,10 +154,7 @@ function editorFields() {
       </div>
       <p id="minError" class="field-error" role="alert" hidden>请输入大于 0 的整数分钟，或留空表示待定。</p>
     </div>
-    <div class="edit-field">
-      <label for="editNote">备注<small>选填</small></label>
-      <textarea id="editNote" rows="1" placeholder="补充材料、地点或步骤"></textarea>
-    </div>
+    ${adding ? `<details class="mind-more-fields"><summary>补充截止日、完成标准或备注</summary>${due}${criterion}${note}</details>` : due + note}
   </div>
   <p class="edit-warning" id="editWarning" role="status" hidden></p>`;
 }
@@ -169,14 +184,29 @@ function positionField(sheet, anchor, control) {
 function editTask(id, field = null, origin = null) {
   const task = [...tasks(), ...Object.values(future).flat(), ...pool].find(x => x.id === id);
   if (!task || !editableAction(task)) return;
+  taskForm(task,field,origin);
+}
+
+function openNewTask() {
+  if (businessSnapshot && window.weibuDataAdapter.commands?.includes('mindControls')) taskForm(null);
+}
+
+function taskForm(existing,field=null,origin=null) {
+  const creating = existing===null;
+  const task = existing ?? {title:'',min:null};
+  const id = task.id;
   const revision = businessSnapshot.revision;
   const day = businessSnapshot.today;
+  const room = creating && mindDayInfo(0).groups<8;
+  let today = room;
   dismissNotice('edit');
   const anchor = origin?.getBoundingClientRect();
   const single = field && editLabels[field] && anchor;
-  openSheet(single ? editLabels[field] : '编辑待办', editorFields(), 'edit');
+  openSheet(single ? editLabels[field] : creating ? '记待办' : '编辑待办', editorFields(creating?room:undefined,task.standalone), 'edit');
   const sheet = $('#sheet');
   sheet.dataset.mode = single ? 'field' : 'action';
+  if (!single && !creating && task.standalone && canRemoveSingle(task))
+    addRemoveControl(sheet,task,revision);
   if (single) {
     $('#overlay').classList.add('field-open');
     for (const row of sheet.querySelectorAll('.edit-field'))
@@ -191,9 +221,21 @@ function editTask(id, field = null, origin = null) {
   criterion.value = task.criterion || '';
   min.value = task.min ?? '';
   note.value = task.note || '';
+  const due = $('#editDue');
+  if (due) {
+    due.value = (task.actionDue || '').slice(0,10);
+    if (task.actionDue?.includes('T')) {
+      $('#dueTime').hidden = false;
+      $('#dueTime').textContent = '改日期会保留原截止时刻 ' + task.actionDue.slice(11);
+    }
+    due.oninput = () => validate();
+  }
+  const originalDay = due?.value;
   const initial = { title: title.value, criterion: criterion.value, note: note.value };
   function changes() {
     const patch = {};
+    if (due && due.value !== originalDay)
+      patch.dueAt = due.value ? due.value + (task.actionDue || '').slice(10) : null;
     if (title.value !== initial.title) patch.title = title.value;
     if (criterion.value !== initial.criterion) patch.completionCriterion = criterion.value || null;
     if (note.value !== initial.note) patch.note = note.value;
@@ -229,8 +271,8 @@ function editTask(id, field = null, origin = null) {
     }
     document.querySelectorAll('[data-min]').forEach(b =>
       b.setAttribute('aria-pressed', String(Number(b.dataset.min) === min.valueAsNumber && validMin)));
-    save.disabled = !dirty();
-    return validTitle && validMin;
+    save.disabled = !dirty() || (due && !due.validity.valid);
+    return validTitle && validMin && (!due || due.validity.valid);
   }
   for (const el of [title, criterion, note, min]) {
     if (el !== min) size(el);
@@ -245,6 +287,23 @@ function editTask(id, field = null, origin = null) {
     min.value = b.dataset.min;
     min.oninput();
   });
+  if (creating) {
+    $('.mind-more-fields').ontoggle = () => {
+      if (criterion.isConnected) [criterion,note].forEach(size);
+    };
+    const choose = placeToday => {
+      today = placeToday && room;
+      $('#quickToday').setAttribute('aria-pressed',String(today));
+      $('#quickLater').setAttribute('aria-pressed',String(!today));
+      save.textContent = today?'加入今天':'先记下';
+      $('#quickDestination').textContent = today ? '手动记到今天，无需连接 AI。'
+        : (room?'':'今天已排满 8 组。')+'可在「规划 → 未定待办」里安排日期。';
+    };
+    $('#quickToday').onclick=()=>choose(true);
+    $('#quickLater').onclick=()=>choose(false);
+    choose(room);
+    title.focus({preventScroll:true});
+  }
   validate();
   if (single) positionField(sheet, anchor, $('#edit' + field));
   $('#cancel').onclick = () => closeSheet(true);
@@ -260,14 +319,21 @@ function editTask(id, field = null, origin = null) {
       (!title.value.trim() ? title : min).focus();
       return;
     }
-    const conflict = '数据已更新，请重新打开该待办后编辑。当前文字仍保留。';
+    const conflict = creating ? '数据或日期已变化。请先检查待办列表，当前文字仍保留。'
+      : '数据已更新，请重新打开该待办后编辑。当前文字仍保留。';
     if (revision !== businessSnapshot?.revision || day !== businessSnapshot?.today) return warn(conflict);
     const patch = changes();
     const unlock = lockSheet(save);
     try {
-      await commandBusiness('editAction', { actionId: id, ...patch });
+      if (creating) {
+        await commandBusiness('mindControls',{kind:'quickTask',value:{...patch,day:today?day:null}});
+      } else await commandBusiness('editAction', { actionId: id, ...patch });
       if (save.isConnected) closeSheet(true);
       renderUpdates();
+      if (creating) {
+        notify(today?'已加入今天':'已保存到规划的未定待办');
+        return;
+      }
       const matching = [...document.querySelectorAll('[data-owner]')].find(el =>
         el.dataset.owner === id && el.dataset.field === field && el.getClientRects().length);
       const edited = matching || [...document.querySelectorAll('[data-edit]')].find(el => el.dataset.edit === id);

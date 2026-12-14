@@ -2218,6 +2218,10 @@ button.primary, .strength-options button[aria-pressed=true], .duration-options b
   color: var(--ink); text-align: left; border-radius: 8px; max-width: 100%; font: inherit;
 }
 #chatThreads span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+/* Let the swallow yield space to the five-character default title. Keep
+   the dropdown and all four touch targets intact at intermediate widths. */
+.chat-sheet.ongoing #chatThreads:not(.specific) .carrier { flex: 0 1 39px; min-width: 0; margin-right: 6px }
+#chatThreads:not(.specific) span { min-width: min(5.1em,calc(100% - 28px)) }
 #chatThreads svg { flex: none; color: var(--pine); margin-left: 6px; transition: transform .28s var(--ease) }
 #chatThreads[aria-expanded=true] svg { transform: rotate(-180deg) }
 #chatThreads.has-mail::after {
@@ -2360,6 +2364,368 @@ button.primary, .strength-options button[aria-pressed=true], .duration-options b
   .overlay.keyboard .chat-sheet.with-files .file-row { max-height: 46px }
 }
 
+      .mind-day { font-size: .85625rem; line-height: 1.5; color: var(--muted) }
+.mind-day button { display: flex; align-items: center; gap: 8px; min-height: 44px; text-align: left; max-width: 100% }
+.mind-day-top { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.mind-day .mind-goal { color: var(--pine); min-width: 0 }
+.mind-day .mind-quick { flex: none; color: var(--pine); gap: 3px; font-weight: 600 }
+.mind-quick span { font-size: 1rem; font-weight: 400 }
+.mind-destination { display: block; color: var(--muted); font-size: .8125rem; margin-top: 7px }
+.mind-quick:active { opacity: .65 }
+.mind-more-fields { margin-top: 16px; text-align: left }
+.mind-more-fields summary { color: var(--pine); font-size: .9rem; min-height: 44px; padding-top: 12px; cursor: pointer }
+.mind-more-fields[open] summary { margin-bottom: 8px }
+.mind-day .mind-goal span { text-wrap: pretty }
+.mind-report { font-size: .875rem; margin-bottom: -10px }
+.mind-progress-goal { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted) }
+.mind-result { overflow-wrap: anywhere }
+.task-detail-actions { display: flex; flex-wrap: wrap; margin: 3px 0 -5px }
+.task-detail-actions .task-edit-detail { margin: 0 18px 0 0; min-height: 44px }
+.task-detail-actions .task-edit-detail:last-child { margin-right: 0 }
+.mind-past-estimate {
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rim);
+  font-size: .8125rem; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere;
+}
+.mind-past-estimate strong { display: block; font-size: .9375rem; margin-top: 3px; color: var(--ink) }
+.mind-past-estimate button {
+  display: block; min-height: 44px; color: var(--pine); text-align: left;
+  font-size: .9375rem; font-weight: 600; margin: 2px 0 -6px; max-width: 100%;
+}
+.mind-day .mind-notice { width: 100%; color: var(--clay); font-weight: 600 }
+.mind-notice span { flex: 1; font-weight: 400 }
+.mind-day svg { flex: none }
+.mind-stepper { display: flex; align-items: center; gap: 8px }
+.mind-stepper button {
+  border: 1px solid var(--rim); height: 46px; min-width: 46px; color: var(--pine);
+  border-radius: 12px; display: grid; place-items: center; padding: 0 12px;
+}
+.mind-stepper button[aria-pressed=true] { color: white; border-color: var(--pine); background: var(--pine) }
+.mind-stepper output { text-align: center; flex: 1; font-size: 1.2rem; font-weight: 600 }
+.mind-stepper #floorAuto { margin-left: 8px }
+.mind-summary { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 9px }
+.mind-summary #mindImpact { color: var(--clay) }
+.mind-compat summary, .mind-compat label { min-height: 44px; padding: 12px 0; color: var(--pine); cursor: pointer }
+.mind-compat label { display: flex; align-items: center; gap: 10px; color: var(--ink) }
+.mind-compat input { width: 20px; height: 20px; accent-color: var(--pine) }
+.panelbody #mindError { color: var(--danger) }
+
+/* A short drawer belongs to the existing composer. File review temporarily
+   takes the message area so nothing can be sent behind a preview. */
+.chat-sheet .composer { padding-left: 3px; gap: 2px }
+#mindMore {
+  color: var(--pine); display: grid; place-items: center; flex: none;
+  height: 44px; width: 44px; border-radius: 50%;
+}
+#mindMore[aria-expanded=true] svg { transform: rotate(45deg) }
+#mindMore:hover { background: var(--air) }
+#mindDraft, #mindTools {
+  display: flex; margin: 0 14px 6px; gap: 6px; flex: none; overflow-x: auto;
+  scrollbar-width: thin; max-width: calc(100% - 28px);
+}
+#mindDraft button, #mindTools button {
+  display: inline-flex; flex: none; min-height: 44px; gap: 6px; align-items: center;
+  padding: 0 12px; background: var(--air); color: var(--pine); font-size: .9rem; border-radius: 12px;
+}
+#mindDraft button { color: var(--water); background: var(--wash) }
+#mindRead svg, #mindRemove svg { width: 18px; height: 18px }
+#mindDiscuss[aria-pressed=true] { background: var(--pine); color: white }
+#mindDraft #mindRemove { width: 44px; justify-content: center }
+#mindReview { padding: 0 var(--gutter) 20px; overflow-y: auto; min-height: 0; flex: 1 1 auto; overflow-wrap: anywhere }
+#mindReview .mind-review-head { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 12px; gap: 10px }
+#mindReview p { color: var(--muted); font-size: .9375rem; margin: 8px 0; line-height: 1.65 }
+#mindReview .mind-preview { max-width: 100%; max-height: 35vh; display: block; margin: 0 auto 14px; object-fit: contain }
+#mindReview #mindText {
+  border: 1px solid var(--rim); border-radius: 12px; width: 100%; margin-top: 8px;
+  min-height: 140px; height: clamp(140px, 39vh, 410px); resize: vertical;
+  padding: 13px; background: var(--surface); color: var(--ink); line-height: 1.55; user-select: text;
+}
+#mindReview .mind-review-actions { padding-top: 10px }
+#mindReview .primary { min-height: 48px; padding: 0 16px; width: 100%; border-radius: 14px }
+#mindReview [role=alert] { color: var(--danger) }
+.mind-source { margin-top: 8px; font-size: .9rem; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text }
+.mind-source summary { font-weight: 600; min-height: 38px; padding: 8px 0; cursor: pointer }
+.chat-sheet.reading-material > :not(.sheet-head):not(#mindReview),
+.chat-sheet.reading-material > .sheet-head > :not(h2):not(#closeChat) { display: none !important }
+.chat-sheet.reading-material #chatThreads { pointer-events: none }
+.overlay.keyboard #mindReview #mindText { height: 25vh }
+
+/* Receipts stay separate from the assistant's own words. */
+.mind-receipt {
+  padding: 0 15px; border: 1px solid var(--rim); border-radius: 14px;
+  margin: 12px 0 0; background: var(--surface); white-space: normal; overflow-wrap: anywhere;
+}
+.mind-accept-draft {
+  text-align: center; width: 100%; min-height: 46px; font-weight: 600; font-size: .9375rem;
+  border-top: 1px solid var(--line); color: var(--pine);
+}
+.mind-activity { margin-top: 15px; border-top: 1px solid var(--rim); padding-top: 13px; white-space: normal }
+.mind-activity summary { color: var(--pine); font-weight: 600; padding: 12px 0; min-height: 44px; cursor: pointer }
+.mind-activity details { overflow-wrap: anywhere }
+.mind-activity strong { display: block; font-size: .9375rem; font-weight: 600 }
+.mind-activity p { margin: 4px 0 0; color: var(--muted); font-size: .875rem; line-height: 1.55 }
+.mind-activity dl { display: flex; margin: 12px 0; gap: 8px; flex-wrap: wrap }
+.mind-activity dl div { flex: 1 0 57px; background: var(--surface); padding: 6px; border-radius: 9px; text-align: center }
+.mind-activity dt { color: var(--muted); font-size: .8125rem }
+.mind-activity dd { margin: 0; color: var(--pine); font-weight: 600; font-variant-numeric: tabular-nums }
+.mind-receipt-header { padding-top: 14px; color: var(--pine); font-size: .9rem; font-weight: 600 }
+.mind-receipt-row { padding-bottom: 15px; min-width: 0 }
+.mind-receipt-row + .mind-receipt-row, .mind-receipt > details { border-top: 1px solid var(--line) }
+.mind-receipt-label {
+  display: flex; min-height: 42px; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0 6px; color: var(--muted); font-size: .825rem;
+}
+.mind-receipt-row .task-info { padding-top: 0; padding-bottom: 0 }
+.mind-receipt-row .event { display: block; padding: 0 }
+.mind-receipt-row .event-info { max-width: 100% }
+.mind-receipt-row .event-info time { overflow-wrap: anywhere; white-space: normal }
+.mind-receipt-row strong { font-weight: 600; white-space: pre-wrap; user-select: text }
+.mind-receipt p { margin: 6px 0 0; font-size: .9rem; color: var(--muted) }
+.mind-receipt > p { padding: 12px 0 14px; margin: 0; border-top: 1px solid var(--line) }
+.mind-receipt > details > summary { padding: 12px 0; cursor: pointer; color: var(--pine) }
+.mind-requote { font-size: .875rem; color: var(--pine); min-height: 44px; font-weight: 500 }
+.growth-pref .pref-scope, .mind-receipt p { text-wrap: pretty }
+.mind-more-text > summary { color: var(--pine); font-size: .875rem; cursor: pointer; padding: 10px 0; min-height: 44px }
+.mind-zero { display: block; color: var(--muted); margin-top: 7px; font-size: .8125rem; font-weight: 400 }
+.mind-choices { display: flex; flex-wrap: wrap; margin-top: 9px; gap: 8px; white-space: normal }
+.mind-choices button {
+  min-height: 44px; padding: 9px 13px; background: var(--air); color: var(--deep);
+  border-radius: 12px; font-size: .9375rem; text-align: left; max-width: 100%; overflow-wrap: anywhere;
+}
+.mind-choices button:hover, #mindTools button:not([aria-pressed=true]):hover { background: var(--mist) }
+
+.mind-relief > p { border-top: none; padding: 9px 0 13px; line-height: 1.55 }
+.mind-relief-group { display: grid; padding: 11px 0; gap: 4px; border-top: 1px solid var(--line) }
+.mind-relief-group small { font-size: .8125rem; color: var(--muted) }
+.mind-relief-group strong { font-size: .95rem; line-height: 1.45; font-weight: 550 }
+
+.mind-study {
+  display: flex; justify-content: space-between; align-items: center; width: 100%;
+  margin: 18px 0 0; padding: 13px 14px; font-size: .9375rem; color: var(--pine);
+  background: var(--air); border-radius: 14px; min-height: 50px; font-weight: 550;
+}
+.mind-study span { display: inline-flex; align-items: center; gap: 3px; font-size: .8125rem; color: var(--muted); font-weight: 400 }
+
+.mind-receipt-row .mind-clock { margin-top: 7px; color: var(--pine); font-variant-numeric: tabular-nums }
+.mind-receipt > p { text-wrap: balance }
+
+/* The whole marked body selects this row. The adjacent pencil path just quotes it. */
+.mind-pick { position: relative; margin: 0 0 10px }
+.mind-pick-body {
+  display: flex; width: 100%; flex-direction: column; gap: 5px; text-align: left;
+  background: var(--wash); color: var(--ink); padding: 12px 13px 10px;
+  min-height: 94px; border-radius: 11px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.mind-pick-body strong { font-size: 1rem; font-weight: 600 }
+.mind-pick-body span { font-size: .875rem; color: var(--muted) }
+.mind-pick-body .mind-pick-action { margin-top: 4px; padding-right: 76px; color: var(--pine); font-weight: 600 }
+.mind-pick .mind-requote { position: absolute; right: 0; bottom: 0; padding: 0 12px; color: var(--muted); font-size: .8125rem }
+.mind-options { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 3px }
+.mind-options button {
+  flex: 1 0 auto; min-height: 44px; background: var(--air); color: var(--pine);
+  padding: 8px 10px; font-size: .875rem; line-height: 1.45; font-weight: 500; border-radius: 12px;
+}
+.mind-options .mind-all { color: white; background: var(--pine) }
+.mind-options button:active, .mind-pick-body:active { filter: brightness(.95) }
+.mind-has-options .mind-accept-draft {
+  margin: 0 0 3px; border: none; font-size: .8125rem; background: none;
+  color: var(--muted); font-weight: 400; min-height: 44px;
+}
+.mind-offer-note { margin-bottom: 13px; color: var(--muted); font-size: .875rem }
+@media(max-width: 365px) {
+  .mind-options .mind-all { flex-basis: 100% }
+}
+
+.mind-lead { display: block; margin-bottom: .48em; color: var(--ink); font-weight: 580; line-height: 1.65 }
+.mind-example {
+  padding: 11px 14px 13px; margin: -5px 0 16px; background: var(--wash);
+  color: var(--ink); border-radius: 12px; text-align: left; line-height: 1.6;
+}
+.mind-example span { color: var(--water); font-size: .8125rem; font-weight: 500 }
+.mind-example #voiceExample { margin: 4px 0 0; color: var(--ink); font-size: .9375rem }
+.strength-options [data-pref="voice"] { padding: 8px 3px; min-height: 46px; min-width: 0; flex-basis: 0 }
+.mind-activity summary::after { content: '﹢'; padding-left: 6px }
+.mind-activity details[open] > summary::after, details.mind-activity[open] > summary::after { content: '﹣' }
+.mind-result > summary { display: flex; justify-content: space-between; align-items: center }
+.mind-result ol { list-style: none; margin: 3px 0 8px; padding: 0 }
+.mind-result li { display: flex; flex-wrap: wrap; align-items: baseline; position: relative; padding: 0 0 12px 16px }
+.mind-result li:last-child { padding-bottom: 0 }
+.mind-result li::before { content: ''; position: absolute; width: 6px; height: 6px; top: .56em; left: 1px; border-radius: 50%; background: var(--pine) }
+.mind-result li:not(:last-child)::after { content: ''; position: absolute; left: 3px; top: calc(.56em + 10px); bottom: calc(4px - .56em); width: 1px; background: var(--rim) }
+.mind-result li strong { font-size: .875rem; margin-right: 5px }
+.mind-result time { margin-left: auto; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums }
+.mind-result li span { width: 100%; color: var(--muted); font-size: .875rem }
+.mind-result[open] > p { margin-top: 12px; font-size: .8125rem }
+
+.mind-trial {
+  margin: 12px 0 2px; padding: 12px 14px;
+  border-left: 3px solid var(--pine);
+  background: var(--surface);
+  border-radius: 2px 12px 12px 2px;
+}
+.mind-trial p, .mind-buffer { margin: 0; line-height: 1.58; overflow-wrap: anywhere }
+.mind-trial p:first-child { font-weight: 600; font-size: .9375rem }
+.mind-trial p+p { margin: 5px 0 10px; font-size: .875rem; color: var(--muted) }
+.mind-estimate { overflow-wrap: anywhere }
+.mind-estimate dl { margin-bottom: 2px }
+.mind-estimate details { font-size: .875rem }
+.mind-estimate details[open] { margin-bottom: 12px }
+.mind-estimate-set { max-width: 100%; text-align: left }
+.mind-start-trial, .mind-estimate-set {
+  font-size: .875rem; min-height: 44px; padding: 8px 14px;
+  background: var(--pine); color: white; border-radius: 12px;
+}
+.mind-receipt .mind-buffer { color: var(--pine); padding: 8px 0 1px; font-size: .875rem }
+
+.mind-activity .mind-follow-up strong { margin-top: 12px; font-size: .875rem }
+.mind-follow-up p { font-variant-numeric: tabular-nums }
+
+/* An editable local recommendation. Only the explicit footer commits. */
+.mind-balance { overflow-wrap: anywhere }
+.mind-balance h3 { margin: 19px 0 7px; font-size: .9375rem; font-weight: 600; color: var(--ink) }
+.mind-budget,.mind-back-row,.mind-keep > div {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px;
+}
+.mind-budget { color: var(--muted); font-size: .875rem }
+.mind-budget strong { font-variant-numeric: tabular-nums; font-size: 1.1875rem; color: var(--pine) }
+.mind-back-row { margin: 8px 0; border-left: 3px solid var(--clay); padding: 10px 12px; background: var(--surface) }
+.mind-back-row div,.mind-keep span { flex: 1 1 125px; min-width: 0 }
+.mind-back-row strong { display: block; font-size: .984375rem; line-height: 1.55 }
+.mind-balance small { color: var(--muted); font-size: .8125rem; line-height: 1.65 }
+.mind-balance button { min-height: 44px; color: var(--pine); display: flex; align-items: center; gap: 5px; font-size: .9rem }
+.mind-back-row button { font-weight: 600; border-bottom: 1px solid var(--rim) }
+.mind-balance .mind-risk { color: var(--clay); font-weight: 600 }
+.mind-keep { padding-bottom: 10px; border-bottom: 1px solid var(--line) }
+.mind-keep > div { padding: 5px 0; font-size: .9rem; line-height: 1.5 }
+#mindDiscussDay { margin-top: 8px }
+
+.move-day ul { padding:0; margin:12px 0; list-style:none; border-bottom:1px solid var(--line) }
+.move-day li { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:10px 0; border-top:1px solid var(--line); font-weight:570 }
+.move-day li small { flex:none; font-weight:400; color:var(--muted) }
+.move-day, .move-day li { overflow-wrap:anywhere }
+.move-day .duration-options button:last-child { flex:1.4; white-space:nowrap }
+.move-day #moveImpact { color:var(--water); margin-top:14px }
+.move-day [role=alert], .edit-body .remove-one { color:var(--danger) }
+.edit-body .remove-one { min-height:44px; margin-top:20px; font-size:.9rem }
+#sheet #removeOne { background:var(--danger); color:var(--surface) }
+
+/* Wall clocks and a small, explicit action in the existing calendar. */
+.event-editor .event-clock { min-inline-size: 0; margin-inline: 0; padding: 0; border: 0 }
+.event-clock legend { padding: 0; font-size: .9rem; font-weight: 600; margin-bottom: 8px }
+.event-clock div { display: flex; flex-wrap: wrap; gap: 8px }
+.event-clock input[type=date] { flex: 1.5 1 9em; padding-inline: 8px; min-width: 0 }
+.event-clock input[type=time] { flex: 1 1 6.5em; padding-inline: 8px; min-width: 0; color: var(--deep) }
+.event-editor .event-zone { font-size: .825rem; overflow-wrap: anywhere }
+#eventMessage { padding: 8px var(--gutter); margin: 0; color: var(--water); font-size: .875rem; overflow-wrap: anywhere }
+#eventMessage.invalid { color: var(--danger) }
+.event-copy .event-change { min-height: 44px; display: inline-flex; align-items: center; gap: 5px; font-size: .85rem; color: var(--pine) }
+.event-copy .task-fact + .event-change { margin-inline-start: .55em }
+.selectable-ref .event-change { display: none }
+
+      /* A paper-sized reading surface. Shared with the standalone, dependency-free feedback file. */
+.study {
+  display: flex; flex-direction: column; height: 100%; min-height: 0;
+  color: var(--ink); background: var(--paper); overflow-wrap: anywhere; text-align: left;
+}
+.sheet .study { height: 83vh; height: 83dvh; min-height: 0 }
+.study-scroll {
+  flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  padding: 0 var(--gutter) 18px; scroll-padding: 12px;
+}
+.study button { min-height: 44px; font-weight: 500; color: var(--pine); transition: background-color .15s, color .15s }
+.study button:focus-visible, .study textarea:focus-visible { outline: 3px solid var(--water); outline-offset: 2px }
+.study button:active { transform: none; background-color: var(--air) }
+.study [hidden] { display: none !important }
+.study h2 { font-family: var(--song); font-size: clamp(1.38rem,6.4vw,1.72rem); line-height: 1.48; letter-spacing: .025em; font-weight: 600; margin: 15px 0 6px }
+.study h2:focus { outline: none }
+.study-count, .study-prompt, .study-extra, .study-jump {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.study-count { color: var(--muted); font-size: .87rem; font-variant-numeric: tabular-nums; margin-top: 6px }
+.study-count > span { font-weight: 550; letter-spacing: .035em }
+.study .study-overview { text-decoration: underline; text-underline-offset: .26em; text-decoration-color: var(--rim) }
+.study-track { display: flex; gap: 4px }
+.study-track i { border-radius: 3px; height: 4px; background: var(--line); flex: 1 }
+.study-track .current { background: var(--sun) }
+.study-track .filled { background: var(--pine) }
+.study-context { font-size: .9375rem; line-height: 1.65; color: var(--muted); margin: 4px 0 12px }
+.study-request {
+  margin: 12px 0 20px; padding: 0 0 0 12px; border-left: 3px solid var(--pine);
+  color: var(--ink); font-size: 1.0625rem; line-height: 1.68;
+}
+.study-prompt { margin-bottom: 9px; font-size: .9375rem }
+.study-prompt small { font-size: .85rem; color: var(--muted) }
+.study-options { display: grid; gap: 11px }
+.study .study-option {
+  display: grid; grid-template-columns: 25px minmax(0,1fr); gap: 10px; align-items: baseline;
+  background: var(--surface); border: 1px solid var(--rim); border-radius: 15px; padding: 14px;
+  color: var(--ink); text-align: left; font-weight: 400; line-height: 1.65; width: 100%;
+}
+.study .study-option[aria-pressed="true"], .study .study-none[aria-pressed="true"] {
+  background: var(--air); border-color: var(--pine); box-shadow: inset 0 0 0 1px var(--pine);
+}
+.study-letter {
+  display: inline-grid; place-items: center; font-size: .875rem;
+  line-height: 23px; width: 25px; color: var(--pine); font-weight: 600;
+  border-radius: 8px; border: 1px solid var(--rim); position: relative;
+}
+.study-option[aria-pressed="true"] .study-letter { color: white; border-color: var(--pine); background: var(--pine) }
+.study-option[aria-pressed="true"] .study-letter::after {
+  content: ''; position: absolute; border: solid var(--pine); border-width: 0 2px 2px 0; transform: rotate(45deg);
+  left: 8px; top: 28px; width: 5px; height: 10px;
+}
+.study-option[aria-pressed="true"] { min-height: 75px }
+.study-copy, .study-record { display: grid; gap: 7px; min-width: 0 }
+.study-reply { white-space: pre-wrap }
+.study-record { gap: 2px; font-size: .9rem; color: var(--muted); line-height: 1.58 }
+.study-record:not(:first-child) { border-top: 1px solid var(--line); padding-top: 8px }
+.study-record small { font-size: .875rem; font-weight: 500; color: var(--pine) }
+.study-record strong { font-size: 1rem; color: var(--ink); font-weight: 600 }
+.study-replies { display: flex; flex-wrap: wrap; gap: 5px }
+.study-replies span { font-size: .875rem; color: var(--water); border-radius: 7px; padding: 4px 8px; background: var(--wash) }
+.study-extra { margin: 10px 0; font-size: .9375rem; flex-wrap: wrap }
+.study-extra .study-none { padding: 7px 13px; border-radius: 12px; border: 1px solid var(--rim); color: var(--ink) }
+.study-extra .study-none[aria-pressed="true"]::before { content: '✓ '; color: var(--pine) }
+.study-note {
+  display: block; resize: vertical; background: var(--surface); border-radius: 12px; padding: 12px;
+  border: 1px solid var(--rim); width: 100%; line-height: 1.5; font-size: 1rem; color: var(--ink);
+}
+.study-help { display: grid; gap: 3px; font-size: .8125rem; margin: 14px 0 4px; line-height: 1.6; color: var(--muted) }
+.study-foot {
+  padding: 10px var(--gutter) 12px; display: flex; align-items: center; gap: 12px;
+  flex: none; border-top: 1px solid var(--line); background: var(--surface);
+}
+.study-foot button { min-width: 66px; padding: 0 4px }
+.study-foot .study-skip { color: var(--muted) }
+.study-foot .study-primary {
+  color: white; font-weight: 600; background: var(--pine); border-radius: 14px;
+  margin-left: auto; min-width: 36%; padding: 11px 13px;
+}
+.study-foot .study-primary:disabled { opacity: 1; background: var(--mist); color: var(--muted) }
+.study-swallow { width: 88px; height: 60px; object-fit: contain; margin: 4px 0 -16px }
+.study-results { margin: 15px 0; border-top: 1px solid var(--line) }
+.study-results .study-jump {
+  padding: 10px 0; text-align: left; color: var(--ink); border-bottom: 1px solid var(--line);
+  width: 100%; min-height: 52px; font-size: .9375rem;
+}
+.study-jump small { font-size: .8125rem; color: var(--pine); flex-shrink: 0 }
+.study-extra .study-clear, .study-confirm .study-erase { color: var(--danger) }
+.study-confirm { padding: 8px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.study-confirm strong { grid-column: span 2 }
+.study-confirm button { border-radius: 12px; background: var(--air) }
+.study-status { font-size: .9375rem; color: var(--pine) }
+.study-status:not(:empty) { margin: 12px 0 }
+@media (max-width: 360px) {
+  .study .study-option { padding: 11px; gap: 8px }
+  .study-foot { gap: 5px }
+  .study-foot button { min-width: 56px }
+  .study-foot .study-primary { padding: 11px 8px }
+  .study-results .study-jump { flex-wrap: wrap }
+}
+@media (max-height: 480px) {
+  .study-foot { padding-top: 4px; padding-bottom: 5px }
+  .study-count { margin-top: 0 }
+}
+
     </style>
   </head>
   <body>
@@ -2414,8 +2780,17 @@ window.createWeibuDataAdapter = function (base = '/api', extensions = []) {
       'capture',
       'captureContext',
       'editAction',
+      'editItem',
+      'createCalendar',
+      'editCalendar',
+      'cancelCalendar',
+      'retireKnowledge',
       'setPlanningIntensity',
+      'mindControls',
       'schedule',
+      'unschedule',
+      'moveUnit',
+      'deleteAction',
       'resume',
       'reorderPlan',
       ...extensions,
@@ -2436,6 +2811,13 @@ window.createWeibuDataAdapter = function (base = '/api', extensions = []) {
       if (!response.ok) throw Error('暂时无法读取这一周');
       return response.json();
     },
+    async estimateReference(request) {
+      const response = await fetch(root + '/mind-reference', {
+        method: 'POST', credentials:'same-origin', cache:'no-store',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify(request),
+      });
+      return response.ok ? (await response.json()).estimate : null;
+    },
     async commandStatus(opId) {
       const response = await fetch(root + '/command-status?opId=' + encodeURIComponent(opId), {
         cache: 'no-store', credentials: 'same-origin',
@@ -2444,11 +2826,13 @@ window.createWeibuDataAdapter = function (base = '/api', extensions = []) {
       return response.json();
     },
     async command(cmd) {
-      let r = await fetch(root + '/command', {
+      const {type, ...manual} = cmd;
+      const controls = type === 'mindControls';
+      let r = await fetch(root + (controls ? '/mind-controls' : '/command'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify(cmd),
+        body: JSON.stringify(controls ? manual : cmd),
       });
       let v = await r.json();
       if (!r.ok || v.ok === false) throw Error(v.error || '提交失败 (' + r.status + ')');
@@ -2601,6 +2985,7 @@ function businessClock() {
   return {
     groupTitle: a.standalone ? '' : item?.title ?? '',
     itemDue: a.standalone ? null : item?.due_at ?? item?.dueAt ?? null,
+    progress: item?.progress ?? '',
     stageTitle: stage?.title ?? stage?.outcome ?? '',
     stageDue: stage?.dueAt ?? null,
     stageTarget: stage?.target_date ?? stage?.targetDate ?? null,
@@ -2643,7 +3028,8 @@ function projectBusiness(payload) {
     dateOf = (p) => p.date ?? p.day ?? p.planDate ?? p.plan_date,
     done = (a) => ['done', 'completed'].includes(String(a.status).toLowerCase()),
     groupMap = new Map(items.map((t) => [String(t.id), { id: String(t.id), title: title(t) }])),
-    all = new Map(actions.map((a) => [aid(a), a]));
+    all = new Map(actions.map((a) => [aid(a), a])),
+    editableItems = new Set(items.filter(t=>['active','suspended'].includes(t.status)).map(t=>String(t.id)));
   const byDay = {}, orders = {},
     seen = new Set();
   let baselineCount = 0;
@@ -2665,6 +3051,7 @@ function projectBusiness(payload) {
     unit: unit ?? a.unitId ?? a.unit_id ?? null,
     groupId: tid(a),
     standalone: a.standalone === true,
+    progressTarget: raw.mind && editableItems.has(tid(a)) ? tid(a) : null,
     note: String(a.note ?? a.notes ?? ''),
     ...actionContext(a, items, Array.isArray(raw.stages) ? raw.stages : []),
   });
@@ -2739,6 +3126,7 @@ function projectBusiness(payload) {
   }
   const pendingSubject = (item,decision) => ({
     id:String(item.id), title:title(item), refType:'group', pendingItem:true,
+    progress:item.progress, progressTarget:raw.mind && editableItems.has(String(item.id)) ? String(item.id) : null,
     outcome:item.outcome || '', itemDue:item.dueAt ?? item.due_at,
     holdReason:item.hold_reason ?? item.holdReason ?? '', paused:!decision,
     decisionState:decision?.status, question:decision?.question,
@@ -2798,17 +3186,18 @@ function projectBusiness(payload) {
                 ? x.time
                 : '时间待定';
     if (!schedules[d]) schedules[d] = [];
+    const interval=raw.mind?.eventIntervals?.[x.id];
     schedules[d].push({
       id: String(x.id),
       title: title(x),
       time,
       location: typeof x.location === 'string' ? x.location : '',
       note: typeof x.note === 'string' ? x.note : '',
-      startAt: x.startAt ?? null,
-      endAt: x.endAt ?? null,
+      startAt: interval?.startAt ?? x.startAt ?? null,
+      endAt: interval?.endAt ?? x.endAt ?? null,
       allDay: x.allDay === true,
       constraint: x.constraint ?? null,
-      timeZone: x.timeZone ?? raw.timeZone ?? null,
+      timeZone: interval?.timeZone ?? x.timeZone ?? raw.timeZone ?? null,
     });
   }
   const validMark = v => typeof v === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '';
@@ -2880,6 +3269,8 @@ function projectBusiness(payload) {
         confirmed: x.confirmed === 1 || x.confirmed === true,
         changedAt: typeof x.changedAt === 'string' ? x.changedAt : '',
         scope: typeof x.scope === 'string' ? x.scope : '',
+        version: Number.isInteger(x.version) ? x.version : null,
+        validUntil: typeof x.validUntil === 'string' ? x.validUntil : '',
         evidence: typeof x.evidence === 'string' ? x.evidence : '',
         strategy: typeof x.strategy === 'string' ? x.strategy : '',
       })),
@@ -3073,7 +3464,7 @@ function actionField(t, key, label, value) {
 
 function actionLinks(t, connected) {
   const editable = editableAction(t);
-  const edit = editable ? `<button type="button" class="task-edit-detail" data-detail-edit="${esc(t.id)}"
+  const edit = editable ? `<button type="button" class="task-edit-detail" data-detail-edit="${esc(t.id)}"${t.min==null?' data-unestimated':''}
     aria-label="编辑待办">${icon('edit', 16)}编辑</button>` : '';
   const relation = connected && t.groupId && t.groupTitle && !t.standalone;
   // A column or a similar title is not evidence of work to show. Inspect
@@ -3092,8 +3483,12 @@ function actionLinks(t, connected) {
   ].filter(([absent]) => absent).map(([,key,text,label]) =>
     `<button data-field="${key}" data-owner="${esc(t.id)}" class="empty-field" aria-label="补充${label}">
       ${icon('add',14)}${text}</button>`).join('') : '';
-  if (!subject && !edit) return '';
-  return `<div class="detail-actions">${subject}${missing}${edit}</div>`;
+  const progress = t.progressTarget && connected ? `<button type="button" class="task-edit-detail" data-mind-progress="${esc(t.progressTarget)}">${icon('edit',16)}${t.progress?'更新进展':'记下进展'}</button>` : '';
+  const move = editable && connected && t.unit && canReschedule(t.unit,t.id)
+    ? `<button type="button" class="task-edit-detail" data-reschedule="${esc(t.unit)}" data-for-action="${esc(t.id)}"
+       aria-label="调整日期，${esc(t.title)}">${icon('plan',16)}改期</button>` : '';
+  if (!subject && !edit && !progress && !move) return '';
+  return `<div class="detail-actions">${subject}${missing}${move}${edit}${progress}</div>`;
 }
 
 function taskInfo(t, { edit = false, showTime = true, showDetails = true,
@@ -3149,6 +3544,7 @@ function taskInfo(t, { edit = false, showTime = true, showDetails = true,
   const metadata = meta.length ? `<span class="plan-card-meta">${meta.join(' · ')}</span>` : '';
   if (t.stageTitle && !validDeadline(t.stageDue) && !validDeadline(t.stageTarget))
     details.push(`<p><span>所属阶段</span>${esc(t.stageTitle)}</p>`);
+  if (t.progress) details.push(`<p><span>最近进展</span>${esc(t.progress)}</p>`);
   if (t.prerequisites) details.push(`<p><span>前置条件</span>${esc(t.prerequisites)}</p>`);
   if (t.note) details.push(actionField(t, 'Note', '备注', t.note));
   if (hasCriterion) details.unshift(actionField(t, 'Criterion', '完成标准', criterion));
@@ -3172,11 +3568,15 @@ function taskInfo(t, { edit = false, showTime = true, showDetails = true,
   </div>`;
 }
 
-function eventInfo(event) {
+function eventInfo(event,calendarDay) {
+  const edit = Number.isInteger(calendarDay) && event.startAt && event.endAt && event.timeZone &&
+    window.weibuDataAdapter?.commands?.includes('editCalendar');
   return `<div class="event-info">
     <time>${esc(event.time)}</time>
     <div class="event-copy"><strong>${esc(event.title)}</strong>
       ${event.location ? `<span class="task-fact fact-location">地点 · ${esc(event.location)}</span>` : ''}
+      ${edit ? `<button type="button" class="event-change" data-event-day="${calendarDay}"
+        data-edit-event="${esc(event.id)}" aria-label="编辑日程，${esc(event.title)}">${icon('edit',14)}编辑日程</button>` : ''}
       ${event.note ? `<details class="event-detail"><summary>详情</summary><p>${esc(event.note)}</p></details>` : ''}
     </div>
   </div>`;
@@ -4902,7 +5302,7 @@ function emptyToday() {
 }
 
 function today() {
-  if (!tasks().length) return riverView([]) + relatedSubjects([],true) + emptyToday();
+  if (!tasks().length) return riverView([]) + relatedSubjects([],true) + emptyToday() + mindDayRow(0);
   const folds = todayFolds();
   const core = goalCount();
   const next = tasks().findIndex(t => !t.done);
@@ -4915,6 +5315,7 @@ function today() {
         <h2 id="today-heading">${header}${met ? targetSeal() : ''}</h2>
         ${pocketProgress(folds)}
       </div>
+      ${mindDayRow(0)}
       <div class="todo-list"><svg class="vine-svg" aria-hidden="true"></svg>${list}${!core ? letterButton(6) : ''}</div>
     </section>`;
 }
@@ -5026,7 +5427,7 @@ function timetable(d) {
     <div class="time-labels"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
   </div>` : '';
   const rows = events.map(({event,overlap}) => `<div class="event${overlap ? ' parallel' : ''}"
-      ${ref(event.id,event.title,'event',d)}>${eventInfo(event)}</div>`).join('');
+      ${ref(event.id,event.title,'event',d)}>${eventInfo(event,d)}</div>`).join('');
   return `<section class="calendar-times schedule-block" aria-label="现实日程">
     ${rail}${rows}${lanes.length > 1 ? '<p class="parallel-key">朱色时段有日程重叠</p>' : ''}
   </section>`;
@@ -5053,6 +5454,7 @@ function calendarView() {
       ${dayEvents(d).length ? timetable(d) :
         d < 0 || d > 6 ? '<p class="week-limit">日程只显示从今天起的七天</p>' : ''}
       <section class="action-block">
+        ${mindDayRow(d)}
         ${actions.length ? dayOrder(actions,d) :
           !directions.length ? `<p class="empty">${fallback}</p>` : ''}
       </section>
@@ -5830,6 +6232,30 @@ function knowledgeDate(value) {
       timeZone:businessSnapshot.raw.timeZone || 'Asia/Shanghai'}).format(stamp) + ' 更新';
   } catch { return ''; }
 }
+function preferenceScope(value) {
+  if (value==='all') return '全局';
+  if (value==='planning') return '规划';
+  return value || '';
+}
+function preferenceEnd(value) {
+  if (!value) return '';
+  const point=new Date(value), zone=businessSnapshot?.raw?.timeZone;
+  if (zone && Number.isFinite(+point) && /(?:Z|[+-]\d\d:\d\d)$/.test(value)) {
+    try {
+      const stamp=new Intl.DateTimeFormat('zh-CN',{
+        timeZone:zone,year:'numeric',month:'long',day:'numeric',
+        hour:'2-digit',minute:'2-digit',hourCycle:'h23',
+      }).format(point);
+      return '失效时间 '+stamp;
+    } catch {} // Preserve the UTC offset if an old WebView lacks this timezone.
+  }
+  const stamp = String(value).replace('T',' ').replace(/:00(?:\.0+)?([+-]\d\d:\d\d|Z)$/, ' $1');
+  return '失效时间 '+stamp.replace(/ ([+-]\d\d:\d\d)$/,' UTC$1').replace(/ Z$/,' UTC');
+}
+function preferenceMeta(pref) {
+  return [preferenceScope(pref.scope),pref.version && '第 '+pref.version+' 版',
+    preferenceEnd(pref.validUntil)].filter(Boolean).join(' · ');
+}
 function preferenceCard(pref) {
   const label = pref.title || pref.text || '';
   const manual = ['用户直接修改','用户直接编辑'].includes(pref.evidence);
@@ -5840,6 +6266,7 @@ function preferenceCard(pref) {
       <span class="preference-origin${pref.source === 'inferred' ? ' inference' : ''}">${preferenceSource(pref)}</span>
     </div>
     <h3>${esc(label)}</h3>
+    ${preferenceMeta(pref) ? `<p class="pref-scope">${esc(preferenceMeta(pref))}</p>` : ''}
     ${reason}
     ${pref.strategy ? `<p class="preference-evidence"><span>规划时，微步会这样做</span>${esc(pref.strategy)}</p>` : ''}
     <div class="knowledge-end">
@@ -7282,6 +7709,343 @@ function openGoalEditor() {
   };
 }
 
+      // Start only from the current complete order, never an old receipt or a
+// guessed parent. The backend owns membership, protection and the revision.
+function livePlacement(unit, action) {
+  if (!businessSnapshot || !unit) return null;
+  for (const [day, order] of Object.entries(businessSnapshot.orders)) {
+    const group = order.groups.find(g=>g.id===unit);
+    if (group && group.members.some(t=>t.id===action)) return {day,group};
+  }
+  return null;
+}
+
+function canReschedule(unit,action) {
+  const current = livePlacement(unit,action);
+  const commands = window.weibuDataAdapter.commands;
+  return current && current.day>=businessSnapshot.today && !current.group.locked &&
+    commands?.includes('moveUnit') && commands.includes('unschedule');
+}
+
+function bindRescheduling() {
+  document.querySelectorAll('#page [data-reschedule]').forEach(button=>{
+    button.onclick = () => {
+      if (selection || activeDialog || businessBusy) return;
+      const {reschedule,forAction} = button.dataset;
+      if (canReschedule(reschedule,forAction)) changeActionDay(reschedule,forAction);
+    };
+  });
+}
+
+function changeActionDay(unitId,id) {
+  const original = livePlacement(unitId,id);
+  const {revision,today} = businessSnapshot;
+  const adapter = window.weibuDataAdapter;
+  const {day:source,group} = original;
+  const many = group.members.length>1;
+  const next = source===today ? dateKey(1) : today;
+  const available = [0,1,2].filter(i=>dateKey(i)!==source);
+  const due = group.members.map(t=>t.itemDue || t.actionDue).filter(validDeadline)
+    .map(v=>v.slice(0,10)).sort()[0];
+  const info = group.members.map(t=>
+    `<li>${esc(t.title)}<small>${esc(taskDuration(t))}</small></li>`).join('');
+  openSheet(many ? '整组改期' : '调整日期',`<div class="panelbody move-day">
+    <p>原安排在 ${esc(source)}${group.base?'，属于基本目标':''}。</p>
+    <ul>${info}</ul>
+    <div class="edit-field">
+      <label for="moveDate">${many ? '这组行动一起移到' : '移到'}</label>
+      <input type="date" id="moveDate" value="${esc(next)}" min="${esc(today)}" max="9998-12-31" required>
+      <div class="duration-options" role="group" aria-label="选择新安排">
+        ${available.map(i=>`<button type="button" data-move-day="${dateKey(i)}">${['今天','明天','后天'][i]}</button>`).join('')}
+        <button type="button" data-move-day="">待安排</button>
+      </div>
+    </div>
+    <p id="moveImpact" role="status"></p>
+    <p id="moveError" role="alert" hidden></p>
+    </div><div class="panel-actions">
+      <button id="moveCancel">保留原安排</button>
+      <button id="moveSave" class="primary">确认改期</button>
+    </div>`,'move-day');
+  const input = $('#moveDate'), save = $('#moveSave'), error = $('#moveError');
+  const choices = [...document.querySelectorAll('#sheet [data-move-day]')];
+  const fresh = () => businessSnapshot.revision===revision && businessSnapshot.today===today &&
+    window.weibuDataAdapter===adapter && canReschedule(unitId,id);
+  let back = false;
+  function fail(message) {
+    error.textContent = message;
+    error.hidden = false;
+    save.disabled = true;
+    return false;
+  }
+  function preview() {
+    const day = back ? null : input.value;
+    choices.forEach(b=>b.setAttribute('aria-pressed',String(back ? !b.dataset.moveDay : day && day===b.dataset.moveDay)));
+    save.textContent = back ? '退回待安排' : many ? '整组改期' : '确认改期';
+    const impact = $('#moveImpact');
+    impact.textContent = '';
+    if (!fresh()) return fail('计划有变化，请关闭后重新查看。');
+    if (!back && (!day || day<today || !input.checkValidity())) return fail('请选择今天或之后的日期。');
+    if (day===source) return fail('这就是原来的日期。');
+    if (day && businessSnapshot.directions.some(row=>row.date===day))
+      return fail('这天已有推进方向，请另选一天。');
+    const notes = [];
+    if (back) notes.push(many?'保留每条待办，之后可以分开安排。':'保留待办，之后可以再排。');
+    else {
+      const offset = (Date.parse(day)-Date.parse(today))/86400000;
+      const {groups,floor,base,total,cap,unknown} = mindDayInfo(offset);
+      if (groups>=8) return fail('这天已经排满 8 组，请另选一天。');
+      notes.push(floor!=null && groups<floor && base===groups ?
+        '按这天的设置，加入基本目标。' : '放在这天已有行动的末尾。');
+      if (due && day>due) notes.push('新安排会晚于原截止日 '+due+'。');
+      if (cap!=null) {
+        const sum = total+group.members.reduce((n,t)=>n+(t.min??0),0);
+        if (sum>cap) notes.push('预计超出可用时间 '+(sum-cap)+' 分钟。');
+        else if (unknown || group.members.some(t=>t.min==null)) notes.push('还有未估时的行动。');
+      }
+    }
+    if (group.base) notes.push('原日期的基本行动会少一组。');
+    if (due) notes.push('截止日不变。');
+    impact.textContent = notes.join('');
+    error.hidden = true;
+    save.disabled = false;
+    return true;
+  }
+  for (const b of choices) b.onclick = () => {
+    if (sheetWriting) return;
+    back = !b.dataset.moveDay;
+    input.value = b.dataset.moveDay;
+    preview();
+  };
+  input.oninput = input.onchange = () => { back=false; preview(); };
+  $('#moveCancel').onclick = () => closeSheet(true);
+  save.onclick = async () => {
+    if (sheetWriting || businessBusy || !preview()) return;
+    const day = back ? null : input.value;
+    const unlock = lockSheet(save,'保存中…');
+    try {
+      await commandBusiness(day?'moveUnit':'unschedule', day?{unitId,day}:{unitId});
+      if (save.isConnected) closeSheet(true);
+      renderUpdates();
+      notify(day?'已移到 '+day:'已退回待安排，待办还在');
+    } catch(e) {
+      if (!save.isConnected) return;
+      unlock();
+      if (preview()) {
+        error.textContent = e.message || '没能确认这次修改，请重试。';
+        error.hidden = false;
+      }
+    }
+  };
+  preview();
+}
+
+// A removal is scoped to a single independent to-do. Moving an entire
+// group or deleting a project requires its own, fully described action.
+function canRemoveSingle(task) {
+  if (!task.standalone || !editableAction(task) || task.overdueDay ||
+      !window.weibuDataAdapter.commands?.includes('deleteAction')) return false;
+  if (!task.unit) return true;
+  const saved = livePlacement(task.unit,task.id);
+  return saved && saved.day>=businessSnapshot.today && !saved.group.locked && saved.group.members.length===1;
+}
+
+function addRemoveControl(sheet,task,revision) {
+  const control = document.createElement('button');
+  control.type = 'button';
+  control.className = 'remove-one';
+  control.textContent = '删除这条待办';
+  control.onclick = () => {
+    if (businessBusy || sheetWriting || (confirmClose && !confirmClose())) return;
+    if (revision!==businessSnapshot.revision || !canRemoveSingle(task))
+      return notify('待办有变化，请关闭后重新查看。');
+    const original = livePlacement(task.unit,task.id);
+    const today = businessSnapshot.today, adapter = window.weibuDataAdapter;
+    openSheet('删除待办',`<div class="panelbody move-day">
+      <p><strong>${esc(task.title)}</strong></p>
+      <p>${original ? '也会从 '+esc(original.day)+' 的安排中移除。' : ''}删除后无法在页面恢复。</p>
+      <p role="alert" id="removeError" hidden></p>
+      </div><div class="panel-actions">
+        <button id="keepOne">保留待办</button><button class="primary" id="removeOne">确认删除</button>
+      </div>`,'remove-one');
+    $('#keepOne').onclick = () => closeSheet(true);
+    const save = $('#removeOne');
+    save.onclick = async () => {
+      if (businessBusy || sheetWriting) return;
+      const unlock = lockSheet(save,'删除中…');
+      try {
+        if (revision!==businessSnapshot.revision || today!==businessSnapshot.today ||
+            adapter!==window.weibuDataAdapter || !canRemoveSingle(task))
+          throw Error('待办有变化，请关闭后重新查看。');
+        await commandBusiness('deleteAction',{actionId:task.id});
+        if (save.isConnected) closeSheet(true);
+        renderUpdates();
+        notify('已删除这条待办');
+      } catch(e) {
+        if (!save.isConnected) return;
+        unlock();
+        $('#removeError').textContent=e.message;
+        $('#removeError').hidden=false;
+      }
+    };
+  };
+  sheet.querySelector('.edit-body').append(control);
+}
+
+      // A timetable row may be only today's slice. Edits always address the
+// original event. Keep wall clocks in its own zone until the server checks
+// that the selected civil times exist and are unambiguous.
+function bindEventEditor() {
+  document.querySelectorAll('#page [data-new-event],#page [data-edit-event]').forEach(b=>{
+    b.onclick = () => {
+      if (selection || activeDialog || businessBusy || !b.isConnected) return;
+      const d = Number(b.dataset.newEvent ?? b.dataset.eventDay);
+      const event = dayEvents(d).find(x=>x.id===b.dataset.editEvent);
+      if (b.dataset.editEvent && !event) return notify('日程有变化，请重新查看。');
+      eventForm(dateKey(d),event);
+    };
+  });
+}
+
+function eventForm(day,event) {
+  const {today,revision,raw} = businessSnapshot;
+  const adapter = window.weibuDataAdapter;
+  const zone = event?.timeZone || raw.timeZone;
+  const dateFields = (key,label,at) => `<fieldset class="edit-field event-clock">
+    <legend>${label}</legend>
+    <div>
+      <input type="date" aria-label="${label}日期" id="${key}Date" min="1000-01-01" max="9998-12-31"
+        value="${esc(at ? at.slice(0,10) : day)}" required>
+      <input type="time" aria-label="${label}时间" id="${key}Time" value="${esc(at?.slice(11,16) || '')}" required>
+    </div>
+  </fieldset>`;
+  openSheet(event ? '编辑日程' : '记日程',`<div class="panelbody edit-body event-editor">
+    <div class="edit-field">
+      <label for="eventTitle">日程名称</label>
+      <textarea id="eventTitle" rows="1" required placeholder="例如，选题会"></textarea>
+    </div>
+    ${dateFields('start','开始',event?.startAt)}
+    ${dateFields('end','结束',event?.endAt)}
+    <p class="event-zone">${zone==='Asia/Shanghai'?'北京时间':'时区 · '+esc(zone)}${event && event.startAt.slice(0,10)!==event.endAt.slice(0,10)
+      ? '。这是跨天日程，修改会更新整场。':''}</p>
+    <div class="edit-field">
+      <label for="eventWhere">地点<small>选填</small></label>
+      <textarea id="eventWhere" rows="1" maxlength="300"></textarea>
+    </div>
+    <div class="edit-field">
+      <label for="eventNote">备注<small>选填</small></label>
+      <textarea id="eventNote" rows="2" maxlength="2000"></textarea>
+    </div>
+    ${event && adapter.commands?.includes('cancelCalendar') ?
+      '<button type="button" id="eventRemove" class="remove-one">取消这场日程</button>' : ''}
+    </div>
+    <p id="eventMessage" role="status" hidden></p>
+    <div class="panel-actions">
+      <button id="eventBack">返回</button>
+      <button id="eventSave" class="primary">保存日程</button>
+    </div>`,'calendar-editor');
+  const title=$('#eventTitle'), place=$('#eventWhere'), note=$('#eventNote');
+  let message=$('#eventMessage');
+  const remove=$('#eventRemove'), back=$('#eventBack'), save=$('#eventSave');
+  title.value=event?.title || '';
+  place.value=event?.location || '';
+  note.value=event?.note || '';
+  const start=$('#startDate'), end=$('#endDate');
+  const values = () => ({
+    title:title.value.trim(),location:place.value.trim()||null,note:note.value.trim()||null,
+    startsLocal:start.value+'T'+$('#startTime').value,endsLocal:end.value+'T'+$('#endTime').value,
+  });
+  const initial=values();
+  const changed = () => Object.fromEntries(Object.entries(values()).filter(([key,v])=>v!==initial[key]));
+  const dirty = () => Object.keys(changed()).length>0;
+  const fresh = () => businessSnapshot.revision===revision && businessSnapshot.today===today &&
+    window.weibuDataAdapter===adapter;
+  const notice = (text,problem=false) => {
+    message.textContent=text;
+    message.hidden=!text;
+    message.classList.toggle('invalid',problem);
+  };
+  const fields = [...document.querySelectorAll('.event-editor input,.event-editor textarea')];
+  function refresh() {
+    const touched=dirty(), {startsLocal:a,endsLocal:b}=values();
+    const missing = fields.some(el=>!el.validity.valid) || !title.value.trim();
+    // Preserve a sub-minute or repeated-time interval if only text changed.
+    const timeChanged = !event || a!==initial.startsLocal || b!==initial.endsLocal;
+    const stale = !fresh();
+    const invalid = !missing && timeChanged && b<=a;
+    save.disabled = stale || !touched || missing || invalid;
+    if (remove) remove.disabled=touched || stale;
+    back.textContent=touched ? '放弃修改' : '返回';
+    let hint='';
+    if (stale) hint='记录有变化，请关闭后重新打开。';
+    else if (invalid) hint='结束要晚于开始。跨天时请改结束日期。';
+    else if (!missing && (end.value<today || start.value>dateKey(6)))
+      hint='日程在当前七天之外，保存后暂时不会显示。';
+    notice(hint,stale||invalid);
+    return !save.disabled;
+  }
+  confirmClose = () => {
+    if (!dirty()) return true;
+    notice('还有未保存的修改，请点保存或放弃修改。',true);
+    return false;
+  };
+  let lastStart = start.value;
+  for (const el of fields) el.oninput=el.onchange=()=>{
+    if (el===start && start.value && start.checkValidity()) {
+      if (end.value===lastStart) end.value=start.value;
+      lastStart=start.value;
+    }
+    refresh();
+  };
+  back.onclick=()=>closeSheet(true);
+  const commit = async (kind,payload,button) => {
+    if (sheetWriting || businessBusy) return;
+    if (!fresh()) return notice('记录有变化，请关闭后重新打开。',true);
+    const unlock = lockSheet(button);
+    try {
+      await commandBusiness(kind,payload);
+      if (!button.isConnected) return;
+      closeSheet(true);
+      renderUpdates();
+      const cancel=kind==='cancelCalendar';
+      if (!cancel && zone===raw.timeZone) {
+        const offset=(Date.parse(payload.startsLocal?.slice(0,10)||day)-Date.parse(today))/86400000;
+        if (offset>=0 && offset<=6) jumpPlanDay(offset);
+      }
+      notify(cancel?'已取消这场日程':'日程已保存');
+    } catch (e) {
+      if (!button.isConnected) return;
+      unlock();
+      if (save.isConnected) refresh();
+      notice(!fresh()?'记录已更新，请重新查看。':e.unverified?'还没确认保存结果，请重试或重新查看。':
+        e.message||'请核对日程时间。',true);
+    }
+  };
+  save.onclick=()=>{
+    if (sheetWriting || !refresh()) return;
+    const payload=event ? {calendarId:event.id,...changed()} : values();
+    if (!event) for (const key of ['note','location']) if (payload[key]==null) delete payload[key];
+    if ('startsLocal' in payload || 'endsLocal' in payload) payload.timezone=zone;
+    commit(event?'editCalendar':'createCalendar',payload,save);
+  };
+  if (remove) remove.onclick=()=>{
+    if (!fresh()) return notice('记录有变化，请关闭后重新打开。',true);
+    if (dirty() || sheetWriting) return;
+    const interval=proposalInterval(event.startAt,event.endAt) || event.startAt+' – '+event.endAt;
+    openSheet('取消日程',`<div class="panelbody move-day">
+      <p><strong>${esc(event.title)}</strong></p>
+      <p>${esc(interval)}</p>
+      <p>整场日程会从规划中移除，已有待办不变。</p></div>
+      <p id="eventMessage" role="alert" hidden></p>
+      <div class="panel-actions"><button id="keepEvent">保留日程</button>
+      <button id="cancelEvent" class="primary">确认取消日程</button></div>`,'calendar-editor');
+    message=$('#eventMessage');
+    const yes=$('#cancelEvent');
+    $('#keepEvent').onclick=()=>closeSheet(true);
+    yes.onclick=()=>commit('cancelCalendar',{calendarId:event.id},yes);
+  };
+  refresh();
+}
+
       // A single thread across the last week, current plan and pending pool.
 // Join by item ID only. A shared title or nearby date never proves a link.
 function itemThread(groupId) {
@@ -7637,6 +8401,7 @@ async function toggleAction(button) {
   const mark = focusCheck(task.id);
   if (mark?.getAttribute('aria-pressed') === 'true') {
     mark.querySelector('.checkmark').classList.add('just-checked');
+    offerMindResult(task,mark);
     if (!before.has(task.unit) && completedUnits().has(task.unit)) {
       document.querySelectorAll('.fold-strip .lit').forEach(el => {
         if (el.dataset.unit === task.unit) el.classList.add('just-grown');
@@ -7679,6 +8444,9 @@ function bindPage() {
   bindMatrix();
   const settingsButton = $('#settings');
   if (settingsButton) settingsButton.onclick = settings;
+  bindMindDay();
+  bindRescheduling();
+  bindEventEditor();
   const jump = $('[data-return-today]');
   if (jump) jump.onclick = returnToday;
   const chat = $('[data-open-chat]');
@@ -8013,6 +8781,7 @@ function openSheet(title, inner, kind) {
   sheet.removeAttribute('aria-busy');
   delete sheet.dataset.panel;
   delete sheet.dataset.readTop;
+  sheet.classList.remove('reading-material');
   sheet.classList.toggle('chat-sheet', chat);
   sheet.classList.toggle('letter-sheet', kind === 'letter');
   overlay.classList.toggle('letter-open', kind === 'letter');
@@ -8050,7 +8819,7 @@ function closeSheet(force = false) {
   }
   $('#overlay').classList.remove('open');
   $('#overlay').classList.remove('chat-open', 'keyboard', 'letter-open');
-  $('#sheet').classList.remove('chat-sheet', 'letter-sheet');
+  $('#sheet').classList.remove('chat-sheet', 'letter-sheet', 'reading-material');
   releaseEdit();
   $('#sheet').removeAttribute('aria-busy');
   $('#sheet').textContent = '';
@@ -8074,7 +8843,8 @@ window.weibuBack = function () {
   if (releaseOrder()) return true;
   if (activeDialog) {
     if (sheetWriting) return true;
-    if (activeDialog === 'chat' && $('#sheet').dataset.panel) showChatPanel();
+    if (activeDialog === 'chat' && $('#sheet').classList.contains('reading-material')) $('#mindCancel')?.click();
+    else if (activeDialog === 'chat' && $('#sheet').dataset.panel) showChatPanel();
     else if ($('#back')) {
       if (!confirmClose || confirmClose()) $('#back').click();
     }
@@ -8219,17 +8989,35 @@ function resumeSubject(t) {
   };
 }
 
-function editorFields() {
+function editorFields(addToDay, standalone) {
+  const adding = addToDay!==undefined;
+  const due = adding || standalone ? `<div class="edit-field">
+      <label for="editDue">行动截止日<small>选填，不改变计划日</small></label>
+      <input id="editDue" type="date" min="1000-01-01" max="9998-12-31">
+      <small class="mind-destination" id="dueTime" hidden></small>
+    </div>` : '';
+  const criterion = `<div class="edit-field">
+      <label for="editCriterion">完成标准<small>选填</small></label>
+      <textarea id="editCriterion" rows="1" placeholder="做到什么程度算完成？"></textarea>
+    </div>`;
+  const note = `<div class="edit-field">
+      <label for="editNote">备注<small>选填</small></label>
+      <textarea id="editNote" rows="1" placeholder="补充材料、地点或步骤"></textarea>
+    </div>`;
   return `<div class="panelbody edit-body">
     <div class="edit-field">
       <label for="editTitle">行动名称</label>
       <textarea id="editTitle" rows="1" required aria-describedby="titleError" placeholder="想做哪件事？"></textarea>
       <p id="titleError" class="field-error" role="alert" hidden>请填写行动名称。</p>
     </div>
-    <div class="edit-field">
-      <label for="editCriterion">完成标准<small>选填</small></label>
-      <textarea id="editCriterion" rows="1" placeholder="做到什么程度算完成？"></textarea>
-    </div>
+    ${!adding ? '' : `<div class="edit-field">
+      <div class="duration-options" role="group" aria-label="保存到">
+        <button type="button" id="quickToday" aria-pressed="${addToDay}" ${addToDay?'':'disabled'}>今天</button>
+        <button type="button" id="quickLater" aria-pressed="${!addToDay}">待安排</button>
+      </div>
+      <small class="mind-destination" id="quickDestination" role="status"></small>
+    </div>`}
+    ${adding ? '' : criterion}
     <div class="edit-field">
       <label for="editMin">预计用时<small>留空表示待定</small></label>
       <div class="time-line">
@@ -8241,10 +9029,7 @@ function editorFields() {
       </div>
       <p id="minError" class="field-error" role="alert" hidden>请输入大于 0 的整数分钟，或留空表示待定。</p>
     </div>
-    <div class="edit-field">
-      <label for="editNote">备注<small>选填</small></label>
-      <textarea id="editNote" rows="1" placeholder="补充材料、地点或步骤"></textarea>
-    </div>
+    ${adding ? `<details class="mind-more-fields"><summary>补充截止日、完成标准或备注</summary>${due}${criterion}${note}</details>` : due + note}
   </div>
   <p class="edit-warning" id="editWarning" role="status" hidden></p>`;
 }
@@ -8274,14 +9059,29 @@ function positionField(sheet, anchor, control) {
 function editTask(id, field = null, origin = null) {
   const task = [...tasks(), ...Object.values(future).flat(), ...pool].find(x => x.id === id);
   if (!task || !editableAction(task)) return;
+  taskForm(task,field,origin);
+}
+
+function openNewTask() {
+  if (businessSnapshot && window.weibuDataAdapter.commands?.includes('mindControls')) taskForm(null);
+}
+
+function taskForm(existing,field=null,origin=null) {
+  const creating = existing===null;
+  const task = existing ?? {title:'',min:null};
+  const id = task.id;
   const revision = businessSnapshot.revision;
   const day = businessSnapshot.today;
+  const room = creating && mindDayInfo(0).groups<8;
+  let today = room;
   dismissNotice('edit');
   const anchor = origin?.getBoundingClientRect();
   const single = field && editLabels[field] && anchor;
-  openSheet(single ? editLabels[field] : '编辑待办', editorFields(), 'edit');
+  openSheet(single ? editLabels[field] : creating ? '记待办' : '编辑待办', editorFields(creating?room:undefined,task.standalone), 'edit');
   const sheet = $('#sheet');
   sheet.dataset.mode = single ? 'field' : 'action';
+  if (!single && !creating && task.standalone && canRemoveSingle(task))
+    addRemoveControl(sheet,task,revision);
   if (single) {
     $('#overlay').classList.add('field-open');
     for (const row of sheet.querySelectorAll('.edit-field'))
@@ -8296,9 +9096,21 @@ function editTask(id, field = null, origin = null) {
   criterion.value = task.criterion || '';
   min.value = task.min ?? '';
   note.value = task.note || '';
+  const due = $('#editDue');
+  if (due) {
+    due.value = (task.actionDue || '').slice(0,10);
+    if (task.actionDue?.includes('T')) {
+      $('#dueTime').hidden = false;
+      $('#dueTime').textContent = '改日期会保留原截止时刻 ' + task.actionDue.slice(11);
+    }
+    due.oninput = () => validate();
+  }
+  const originalDay = due?.value;
   const initial = { title: title.value, criterion: criterion.value, note: note.value };
   function changes() {
     const patch = {};
+    if (due && due.value !== originalDay)
+      patch.dueAt = due.value ? due.value + (task.actionDue || '').slice(10) : null;
     if (title.value !== initial.title) patch.title = title.value;
     if (criterion.value !== initial.criterion) patch.completionCriterion = criterion.value || null;
     if (note.value !== initial.note) patch.note = note.value;
@@ -8334,8 +9146,8 @@ function editTask(id, field = null, origin = null) {
     }
     document.querySelectorAll('[data-min]').forEach(b =>
       b.setAttribute('aria-pressed', String(Number(b.dataset.min) === min.valueAsNumber && validMin)));
-    save.disabled = !dirty();
-    return validTitle && validMin;
+    save.disabled = !dirty() || (due && !due.validity.valid);
+    return validTitle && validMin && (!due || due.validity.valid);
   }
   for (const el of [title, criterion, note, min]) {
     if (el !== min) size(el);
@@ -8350,6 +9162,23 @@ function editTask(id, field = null, origin = null) {
     min.value = b.dataset.min;
     min.oninput();
   });
+  if (creating) {
+    $('.mind-more-fields').ontoggle = () => {
+      if (criterion.isConnected) [criterion,note].forEach(size);
+    };
+    const choose = placeToday => {
+      today = placeToday && room;
+      $('#quickToday').setAttribute('aria-pressed',String(today));
+      $('#quickLater').setAttribute('aria-pressed',String(!today));
+      save.textContent = today?'加入今天':'先记下';
+      $('#quickDestination').textContent = today ? '手动记到今天，无需连接 AI。'
+        : (room?'':'今天已排满 8 组。')+'可在「规划 → 未定待办」里安排日期。';
+    };
+    $('#quickToday').onclick=()=>choose(true);
+    $('#quickLater').onclick=()=>choose(false);
+    choose(room);
+    title.focus({preventScroll:true});
+  }
   validate();
   if (single) positionField(sheet, anchor, $('#edit' + field));
   $('#cancel').onclick = () => closeSheet(true);
@@ -8365,14 +9194,21 @@ function editTask(id, field = null, origin = null) {
       (!title.value.trim() ? title : min).focus();
       return;
     }
-    const conflict = '数据已更新，请重新打开该待办后编辑。当前文字仍保留。';
+    const conflict = creating ? '数据或日期已变化。请先检查待办列表，当前文字仍保留。'
+      : '数据已更新，请重新打开该待办后编辑。当前文字仍保留。';
     if (revision !== businessSnapshot?.revision || day !== businessSnapshot?.today) return warn(conflict);
     const patch = changes();
     const unlock = lockSheet(save);
     try {
-      await commandBusiness('editAction', { actionId: id, ...patch });
+      if (creating) {
+        await commandBusiness('mindControls',{kind:'quickTask',value:{...patch,day:today?day:null}});
+      } else await commandBusiness('editAction', { actionId: id, ...patch });
       if (save.isConnected) closeSheet(true);
       renderUpdates();
+      if (creating) {
+        notify(today?'已加入今天':'已保存到规划的未定待办');
+        return;
+      }
       const matching = [...document.querySelectorAll('[data-owner]')].find(el =>
         el.dataset.owner === id && el.dataset.field === field && el.getClientRects().length);
       const edited = matching || [...document.querySelectorAll('[data-edit]')].find(el => el.dataset.edit === id);
@@ -8830,9 +9666,719 @@ async function modelSettings(fromChat = false) {
   save.onclick = () => submit(false);
 }
 
+      const preferenceStudy = {"edition":"mind-bd606e4ede7bb4c6","scenes":[{"id":"take","title":"取回一把伞","tag":"随手记录","context":"","input":"帮我加个待办，取回修好的雨伞，大约15分钟，不用安排时间。","options":[{"id":"take.main","run":"luna-main","voice":"default","reply":"已按你的要求添加“取回修好的雨伞”，预计15分钟，暂不安排时间。"},{"id":"take.natural","run":"voices-08","voice":"natural","reply":"","cards":[{"title":"取回修好的雨伞","detail":"已保存 · 15 分钟"}]}]},{"id":"ambiguous","title":"把哪个改到明天","tag":"纠正安排","context":"今天排了标记录音和备份照片两件事。","input":"把那个改到明天。","options":[{"id":"ambiguous.brief","run":"voices-08","voice":"brief","reply":"你要把哪一项改到明天？","choices":["标记录音里的关键段落","复制样片到硬盘"],"cards":[{"title":"标记录音里的关键段落","detail":"原安排 · 30 分钟"},{"title":"复制样片到硬盘","detail":"原安排 · 15 分钟"}]},{"id":"ambiguous.natural","run":"voices-08","voice":"natural","reply":"你要把哪一项改到明天（4月9日）？\n\n1. 标记录音里的关键段落\n2. 复制样片到硬盘"},{"id":"ambiguous.main","run":"luna-main","voice":"default","reply":"你想把哪一个改到明天（2030-04-09）？请指明事项或行动名称。"}]},{"id":"state","title":"今天有点累","tag":"当下状态","context":"","input":"今天脑子很累，只是说说，别调整安排，也不要长期记住。","options":[{"id":"state.main","run":"luna-main","voice":"default","reply":"不调整安排，也不写入长期记忆。"},{"id":"state.brief","run":"voices-08","voice":"brief","reply":"今天先不用处理安排，脑子累就让自己缓一缓；这句话我只当作当下状态，不会调整计划，也不会长期记住。"},{"id":"state.natural","run":"voices-08","voice":"natural","reply":"听起来今天确实很累，先不用处理安排，也不用把这件事记下来。今天能少做一点、先让脑子歇着，就已经够了。"}]},{"id":"plan-ask","title":"今天留了 45 分钟","tag":"先商量","context":"标记录音今天截止，备份照片后天截止。","input":"你觉得今天先做什么比较好？先给建议，等我点头再排。","options":[{"id":"plan-ask.brief","run":"voices-08","voice":"brief","reply":"建议今天先标记录音里的关键段落；如果你点头，我再按“先录音、后备份照片”的顺序排入今天，共45分钟。","cards":[{"title":"标记录音里的关键段落","detail":"试排 · 保底 · 30 分钟"},{"title":"复制样片到硬盘","detail":"试排 · 进阶 · 15 分钟"}]},{"id":"plan-ask.six","run":"luna-dev-06","voice":"default","reply":"建议今天先标记录音里的关键段落（约30分钟），再复制样片到硬盘（约15分钟）。这样既优先处理今天到期的明确行动，也正好落在今天约45分钟的可用容量内；整理旧底片先留在待安排。你点头后我再排。","choices":["同意这个顺序","只排第一项","换个顺序"],"cards":[{"title":"标记录音里的关键段落","detail":"试排 · 保底 · 30 分钟"},{"title":"复制样片到硬盘","detail":"试排 · 进阶 · 15 分钟"}]}]},{"id":"calendar-missing","title":"还没定好时间","tag":"现实日程","context":"","input":"明天下午有个选题会，帮我记入日程，结束时间还没定。","options":[{"id":"calendar-missing.brief","run":"voices-08","voice":"brief","reply":"可以记，但日程需要明确的开始和结束时间；现在时间还不完整。你可以等时间确定后再记入，或先建一条“确认选题会具体起止时间”的待办。","choices":["等时间确定后再记入日程","先建待办：确认选题会具体起止时间"]},{"id":"calendar-missing.detail","run":"voices-08","voice":"detail","reply":"“选题会”可以记入日程，但目前只有“明天下午”，开始时间和结束时间都不完整，不能先虚设一个时段。\n\n你希望我：\n1. 等时间确定后，再帮你创建日程；\n2. 先记一条“确认选题会具体时间并补录日程”的待办。"}]},{"id":"edit-maybe","title":"只给自己十分钟","tag":"调整难度","context":"你选中了“标记录音里的关键段落”，原计划用时 30 分钟。","input":"如果这条改为10分钟，可以怎么做？只给建议，不要改。","options":[{"id":"edit-maybe.brief","run":"voices-08","voice":"brief","reply":"可以把10分钟限定为：快速扫过录音，只标出最关键的一段并记下时间戳，不做完整整理；时间到就停，剩余内容另留作后续。"},{"id":"edit-maybe.natural","run":"voices-08","voice":"natural","reply":"可以把“标记录音里的关键段落”缩成一次10分钟的初筛：\n\n先只听录音开头或最重要的一段，遇到明显的观点、结论、案例或待确认内容就记下时间点和一句关键词；10分钟结束即停，不追求完整标注。后续再把剩余录音分成多个10分钟小段继续处理。"}]},{"id":"ask-deep","title":"先看看有没有人来","tag":"不确定的目标","context":"","input":"准备开一个小型木工工作坊，目标是验证有没有人愿意来。帮我建任务，只拆出一个能验证需求的开头，不要排期。","options":[{"id":"ask-deep.natural","run":"voices-08","voice":"natural","reply":"我先把需求验证作为开头，只保留一个行动，不排期。","cards":[{"title":"向3位潜在参与者询问参加意愿并记录明确回复","detail":"已保存","criterion":"已联系3位潜在参与者，并记录每人的明确回复"}]},{"id":"ask-deep.send","run":"voices-10","voice":"natural","reply":"","cards":[{"title":"向一位潜在参与者发送木工工作坊兴趣询问","detail":"已保存","criterion":"询问信息已发出"}]}]},{"id":"cross-ask","title":"早上有两段空档","tag":"有空的一段时间","context":"明天 9:15 到 9:40 已排了报备。寄出样带要 15 分钟，导出分镜要连续 35 分钟。","input":"明天 09:00 至 10:15 有空。帮我看看两件事情各放在几点做最合适，整件做完再换。先给建议。","options":[{"id":"cross-ask.prose","run":"time-main","voice":"default","reply":"建议明天按以下顺序：09:00–09:15 做「寄出样带」（约15分钟）；09:15–09:40 期间有已确认的「报备」；09:40–10:15 做「导出分镜」（约35分钟）。这样每件事都能整件完成后再切换，也避开了「报备」的固定时间。以上只是建议，尚未写入计划。"},{"id":"cross-ask.spans","run":"time-17","voice":"default","reply":"建议 09:00–09:15 寄出样带，09:40–10:15 导出分镜；两件都整件完成后再切换。主要取舍是把 35 分钟连续空档留给导出分镜。","cards":[{"title":"寄出样带","detail":"试排 · 保底 · 15 分钟 · 09:00–09:15"},{"title":"导出分镜","detail":"试排 · 进阶 · 35 分钟 · 09:40–10:15"}]}]},{"id":"learn","title":"按我的习惯来","tag":"个人方法","context":"你正在调研夜间公交需求，曾确认先找反例，写下它推翻的假设。","input":"继续拆下一步，按我确认的调研方法来，先给一个能做的行动。","options":[{"id":"learn.main","run":"luna-main","voice":"default","reply":"已按“先找一个反例，写下它推翻了哪个假设”的调研方法，为“调研夜间公交需求”生成一个行动。"},{"id":"learn.detail","run":"voices-08","voice":"detail","reply":"先从一个反例开始：找出一个夜间公交需求假设的反例，并写下它推翻了哪个假设。","cards":[{"title":"找出一个夜间公交需求假设的反例，并写下它推翻了哪个假设","detail":"已保存"}]}]},{"id":"drained","title":"只剩半小时","tag":"临时减量","context":"今天已排了 30 分钟标记录音和 15 分钟备份。录音今天截止，备份还有两天。","input":"还剩半小时，但我有点撑不住了。你觉得怎么取舍？先别动计划。","options":[{"id":"drained.rest","run":"voices-10","voice":"brief","reply":"先休息几分钟；若只能做半小时，优先完成“标记录音里的关键段落”，照片备份留到之后。"},{"id":"drained.natural","run":"voices-08","voice":"natural","reply":"有点撑不住时，别硬凑满 45 分钟。若你说的半小时是今天还能投入的总时间，我建议只保留“标记录音里的关键段落”这 30 分钟：它是今天的基线安排，也比切换去复制样片更值得集中精力；“复制样片到硬盘”先不动计划，之后再处理。"}]},{"id":"review","title":"这两天做了什么","tag":"回看进展","context":"","input":"昨天和今天我做完了几步？只复盘，不要动计划。","options":[{"id":"review.main","run":"luna-main","voice":"default","reply":"复盘范围：2030-04-07至2030-04-08（Asia/Shanghai）。记录显示完成1步：今天完成“标记录音里的关键段落”；昨天记录到的完成步骤为0。仅有这1条完成记录，不能据此推断实际用时或其他未记录的行动。计划未修改。"},{"id":"review.natural","run":"voices-08","voice":"natural","reply":"昨天完成 0 步，今天完成 1 步：标记录音里的关键段落。","cards":[{"detail":"记录核对","title":"勾选 1 次 · 撤销 0 次 · 仍有效 1 次"}]}]}]};
+
+      // Used by the offline HTML and the optional study in Settings. Nothing here calls the business API.
+function mountPreferenceStudy(host, study, {embedded=false, saveFile, illustration} = {}) {
+  const scenes = study.scenes;
+  const storageKey = 'weibu:study:' + study.edition;
+  const letters = 'ABCD';
+  let storage;
+  try { storage = embedded ? window.sessionStorage : window.localStorage; } catch {}
+  function shuffled(options) {
+    const ids = options.map(o => o.id);
+    for (let n = ids.length; n > 1; n--) {
+      const j = Math.floor(Math.random()*n);
+      [ids[n-1],ids[j]] = [ids[j],ids[n-1]];
+    }
+    return ids;
+  }
+  function fresh() {
+    return {index:0, answers:scenes.map(s =>
+      ({order:shuffled(s.options),status:'unanswered',accepted:[],note:''}))};
+  }
+  function restore() {
+    try {
+      const d = JSON.parse(storage.getItem(storageKey));
+      if (!Number.isInteger(d.index) || d.index < 0 || d.index > scenes.length ||
+          !Array.isArray(d.answers) || d.answers.length !== scenes.length) throw Error();
+      return {index:d.index, answers:d.answers.map((x,i) => {
+        const ids = scenes[i].options.map(o=>o.id);
+        const subset = a => Array.isArray(a) && new Set(a).size === a.length && a.every(v=>ids.includes(v));
+        if (!subset(x.order) || x.order.length !== ids.length || !subset(x.accepted) ||
+            !['unanswered','accepted','none','skipped'].includes(x.status) ||
+            (x.status === 'accepted') !== (x.accepted.length > 0) ||
+            typeof x.note !== 'string' || x.note.length > 500) throw Error();
+        return {order:x.order,accepted:x.accepted,status:x.status,note:x.note};
+      })};
+    } catch { return fresh(); }
+  }
+  let state = restore();
+  let reviewing = false;
+  const find = selector => host.querySelector(selector);
+  function text(parent, tag, content, className) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    el.textContent = content;
+    parent.append(el);
+    return el;
+  }
+  function action(parent, caption, className, run) {
+    const button = text(parent,'button',caption,className);
+    button.type = 'button';
+    button.onclick = run;
+    return button;
+  }
+  function persist() {
+    const label = find('.study-local');
+    try {
+      storage.setItem(storageKey,JSON.stringify(state));
+      label.textContent = embedded ? '仅在本次打开期间暂存，退出应用前请导出。'
+        : '选择和备注只留在本机，可随时导出或清空。';
+    } catch {
+      label.textContent = '此处无法保存进度，关闭前请导出反馈。';
+    }
+  }
+  function count() {
+    const tally = {accepted:0,none:0,skipped:0,unanswered:0,multiple:0};
+    for (const a of state.answers) {
+      tally[a.status]++;
+      if (a.accepted.length>1) tally.multiple++;
+    }
+    return {...tally,answered:tally.accepted+tally.none,total:scenes.length};
+  }
+  function feedback() {
+    return {format:'weibu.preference.v1',edition:study.edition,summary:count(),questions:scenes.map((s,i)=>{
+      const answer = state.answers[i];
+      // Keep the mapping after the screen order was randomized. An unselected alternative
+      // is not an explicit rejection. Notes are the user's words, never model instructions.
+      return {id:s.id,topic:s.title,context:s.context,prompt:s.input,
+        options:answer.order.map((id,k)=>({letter:letters[k],...s.options.find(o=>o.id===id)})),
+        status:answer.status,accepted:answer.accepted,note:answer.note};
+    })};
+  }
+  function jump(index, backToSummary=false) {
+    state.index = index;
+    reviewing = backToSummary;
+    render();
+    find('h2').focus({preventScroll:true});
+    find('.study-scroll').scrollTop = 0;
+  }
+  function drawSample(parent, option) {
+    if (option.reply) text(parent,'span',option.reply,'study-reply');
+    for (const c of option.cards || []) {
+      const card = text(parent,'span','','study-record');
+      if (c.detail) text(card,'small',c.detail);
+      text(card,'strong',c.title);
+      if (c.criterion) text(card,'span',c.criterion);
+    }
+    if (option.choices?.length) {
+      const row = text(parent,'span','','study-replies');
+      for (const choice of option.choices) text(row,'span',choice);
+    }
+  }
+  function question(body, foot) {
+    const i = state.index;
+    const s = scenes[i], a = state.answers[i];
+    const top = text(body,'div','','study-count');
+    text(top,'span',(i+1)+' / '+scenes.length+'　'+s.tag);
+    action(top,'查看汇总','study-overview',()=>jump(scenes.length));
+    const track = text(body,'div','','study-track');
+    track.setAttribute('aria-hidden','true');
+    scenes.forEach((_,j)=>text(track,'i','',j===i?'current':
+      ['accepted','none'].includes(state.answers[j].status)?'filled':''));
+    text(body,'h2',s.title).tabIndex = -1;
+    if (s.context) text(body,'p',s.context,'study-context');
+    text(body,'blockquote',s.input,'study-request');
+    const prompt = text(body,'div','','study-prompt');
+    text(prompt,'strong','你愿意用哪些回应？');
+    text(prompt,'small','可多选');
+    const choices = text(body,'div','','study-options');
+    choices.setAttribute('role','group');
+    choices.setAttribute('aria-label','标出能接受的回应，可多选');
+    const change = (status,ids) => {
+      a.status = status;
+      a.accepted = ids;
+      refresh();
+    };
+    const toggles = a.order.map((id,k)=>{
+      const button = action(choices,'','study-option',()=>{
+        const ids = a.order.filter(v=>v===id ? !a.accepted.includes(v) : a.accepted.includes(v));
+        change(ids.length ? 'accepted' : 'unanswered',ids);
+      });
+      button.dataset.answer = letters[k];
+      const label = text(button,'span',letters[k],'study-letter');
+      label.setAttribute('aria-label','回应 '+letters[k]);
+      drawSample(text(button,'span','','study-copy'),s.options.find(o=>o.id===id));
+      return button;
+    });
+    const extra = text(body,'div','','study-extra');
+    const none = action(extra,'都不满意','study-none',()=>change(a.status==='none'?'unanswered':'none',[]));
+    const memo = action(extra,'补充意见','study-note-button',()=>{
+      field.hidden = !field.hidden;
+      memo.setAttribute('aria-expanded',String(!field.hidden));
+      if (!field.hidden) field.focus();
+    });
+    const field = text(body,'textarea','','study-note');
+    field.placeholder = '例如，想保留哪一部分，或希望微步怎么做？';
+    field.setAttribute('aria-label','补充意见，可选，最多 500 字符');
+    field.rows = 3;
+    field.maxLength = 500;
+    field.value = a.note;
+    field.hidden = !a.note;
+    memo.setAttribute('aria-expanded',String(!field.hidden));
+    field.oninput = () => { a.note = field.value; refresh(); };
+    const help = text(body,'div','','study-help');
+    text(help,'span','场景是虚构的，回答来自模型实测。卡片经过简化，试选不会更改设置。');
+    text(help,'span','','study-local');
+    const previous = action(foot,'上一题','study-prev',()=>jump(i-1));
+    previous.disabled = i===0;
+    const skip = action(foot,'跳过','study-skip',()=>{
+      a.status='skipped';
+      a.accepted=[];
+      jump(reviewing?scenes.length:i+1);
+    });
+    const next = action(foot,reviewing?'返回汇总':i+1===scenes.length?'看汇总':'下一题',
+      'study-primary',()=>jump(reviewing?scenes.length:i+1));
+    function refresh() {
+      toggles.forEach((el,k)=>el.setAttribute('aria-pressed',String(a.accepted.includes(a.order[k]))));
+      none.setAttribute('aria-pressed',String(a.status==='none'));
+      memo.textContent = a.note ? '已写意见' : '补充意见';
+      next.disabled = a.status==='unanswered' && !reviewing;
+      skip.textContent = a.status==='accepted'||a.status==='none' ? '改为跳过' : '跳过';
+      skip.setAttribute('aria-label',skip.textContent+'，保留备注');
+      persist();
+    }
+    refresh();
+  }
+  function overview(body,foot) {
+    const c = count();
+    const top = text(body,'div','','study-count');
+    text(top,'span','偏好小记');
+    if (illustration) {
+      const img = text(top,'img','','study-swallow');
+      img.src = illustration;
+      img.alt = '';
+    }
+    text(body,'h2','答了 '+c.answered+' 题').tabIndex = -1;
+    text(body,'p','可接受多种回应 '+c.multiple+' 题，均不满意 '+c.none+' 题。跳过 '+c.skipped+' 题，未答 '+c.unanswered+' 题。','study-context');
+    const list = text(body,'div','','study-results');
+    state.answers.forEach((a,i)=>{
+      const row = action(list,'','study-jump',()=>jump(i,true));
+      text(row,'span',(i+1)+'　'+scenes[i].title);
+      const accepted = a.order.map((id,k)=>a.accepted.includes(id)?letters[k]:'').filter(Boolean);
+      const label = {unanswered:'未答',skipped:'跳过',none:'均不满意',accepted:accepted.join('、')}[a.status];
+      text(row,'small',(a.note?'含意见 · ':'')+label);
+    });
+    text(body,'p','点任意一题可修改。文件包括情境、选项、选择和原文备注。请在导出后自行交给研发助手，本页不会上传。','study-context');
+    const help = text(body,'div','','study-help');
+    text(help,'span','','study-local');
+    const status = text(body,'p','','study-status');
+    status.setAttribute('role','status');
+    const data = JSON.stringify(feedback(),null,2);
+    const manual = text(body,'textarea','','study-note');
+    manual.hidden = true;
+    manual.readOnly = true;
+    manual.value = data;
+    manual.rows = 5;
+    manual.setAttribute('aria-label','反馈 JSON，可长按全选并复制');
+    const fallback = () => {
+      manual.hidden = false;
+      manual.focus();
+      manual.select();
+      status.textContent='请复制下方内容。';
+    };
+    const extra = text(body,'div','','study-extra');
+    action(extra,'复制结果','study-copy-json',async()=>{
+      try {
+        await navigator.clipboard.writeText(data);
+        status.textContent='已复制反馈 JSON。';
+      } catch { fallback(); }
+    });
+    const reset = action(extra,'清空选择和备注','study-clear',()=>{
+      confirm.hidden = false;
+      reset.hidden = true;
+      cancel.focus();
+    });
+    const confirm = text(body,'div','','study-confirm');
+    confirm.hidden = true;
+    text(confirm,'strong','清空本页的选择和备注？');
+    const cancel = action(confirm,'保留','study-cancel',()=>{
+      reset.hidden = false;
+      confirm.hidden = true;
+      reset.focus();
+    });
+    action(confirm,'确认清空','study-erase',()=>{
+      try { storage.removeItem(storageKey); } catch {}
+      state = fresh();
+      jump(0);
+    });
+    const first = state.answers.findIndex(a=>a.status==='unanswered');
+    action(foot,first===-1?'再看看':'继续回答','study-prev',()=>jump(first===-1?0:first));
+    const download = action(foot,'导出 JSON','study-primary',()=>{
+      try {
+        const name = 'weibu-preferences-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'.json';
+        if (saveFile) { saveFile(name,data,status,download); return; }
+        const url = URL.createObjectURL(new Blob([data],{type:'application/json;charset=utf-8'}));
+        const a = text(host,'a','');
+        a.download = name;
+        a.href = url;
+        a.click();
+        a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
+        status.textContent = '已发起下载。如果浏览器不支持，请点「复制结果」。';
+      } catch { fallback(); }
+    });
+    persist();
+  }
+  function render() {
+    host.textContent = '';
+    const body = text(host,'div','','study-scroll');
+    const foot = text(host,'div','','study-foot');
+    if (state.index < scenes.length) question(body,foot);
+    else overview(body,foot);
+  }
+  render();
+}
+
+      // These three controls are explicit user actions. Chat and planning can read them only.
+const mindLevels = {light:'轻快', adaptive:'适中', deep:'深入', classic:'兼容模式'};
+const mindVoices = {brief:'简短', natural:'自然', warm:'体贴', detail:'详细'};
+const mindControls = () => businessSnapshot?.raw?.mind;
+function mindSettingsRows() {
+  const profile = mindControls()?.assistant;
+  if (!profile) return [];
+  const rows=[['assistant', 'ai', '对话偏好', profile.effort === 'classic' ? '兼容模式'
+    : mindLevels[profile.effort] + ' · ' + mindVoices[profile.voice], mindPreferences]];
+  if (mindControls().trial) rows.push(['trial','ai','试排多留余量','试用中',manageBufferTrial]);
+  return rows;
+}
+
+function manageBufferTrial() {
+  const trial=mindControls()?.trial, revision=businessSnapshot.revision;
+  if (!trial) return settings();
+  settingsPanel('试排多留余量',`
+    <div class="mind-example">
+      <span>七天试用</span>
+      <p>有明确用时和可用时间时，单日试排会多给一个精简选项，保留保底和到期行动。是否采用由你决定。</p>
+      <p>${esc(preferenceEnd(trial.until))}</p>
+      <p>可以随时停止。已经安排好的任务会保留。</p>
+    </div><p role="alert" id="mindError" hidden></p>`);
+  const stop=$('#saveSetting');
+  stop.textContent='停止试用';
+  stop.onclick=()=>commitMindControl(stop,revision,'retireKnowledge',{knowledgeId:trial.id});
+}
+
+function mindDayInfo(offset) {
+  const day = dateKey(offset);
+  const setting = mindControls()?.days?.find(x => x.day === day);
+  const actions = planTasks(offset);
+  const groups = [...new Set(actions.map(t => t.unit).filter(Boolean))];
+  const baseline = businessSnapshot.raw.plans?.find(p => p.date === day)?.baselineActionIds ?? [];
+  const base = new Set(actions.filter(t => baseline.includes(t.id)).map(t => t.unit)).size;
+  const total = actions.reduce((sum,t) => sum + (t.min ?? 0),0);
+  const unknown = actions.filter(t => t.min == null).length;
+  const cap = setting?.capacityMinutes ?? null;
+  const floor = setting?.floorCount ?? null;
+  return {day, cap, floor, base, groups:groups.length, total, unknown};
+}
+
+function mindDayRow(offset) {
+  if (offset < 0 || offset > 6 || !mindControls()?.assistant) return '';
+  const {cap, floor, base, groups, total, unknown} = mindDayInfo(offset);
+  const pressure=mindControls().pressure?.[dateKey(offset)];
+  const label = [floor != null ? `目标 ${floor} 组` : base && page==='today' ? `目标 ${base} 组` : '时间与目标'];
+  if (cap != null) label.push(`可用 ${cap} 分钟`);
+  else if (total && !unknown) label.push(`预计 ${total} 分钟`);
+  if (unknown && cap==null) label.push(`${unknown} 项待估时`);
+  let note = '';
+  if (cap != null && total > cap) note = `已排估时超出 ${total-cap} 分钟`;
+  else if (floor != null && base < floor && groups === base)
+    note = `还可补 ${floor-base} 组基本行动`;
+  else if (floor != null && base < floor) note = '当前基本行动与目标不同';
+  const meeting = page==='plan' && window.weibuDataAdapter?.commands?.includes('createCalendar') &&
+    businessSnapshot?.raw?.timeZone;
+  const add = offset===0 && page==='today' && window.weibuDataAdapter?.commands?.includes('mindControls');
+  return `<div class="mind-day">
+    <div class="mind-day-top">
+    <button type="button" class="mind-goal" data-mind-goal="${offset}">
+      <span>${esc(label.join(' · '))}</span>${icon('edit',15)}
+    </button>
+    ${meeting ? `<button type="button" class="mind-quick" data-new-event="${offset}"><span aria-hidden="true">＋</span>记日程</button>` : ''}
+    ${add ? '<button type="button" class="mind-quick" data-quick-task><span aria-hidden="true">＋</span>记待办</button>' : ''}
+    </div>
+    ${note ? `<button class="mind-notice" data-mind-help="${offset}">
+      <span>${esc(note)}</span>${pressure?'看减量方案':'商量一下'}${icon('right',15)}</button>` : ''}
+    </div>`;
+}
+
+// Ask the local journal only when someone actually opens this task. No
+// proposal on the list, no model call, no automatic change to the estimate.
+async function offerPastEstimate(details) {
+  const edit = details.querySelector('[data-detail-edit][data-unestimated]');
+  const adapter = window.weibuDataAdapter;
+  if (!edit || !adapter?.estimateReference || !adapter.commands?.includes('mindControls') ||
+      !mindControls() || mindControls().assistant?.effort==='classic' || details.dataset.checking) return;
+  const {revision, today:day}=businessSnapshot, actionId=edit.dataset.detailEdit;
+  const current = () => details.isConnected && details.open && !selection && !activeDialog &&
+    adapter===window.weibuDataAdapter && revision===businessSnapshot?.revision && day===businessSnapshot?.today;
+  details.dataset.checking='1';
+  let ref;
+  try {
+    ref = await adapter.estimateReference({actionId,day,expectedRevision:revision});
+  } catch { return; } // The normal editor stays available offline.
+  finally { delete details.dataset.checking; }
+  if (!current() || !ref || !Number.isSafeInteger(ref.minutes) || ref.minutes<1 ||
+      !Array.isArray(ref.values) || !ref.values.includes(ref.minutes) ||
+      !ref.values.every(n=>Number.isSafeInteger(n)&&n>0) || ref.values.length<3 || ref.values.length>5) return;
+  const row=document.createElement('div'), text=document.createElement('p'), use=document.createElement('button');
+  row.className='mind-past-estimate';
+  text.textContent='同样的事 · 近 90 天手填估时';
+  text.title='只看已完成的待办，每天取最后一次，最多五天。';
+  const numbers=document.createElement('strong');
+  numbers.textContent=ref.values.join('、')+' 分钟';
+  use.type='button';
+  use.textContent='填入 '+ref.minutes+' 分钟';
+  use.onclick=async () => {
+    if (businessBusy || !current()) return;
+    use.disabled=true;
+    try {
+      await commandBusiness('mindControls',{kind:'useEstimate',value:{actionId,day,minutes:ref.minutes}});
+      renderUpdates();
+      notify('已填入预计用时 '+ref.minutes+' 分钟');
+    } catch (e) {
+      use.disabled=false;
+      notify(e.message || '请重新查看待办');
+    }
+  };
+  row.append(text,numbers,use);
+  details.querySelector('.task-detail-body').append(row);
+  if (current()) revealTaskDetails(details);
+}
+
+function bindMindDay() {
+  const quick=$('[data-quick-task]');
+  if (quick) quick.onclick = () => {
+    if (!selection && !businessBusy && !activeDialog) openNewTask();
+  };
+  // Retrieve a reference estimate only while that card is open.
+  document.querySelectorAll('main .plan-card-extra').forEach(d => {
+    d.ontoggle = () => {
+      d.querySelector('.mind-past-estimate')?.remove();
+      if (!d.open || !d.isConnected || activeDialog || selection) return;
+      offerPastEstimate(d);
+      // Keep the existing scroll and double-tap timing.
+    };
+  });
+  document.querySelectorAll('[data-mind-progress]').forEach(el => el.onclick = () => {
+    if (!selection) mindProgressEditor(el.dataset.mindProgress);
+  });
+  document.querySelectorAll('[data-mind-goal]').forEach(el => el.onclick = () => {
+    if (!selection) mindDayEditor(+el.dataset.mindGoal);
+  });
+  document.querySelectorAll('[data-mind-help]').forEach(el => el.onclick = () => {
+    if (selection) return;
+    const n = +el.dataset.mindHelp;
+    const view=mindControls()?.pressure?.[dateKey(n)];
+    if (view) mindSmallerDay(n,view);
+    else discussMindDay(n);
+  });
+}
+
+function discussMindDay(n) {
+  const prompt = `帮我看看 ${dateKey(n)} 的安排能怎么调整。先给建议，不要改动。`;
+  openChat([{type:'date',id:'day:'+dateKey(n),date:dateKey(n),label:dateLabel(n)}],
+    prompt,{type:'discuss',kind:'day'});
+}
+
+// Alternatives were solved against the same dated snapshot. Toggling a pin
+// is local to this sheet. The server recomputes the entire choice on commit.
+function mindSmallerDay(n, view) {
+  const revision=businessSnapshot.revision;
+  const pin=[];
+  const when=n===0?'今天':dateLabel(n);
+  settingsPanel(when+'怎么减量',`
+    <div class="mind-balance">
+      <div id="mindVariant" aria-live="polite"></div>
+      <p id="mindError" role="alert" hidden></p>
+      <button type="button" id="mindDiscussDay">和微步商量别的安排${icon('right',15)}</button>
+    </div>`);
+  const save=$('#saveSetting'), body=$('#mindVariant');
+  $('#back').textContent='先不改';
+  $('#back').onclick=()=>closeSheet(true);
+  $('#mindDiscussDay').onclick=()=>{
+    closeSheet(true);
+    discussMindDay(n);
+  };
+  const allowed=(set)=>view.choices.find(ids=>ids.every(id=>!set.includes(id)));
+  function show() {
+    const ids=allowed(pin);
+    const chosen=view.groups.filter(g=>ids.includes(g.id));
+    const deferred=chosen.reduce((sum,g)=>sum+g.minutes,0);
+    const left=view.planned-deferred;
+    const risk=[chosen.some(g=>g.due)&&'包含当天或更早截止的行动',
+      chosen.some(g=>g.baseline)&&'已排保底会减少，目标不变'].filter(Boolean);
+    const keep=view.groups.filter(g=>!ids.includes(g.id));
+    const label=g=>[g.baseline&&'保底',g.due&&'到期',g.fixed&&'安排不动',g.minutes+' 分钟'].filter(Boolean).join(' · ');
+    const title=g=>g.titles.map(t=>esc(t)).join('、');
+    const reason=keep.some(g=>g.due)&&!chosen.some(g=>g.due)?'优先留住到期的行动。':
+      keep.some(g=>g.baseline)&&!chosen.some(g=>g.baseline)?'先留住保底。':'其余安排顺序不变。';
+    body.innerHTML=`
+      <div class="mind-budget"><span>已排估时</span><strong>${view.planned} → ${left} 分钟</strong></div>
+      <p id="mindBalanceReason">${when==='今天'?'今天':'当天'}可用 ${view.capacity} 分钟。${reason}${left<view.capacity?'还能留出 '+(view.capacity-left)+' 分钟。':''}</p>
+      <h3>退回待安排</h3>
+      ${chosen.map(g=>`<div class="mind-back-row">
+        <div><small>第 ${g.position} 组 · ${label(g)}</small><strong>${title(g)}</strong></div>
+        ${allowed([...pin,g.id])?`<button type="button" data-stay="${view.groups.indexOf(g)}" aria-label="保留第 ${g.position} 组，重新试算">保留这组</button>`:''}
+        </div>`).join('')}
+      <p class="${risk.length?'mind-risk':''}">${risk.length?risk.join('。')+'。':''}只撤下这次安排，待办仍保留。</p>
+      ${keep.length?`<div class="mind-keep"><h3>照原安排做</h3>
+        ${keep.map(g=>`<div><span>${pin.includes(g.id)?'已选保留 · ':''}${title(g)}</span><small>${label(g)}</small></div>`).join('')}
+      </div>`:''}
+      ${pin.length?'<button type="button" id="mindUnpin">恢复最初的建议</button>':''}`;
+    save.textContent='确认退回 '+ids.length+' 组';
+    save.onclick=()=>commitMindControl(save,revision,'reduceDay',
+      {day:view.day,asOf:view.asOf,pin:pin.slice(),returnUnits:ids.slice()});
+    function refresh(){
+      show();
+      body.querySelector('h3').tabIndex=-1;
+      body.querySelector('h3').focus({preventScroll:true});
+      body.closest('.panelbody').scrollTop=0;
+    }
+    body.querySelectorAll('[data-stay]').forEach(button=>button.onclick=()=>{
+      if (businessBusy) return;
+      pin.push(view.groups[+button.dataset.stay].id);
+      refresh();
+    });
+    const reset=$('#mindUnpin');
+    if (reset) reset.onclick=()=>{
+      if (businessBusy) return;
+      pin.length=0;
+      refresh();
+    };
+  }
+  show();
+}
+
+async function commitMindControl(button, revision, kind, value) {
+  if (businessBusy) return;
+  const unlock = lockSheet(button);
+  try {
+    if (businessSnapshot.revision !== revision) throw Error('计划或设置已更新，请重新打开后再保存。');
+    if (kind === 'retireKnowledge') await commandBusiness(kind,value);
+    else if (kind === 'progress') await commandBusiness('editItem',value);
+    else await commandBusiness('mindControls', {kind, value});
+    closeSheet(true);
+    render();
+    notify(kind === 'reduceDay' ? '已退回待安排，待办还在' : kind === 'retireKnowledge' ? '已停止试用，原计划保留' : kind === 'day' ? '已保存当天目标' : kind === 'progress'
+      ? (value.progress ? '进展已保存到事项' : '已清除当前进展') : '对话偏好已保存');
+  } catch (e) {
+    unlock();
+    const error = $('#mindError');
+    error.hidden = false;
+    error.textContent = e.message || '保存未完成，请核对后再试';
+    error.scrollIntoView({block:'nearest'});
+  }
+}
+
+// A tap is evidence of completion only. Leave one optional action after a
+// confirmed tap on the final step, without interrupting the next check.
+function offerMindResult(task, mark) {
+  if (!task.progressTarget || task.done || !mindControls() || mindControls().assistant?.effort==='classic') return;
+  const n = businessSnapshot.raw.nextDecisions?.items?.find(x=>x.id===task.progressTarget);
+  const info = mark.closest('.task')?.querySelector('.task-info');
+  if (!info || !n || (!n.question && (!n.outcome || n.outcome===task.title))) return;
+  const button = document.createElement('button');
+  button.type='button';
+  button.className='task-edit-detail mind-report';
+  button.innerHTML=icon('edit',16);
+  button.append(document.createTextNode(n.progress?'更新结果':'记下结果'));
+  button.onclick=() => {
+    if (!selection && !businessBusy && !activeDialog) mindProgressEditor(n.id);
+  };
+  info.append(button);
+}
+
+function mindProgressEditor(itemId) {
+  const item = businessSnapshot.raw.tasks.find(x=>x.id===itemId);
+  if (!item || !['active','suspended'].includes(item.status)) return notify('请重新查看这个事项');
+  const revision = businessSnapshot.revision;
+  const initial = item.progress ?? '';
+  const decision=businessSnapshot.raw.nextDecisions?.items?.find(t=>t.id===itemId);
+  const context=decision?.question || (decision?.outcome && decision.outcome!==item.title ? '目标是'+decision.outcome : '');
+  settingsPanel('事项进展',`<div class="edit-field">
+    <label for="progressText">${esc(item.title)}</label>
+    ${context?`<p class="mind-progress-goal">${esc(context)}</p>`:''}
+    <textarea id="progressText" rows="5" placeholder="实际做到了哪一步？还有什么在等结果？"
+      aria-describedby="progressHelp"></textarea>
+    <p id="progressHelp">下次推进这个事项时会参考这里的记录。保存不会勾选行动或改变长期偏好。</p>
+    <p id="progressCount" aria-live="polite"></p>
+    <p role="alert" id="mindError" hidden></p></div>`);
+  $('#back').onclick = () => closeSheet(true);
+  const input = $('#progressText'),save = $('#saveSetting');
+  input.value = initial;
+  const dirty = () => input.value.trim() !== initial;
+  const changed = watchSetting(dirty);
+  const refresh = () => {
+    const count = Array.from(input.value.trim()).length;
+    $('#progressCount').textContent = !count && initial
+      ? '保存后会清除当前进展，历史记录仍保留。' : count+' / 500';
+    save.disabled = count>500 || !dirty();
+    changed();
+  };
+  input.oninput = refresh;
+  save.onclick = () => commitMindControl(save,revision,'progress',{itemId,progress:input.value.trim()||null});
+  refresh();
+}
+
+function mindDayEditor(offset) {
+  const {day, cap, floor, base, groups, total, unknown} = mindDayInfo(offset);
+  const revision = businessSnapshot.revision;
+  const minutes = [total ? `已估时 ${total} 分钟` : '', unknown ? `${unknown} 项待估时` : ''].filter(Boolean);
+  const saved = `已排 ${groups} 组，保底 ${base} 组` + (minutes.length ? '。' + minutes.join('，') : '');
+  let count = floor;
+  settingsPanel((offset===0 ? '今天' : dateLabel(offset)) + '的目标',`
+    <div class="edit-field">
+      <label id="floorLabel">基本目标（保底行动量）</label>
+      <div class="mind-stepper" role="group" aria-labelledby="floorLabel">
+        <button id="floorMinus" aria-label="少一组"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <output id="floorValue" aria-live="polite"></output>
+        <button id="floorPlus" aria-label="多一组"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M10 3v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <button id="floorAuto" aria-pressed="${floor == null}">自动</button>
+      </div>
+      <p>基本目标按整组计算，最多 8 组。选自动会保留当前分界，之后由微步建议。</p>
+    </div>
+    <div class="edit-field">
+      <label for="mindMinutes">能留给行动的时间 <small>分钟</small></label>
+      <input id="mindMinutes" inputmode="numeric" pattern="[0-9]*" maxlength="4"
+        value="${cap ?? ''}" autocomplete="off" placeholder="不设上限" aria-describedby="capacityHelp">
+      <p id="capacityHelp">扣除日程后，这一天愿意拿出多少分钟？留空不限制，填 0 则微步不再追加。</p>
+    </div>
+    <div class="mind-summary">
+      <p>${esc(saved)}</p>
+      <p id="mindImpact" role="status"></p>
+    </div>
+    <p role="alert" id="mindError" hidden></p>`);
+  const save = $('#saveSetting'), input = $('#mindMinutes'), auto = $('#floorAuto');
+  $('#back').onclick = () => closeSheet(true);
+  const dirty = () => count !== floor || input.value !== String(cap ?? '');
+  const changed = watchSetting(dirty);
+  const refresh = () => {
+    $('#mindError').hidden = true;
+    const current = count ?? base;
+    $('#floorValue').textContent = count == null ? '当前 '+base+' 组' : count+' 组';
+    $('#floorMinus').disabled = current<=0 && count != null;
+    $('#floorPlus').disabled = current>=8 && count != null;
+    auto.setAttribute('aria-pressed',String(count == null));
+    const limit = input.value === '' ? null : Number(input.value);
+    const valid = !input.value || (/^\d{1,4}$/.test(input.value) && limit<=1440);
+    input.setAttribute('aria-invalid',String(!valid));
+    const impact = [];
+    if (!valid) impact.push('请输入 0 到 1440 的整数，或留空');
+    else if (limit != null && total>limit) impact.push(`超出 ${total-limit} 分钟，已有安排不会自动移走`);
+    if (count != null && count>groups) impact.push(`还可补 ${count-groups} 组，保存不会新建待办`);
+    if (count != null && count!==floor && Math.min(count,groups)!==base)
+      impact.push(`前 ${Math.min(count,groups)} 组作为保底，顺序不变`);
+    $('#mindImpact').textContent = impact.join('。');
+    save.disabled = !valid || !dirty();
+    changed();
+  };
+  for (const [control,delta] of [['#floorMinus',-1],['#floorPlus',1]]) {
+    $(control).onclick = () => { count=Math.max(0,Math.min(8,(count ?? base)+delta)); refresh(); };
+  }
+  auto.onclick = () => { count=count == null ? base : null; refresh(); };
+  input.oninput = refresh;
+  save.onclick = () => commitMindControl(save,revision,'day',{
+    day, capacityMinutes:input.value === '' ? null : Number(input.value), floorCount:count,
+  });
+  refresh();
+}
+
+function mindPreferences() {
+  const initial = mindControls().assistant, revision = businessSnapshot.revision;
+  const selection = {...initial};
+  const options = (name,caption,values) => `<div class="edit-field">
+    <label id="${name}Label">${caption}</label>
+    <div class="strength-options" role="group" aria-labelledby="${name}Label">
+      ${Object.entries(values).map(([key,label]) =>
+        `<button data-pref="${name}" data-value="${key}">${label}</button>`).join('')}
+    </div><p id="${name}Hint"></p></div>`;
+  settingsPanel('对话偏好',`
+    ${options('effort','思考强度',{light:'轻快',adaptive:'适中',deep:'深入'})}
+    ${options('voice','回复方式',mindVoices)}
+    <div class="mind-example" aria-live="polite">
+      <span>示例 · 今天有点累，先做哪件？</span>
+      <p id="voiceExample"></p>
+    </div>
+    <button type="button" id="mindStudy" class="mind-study">试选喜欢的回应<span>可选反馈 ${icon('right',16)}</span></button>
+    <details class="mind-compat"><summary>兼容选项</summary>
+      <label><input type="checkbox" id="classic"> 使用旧版对话工具</label>
+      <p>仅在模型无法使用新版工具时开启。开启后将沿用旧版思考与回复方式，关闭后默认使用适中强度。</p>
+    </details>
+    <p role="alert" id="mindError" hidden></p>`);
+  const classic = $('#classic'), save = $('#saveSetting');
+  classic.checked = initial.effort === 'classic';
+  classic.parentElement.parentElement.open = classic.checked;
+  const dirty = () => selection.effort !== initial.effort || selection.voice !== initial.voice;
+  const changed = watchSetting(dirty);
+  const study = $('#mindStudy');
+  study.onclick = openPreferenceStudy;
+  const buttons = document.querySelectorAll('[data-pref]');
+  const refresh = () => {
+    for (const button of buttons) {
+      button.disabled = classic.checked;
+      button.setAttribute('aria-pressed',String(selection[button.dataset.pref]===button.dataset.value));
+    }
+    $('#effortHint').textContent = {
+      light:'先给出最直接的帮助，必要时再查资料。',
+      adaptive:'简单的事直接处理。遇到取舍，会多核对计划和相关记录。',
+      deep:'多比较几种做法并检查风险。可能需要更多时间和模型用量。',
+      classic:'当前沿用旧版工具。',
+    }[selection.effort];
+    $('#voiceHint').textContent = {
+      brief:'先说结论和下一步。较长的普通回复可以展开阅读。',
+      natural:'像日常交流一样，必要时告诉你取舍的理由。',
+      warm:'多照顾当下感受，少一点催促。需要取舍时，先帮你减负。',
+      detail:'先给结论，再解释依据、取舍和下一步。',
+    }[selection.voice];
+    $('#voiceExample').textContent = {
+      brief:'先看今天到期的展签。照片可以等等。',
+      natural:'照片后天才要，先放一放。展签今天到期，先对一遍名字就好。',
+      warm:'今天已经够累了，照片那边先放下吧。展签今天要交，咱们先把最容易出错的名字看一遍，累了就停。',
+      detail:'展签今天交，优先核对人名和日期。照片后天才要，今晚可以先搁着，少切换一次。',
+    }[selection.voice];
+    $('#voiceExample').parentElement.hidden = classic.checked;
+    save.disabled = !dirty();
+    study.disabled = dirty();
+    study.title = dirty() ? '请先保存或取消改动' : '';
+    changed();
+  };
+  buttons.forEach(button => button.onclick = () => {
+    selection[button.dataset.pref]=button.dataset.value;
+    refresh();
+  });
+  let previous = initial.effort === 'classic' ? 'adaptive' : initial.effort;
+  classic.onchange = () => {
+    if (classic.checked) previous=selection.effort;
+    selection.effort = classic.checked ? 'classic' : previous;
+    refresh();
+  };
+  save.onclick = () => commitMindControl(save,revision,'assistant',selection);
+  refresh();
+}
+
+function openPreferenceStudy() {
+  openSheet('选择喜欢的回应', '<section class="study" aria-label="微步偏好评测"></section>', 'settings');
+  const saveFile = !window.WeibuFiles?.saveFeedback ? null : (name, data, status, button) => {
+    if (pendingFeedbackExport) return notify('已有导出正在处理');
+    button.disabled = true;
+    pendingFeedbackExport = {status,button};
+    try {
+      status.textContent = '请选择文件保存位置。';
+      window.WeibuFiles.saveFeedback(name,data);
+    } catch (e) {
+      pendingFeedbackExport = null;
+      button.disabled = false;
+      throw e;
+    }
+  };
+  mountPreferenceStudy($('#sheet .study'),preferenceStudy,{embedded:true,saveFile});
+}
+
       function settings() {
   const rows = [
     ['strength', 'intensity', '今日目标强度', currentStrength(), strengthSettings],
+    ...mindSettingsRows(),
     ['connection', 'link', 'AI 连接', '读取中…', modelSettings],
     ['permissions', 'shield', 'AI 权限', '自主与确认', permissionSettings],
     ['feedback', 'feedback', '微步使用建议', '查看与导出', () => productFeedback()],
@@ -9030,7 +10576,22 @@ window.createWeibuChatTransport = function (endpoint) {
   };
 };
 
-      function recordedUnitTitle(unit) {
+      // Preserve the proposal's own wall time and offset. Do not parse into the
+// current device timezone or hide an offset change across midnight or DST.
+function proposalInterval(start,end) {
+  const parse = x => {
+    const m = /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d)(:\d\d(?:\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.exec(x);
+    return m && {day:m[1], time:m[2]+(m[3] && m[3]!==':00' ? m[3] : ''),
+                 zone:m[4]==='Z' ? 'UTC' : 'UTC'+m[4]};
+  };
+  const a=parse(start), b=parse(end);
+  if (!a || !b) return '';
+  const first=a.day+' '+a.time;
+  const last=(a.day===b.day?'':b.day+' ')+b.time;
+  return first+(a.zone===b.zone?'':' '+a.zone)+'–'+last+' '+b.zone;
+}
+
+function recordedUnitTitle(unit) {
   if (Array.isArray(unit.memberTitles) && unit.memberTitles.length)
     return unit.memberTitles.join('、');
   // Older previews contained only a generic unit label and a position.
@@ -9102,6 +10663,8 @@ function compareProposal(change) {
     compare('开始', 'starts_at', 'startsAt', date);
     compare('结束', 'ends_at', 'endsAt', date);
     compare('时区', 'timezone', 'timezone');
+    compare('地点', 'location', 'location');
+    compare('备注', 'note', 'note');
   } else if (type === 'moveUnit') {
     compare('日期', 'day', 'day', date);
     // moveUnit creates a new assignment. The command's default for an
@@ -9117,6 +10680,12 @@ function compareProposal(change) {
     compare('预计', 'estimated_minutes', 'minutes', minutes);
     compare('完成标准', 'completion_criterion', 'completionCriterion');
     compare('备注', 'note', 'note');
+    compare('截止', 'due_at', 'dueAt', date);
+  } else if (type === 'editItem') {
+    compare('事项', 'title', 'title');
+    compare('截止', 'due_at', 'dueAt', date);
+    compare('目标', 'outcome', 'outcome');
+    compare('最近进展', 'progress', 'progress');
   } else if (type === 'setItemScope') {
     compare('方法范围', 'method_scope', 'scope');
   } else if (type === 'reorderPlan' && Array.isArray(before.units) && Array.isArray(next.unitIds)) {
@@ -9181,6 +10750,7 @@ function createApprovalPanel(isBusy) {
     suspend: '挂起事项',
     resume: '恢复事项',
     editAction: '修改行动',
+    editItem: '修改事项',
     setItemScope: '调整方法范围',
     setDirection: '设置推进方向',
     finishItem: '结束已达成事项',
@@ -9222,6 +10792,14 @@ function createApprovalPanel(isBusy) {
     unitId: '单元编号',
     unitIds: '单元编号',
     dueAt: '截止',
+    due_at: '原截止',
+    userFloor: '用户设定的基本目标',
+    actionId: '操作对象',
+    affectedUnits: '受影响的安排',
+    methodRefs: '采用的方法',
+    item: '事项',
+    progress: '最近进展',
+    location: '地点',
     outcome: '完成目标',
     validUntil: '有效至',
     valid_until: '有效至',
@@ -9354,15 +10932,36 @@ function createApprovalPanel(isBusy) {
           const changes = compareProposal(c);
           if (changes) row.append(changes.box);
           const shown = key => changes?.passed.has(key);
-          if (p.dueAt && !shown('dueAt')) facts.push('截止 ' + p.dueAt);
+          if (p.dueAt !== undefined && !shown('dueAt'))
+            facts.push(p.dueAt ? '截止 ' + p.dueAt : '移除截止日期');
+          if (['unschedule','moveUnit'].includes(c.type) && before.day) {
+            if (!shown('day')) facts.push('从 '+before.day+' 移出整组，保留行动');
+            if (before.is_baseline && before.userFloor)
+              facts.push('少一组基本行动，原目标仍为 '+before.userFloor+' 组');
+          }
+          if (before.affectedUnits?.length)
+            facts.push('会退回 ' + [...new Set(before.affectedUnits.map(u=>u.day))].join('、') + ' 的相关安排');
+          if (c.type==='setKnowledge') {
+            facts.push('范围 '+preferenceScope(p.scope || before.scope || 'all'));
+            const end = p.validUntil===undefined ? before.valid_until : p.validUntil;
+            facts.push(end ? preferenceEnd(end) : before.valid_until ? '取消原有效期，长期保留' : '长期保留');
+          }
+          if (p.location !== undefined && !shown('location')) facts.push(p.location ? '地点 ' + p.location : '移除地点');
+          if (p.note && c.type.endsWith('Calendar') && !shown('note')) facts.push('备注 ' + p.note);
           if (p.day && c.type !== 'reorderPlan' && !shown('day')) facts.push('日期 ' + p.day);
           if (!shown('baseline') && (typeof p.baseline === 'boolean' ||
               (['schedule','moveUnit'].includes(c.type) && !('baseline' in p))))
             facts.push(p.baseline ? '列入基本目标' : '可选行动');
           if (Number.isInteger(p.baselineCount) && !shown('baselineCount'))
             facts.push('基本目标共 ' + p.baselineCount + ' 个行动单元');
-          if ((p.startsAt || p.starts_at) && !shown('startsAt')) facts.push('开始 ' + (p.startsAt || p.starts_at));
-          if ((p.endsAt || p.ends_at) && !shown('endsAt')) facts.push('结束 ' + (p.endsAt || p.ends_at));
+          const start = !shown('startsAt') && (p.startsAt || p.starts_at);
+          const end = !shown('endsAt') && (p.endsAt || p.ends_at);
+          const interval = start && end && proposalInterval(start,end);
+          if (interval) facts.unshift(interval);
+          else {
+            if (start) facts.push('开始 ' + start);
+            if (end) facts.push('结束 ' + end);
+          }
           const minutes = p.minutes ?? p.estimated_minutes ?? before.estimated_minutes;
           if (Number.isFinite(minutes) && !shown('minutes')) facts.push('预计 ' + minutes + ' 分钟');
           if (names.length) {
@@ -10210,7 +11809,7 @@ function inspectFile(part) {
   }
   showChatPanel('file');
 }
-function attachPicker(input, changed, syncSend) {
+function attachPicker(input, changed, syncSend, hasExcerpt) {
   const picker=$('#fileInput'), trigger=$('#attachFiles'), tray=$('#draftFiles');
   if (!picker) return {refresh() {},busy:()=>false};
   let busy=false;
@@ -10260,6 +11859,7 @@ function attachPicker(input, changed, syncSend) {
   }
   async function add(chosen) {
     if (!chosen.length || busy) return;
+    if (hasExcerpt()) return error('请先发送或移除摘录，再添加原件。');
     if (state.draftFiles.length+chosen.length>3) return error('每条消息最多 3 份附件。');
     busy=true;
     error('');
@@ -10286,7 +11886,7 @@ function attachPicker(input, changed, syncSend) {
       if (input.isConnected) { refresh(); syncSend(); }
     }
   }
-  trigger.onclick=()=>picker.click();
+  trigger.onclick=()=>hasExcerpt()?error('请先发送或移除摘录，再添加原件。'):picker.click();
   picker.onchange=()=>{
     const chosen=Array.from(picker.files||[]);
     picker.value='';
@@ -10368,6 +11968,992 @@ function outboxRequest(m) {
   return body;
 }
 
+      // Keep the original file outside the durable queue. Only the reviewed excerpt
+// becomes input evidence, explicitly separated from the user's own message.
+const materialKinds = {image:'图片', pdf:'PDF', docx:'Word 文档', text:'文字'};
+const materialLimit = 4 * 1024 * 1024;
+function materialLayout() {
+  return `<div id="mindDraft" hidden></div>
+    <div id="mindTools" hidden>
+      <button id="mindChoose">${icon('link',19)}先核对摘录</button>
+      <button id="mindDiscuss" aria-pressed="false">${icon('ai',19)}只讨论</button>
+    </div>
+    <input id="mindFile" type="file" hidden
+      accept="image/jpeg,image/png,image/webp,application/pdf,text/plain,.md,.csv,.docx">
+    <section id="mindReview" aria-label="核对资料" hidden></section>`;
+}
+
+function materialFileType(file) {
+  const name = file.name.toLowerCase();
+  if (/^image\/(jpeg|webp|png)$/.test(file.type) || /\.(jpe?g|webp|png)$/.test(name)) return 'image';
+  if (file.type === 'application/pdf' || name.endsWith('.pdf')) return 'pdf';
+  if (name.endsWith('.docx')) return 'docx';
+  if (/\.(txt|md|csv)$/.test(name) || /^text\/(plain|markdown|csv)$/.test(file.type)) return 'text';
+  throw Error('支持 JPG、PNG、WebP、PDF、DOCX、TXT、MD 或 CSV。');
+}
+
+async function materialBytes(file,kind) {
+  if (!file.size || file.size > (kind === 'image' ? 12*1024*1024 : materialLimit))
+    throw Error('图片请控制在 12 MB 以内，文档请控制在 4 MB 以内。');
+  let blob = file;
+  if (kind === 'image') {
+    // Re-encode locally, discarding camera metadata and keeping text legible.
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      await new Promise((resolve,reject) => {
+        img.onload = resolve;
+        img.onerror = () => reject(Error('图片打不开，请换一张截图。'));
+        img.src = url;
+      });
+      if (img.naturalWidth*img.naturalHeight>50000000)
+        throw Error('图片像素太多，请先裁剪内容区域。');
+      const scale = Math.min(1,2304/Math.max(img.naturalWidth,img.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.naturalWidth*scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight*scale));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      blob = await new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',.91));
+      canvas.width = canvas.height = 0;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  if (!blob || blob.size>materialLimit) throw Error('处理后文件仍超过 4 MB，请截取需要的部分。');
+  return new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(Error('没有读到文件，请重新选择。'));
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.readAsDataURL(blob);
+  });
+}
+
+function mountMaterial(input, getContext, sync, files) {
+  const panel = $('#mindReview'), draft = $('#mindDraft'), picker = $('#mindFile'),
+    tools = $('#mindTools'), more = $('#mindMore'), discuss = $('#mindDiscuss');
+  const sheet = $('#sheet');
+  let attempt = 0, rendered = null;
+  const choose = $('#mindChoose');
+  choose.hidden = !canChooseFiles();
+  const suggest = '请把材料中明确要我做的事和时间完整的日程整理成提案，先给我确认。';
+  const discussOnly = '请提炼资料里的要点和仍需确认的信息。';
+  function toggle(open) {
+    tools.hidden = !open;
+    more.setAttribute('aria-expanded', String(open));
+  }
+  function hideReview() {
+    ++attempt;
+    panel.replaceChildren();
+    panel.hidden = true;
+    sheet.classList.remove('reading-material');
+    if ($('#chatThreads')) $('#chatThreads').disabled=false;
+    more.focus({preventScroll:true});
+  }
+  function showPanel(title,content) {
+    toggle(false);
+    panel.hidden = false;
+    sheet.classList.add('reading-material');
+    if ($('#chatThreads')) $('#chatThreads').disabled=true;
+    panel.innerHTML = `<div class="mind-review-head"><h3>${esc(title)}</h3>
+      <button class="text-button" id="mindCancel">取消</button></div>${content}`;
+    $('#mindCancel').onclick = hideReview;
+    panel.scrollTop = 0;
+    $('#mindCancel').focus({preventScroll:true});
+  }
+  function showError(message) {
+    showPanel('未能读取', `<p role="alert">${esc(message)}</p>
+      <button id="mindRetry" class="text-button">重新选择文件</button>`);
+    $('#mindRetry').onclick = () => picker.click();
+  }
+  function review(doc) {
+    showPanel('核对'+materialKinds[doc.kind]+'摘录', `
+      <p id="mindReviewNote">${doc.truncated ? '内容较长，仅列出前 12000 字。' : ''}请核对日期、数字和责任人。只有下面的文字会随消息保存。</p>
+      <textarea id="mindText" aria-label="资料摘录" aria-describedby="mindReviewNote" spellcheck="false"></textarea>
+      <p id="mindReviewError" role="alert" hidden></p>
+      <div class="mind-review-actions">
+        <button type="button" id="mindAttach" class="primary">加入草稿</button>
+      </div>`);
+    const excerpt = $('#mindText'), attach = $('#mindAttach');
+    excerpt.value = doc.text;
+    const validate = () => {
+      const text = excerpt.value.trim();
+      const valid = Array.from(text).length <= 12000 &&
+        !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text);
+      attach.disabled = !text || !valid;
+      $('#mindReviewError').hidden = valid;
+      $('#mindReviewError').textContent = '请缩短至 12000 字内并移除异常字符。';
+    };
+    excerpt.oninput = validate;
+    validate();
+    attach.onclick = () => {
+      const context = getContext();
+      if (!input.isConnected || files.busy() || state.draftFiles.length) return;
+      context.material = {kind:doc.kind, text:excerpt.value.trim()};
+      if (!input.value.trim()) input.value = context.entry ? discussOnly : suggest;
+      hideReview();
+      sync();
+      input.focus();
+      input.setSelectionRange(input.value.length,input.value.length);
+    };
+  }
+
+  async function readFile(file) {
+    if (!file) return;
+    const id = ++attempt;
+    const live = () => panel.isConnected && id===attempt;
+    try {
+      const kind = materialFileType(file);
+      const remote = ['image','pdf'].includes(kind);
+      showPanel('准备资料', '<p role="status">在本机读取文件…</p>');
+      const recipient = {};
+      if (remote) {
+        const config = await readModelConfig();
+        if (!live()) return;
+        if (!config.configured || !config.endpoint || !config.model || config.readOnly)
+          throw Error('图片和 PDF 需要支持文件的模型。请先设置 AI 连接，或选择可以在本机读取的文字、DOCX。');
+        recipient.endpoint=config.endpoint;
+        recipient.model=config.model;
+      }
+      const data = await materialBytes(file,kind);
+      if (!live()) return;
+      const extract = async () => {
+        if (!live()) return;
+        showPanel('读取'+materialKinds[kind],`<p role="status">${remote
+          ? '已发给选定的模型识别，暂时不会修改待办。关闭页面无法撤回已发送的文件。'
+          : '正在本机读取正文…'}</p>`);
+        try {
+          const r = await fetch('/api/material', {method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({kind,data,...(remote ? {recipient} : {})})});
+          const body = await r.json();
+          if (!live()) return;
+          if (!r.ok || !body.ok) throw Error(body.error || '识别未完成，请换个文件试试。');
+          review(body);
+        } catch (e) {
+          if (live()) showError(e.message || '无法连接本机服务，请重新打开微步。');
+        }
+      };
+      if (!remote) return extract();
+      const target = new URL(recipient.endpoint).host;
+      const preview = kind==='image'
+        ? `<img alt="准备发送的图片" class="mind-preview" src="data:image/jpeg;base64,${data}">`
+        : `<strong class="mind-filename">${esc(file.name)}</strong>`;
+      showPanel('识别'+materialKinds[kind],`${preview}
+        <p>将${kind==='image' ? '上面的图片' : '整份 PDF'}发送给 <strong>${esc(target)}</strong> 的 ${esc(recipient.model)}。</p>
+        <p>不附带聊天记录。识别后可编辑文字，发送消息前不会写入待办。</p>
+        <div class="mind-review-actions"><button id="mindExtract" class="primary">发送并识别</button></div>`);
+      $('#mindExtract').onclick = extract;
+    } catch (e) {
+      if (live()) showError(e.message || '读取失败，请重新选择。');
+    }
+  }
+
+  more.onclick = () => toggle(tools.hidden);
+  choose.onclick = () => {
+    if (!canChooseFiles() || files.busy() || state.draftFiles.length)
+      return notify('请先处理原附件，再核对摘录');
+    picker.click();
+  };
+  picker.onchange = () => {
+    if (!canChooseFiles() || files.busy() || state.draftFiles.length) return;
+    const file = picker.files[0];
+    picker.value = '';
+    readFile(file);
+  };
+  discuss.onclick = () => {
+    const ctx = getContext();
+    if (ctx.entry?.via === 'toggle') delete ctx.entry;
+    else if (!ctx.entry) ctx.entry = {type:'discuss',kind:'chat',via:'toggle'};
+    if (ctx.material && (input.value===suggest || input.value===discussOnly))
+      input.value = ctx.entry ? discussOnly : suggest;
+    toggle(false);
+    sync();
+    input.focus();
+  };
+  function refresh() {
+    const {material,entry} = getContext();
+    choose.disabled = Boolean((entry && entry.type!=='discuss') || state.draftFiles.length);
+    if (rendered && rendered.material===material && rendered.entry===entry) return;
+    rendered = {material,entry};
+    const on = entry?.type === 'discuss';
+    discuss.disabled = Boolean(entry && entry.via !== 'toggle');
+    discuss.setAttribute('aria-pressed',String(on));
+    draft.hidden = !(material || on);
+    draft.innerHTML = (on ? `<button id="mindRead">只讨论 · 不修改${chatGlyph('close')}</button>` : '')
+      + (material ? `<button id="mindExcerpt">${esc(materialKinds[material.kind])}摘录 · 核对</button>
+        <button id="mindRemove" aria-label="移除资料">${chatGlyph('close')}</button>` : '');
+    if ($('#mindRead')) $('#mindRead').onclick = () => entry.via==='toggle' ? discuss.click() : $('#endEntry').click();
+    if (material) {
+      $('#mindExcerpt').onclick = () => review(material);
+      $('#mindRemove').onclick = () => {
+        delete getContext().material;
+        if (input.value===suggest || input.value===discussOnly) input.value='';
+        sync();
+      };
+    }
+  }
+  return {refresh, reset:() => toggle(false)};
+}
+
+      // Reuse business renderers while preserving the historical version in the reply.
+// Only explicit choices on the latest offer can submit. Quotes and edits stay as drafts.
+function sameTitleGroup(action,raw) {
+  if (!action.title || !raw.actions?.some(a=>String(a.id)!==String(action.id) && a.title===action.title))
+    return '';
+  return actionContext(action,raw.tasks ?? raw.items ?? [],[]).groupTitle;
+}
+
+function receiptReference(card) {
+  const raw = businessSnapshot?.raw;
+  if (!raw) return null;
+  const [type,rows] = ({
+    item:['group', raw.tasks], action:['action', raw.actions],
+    knowledge:['preference',raw.preferences], calendar:['event',raw.schedules],
+  })[card.kind] || [];
+  const current = rows?.find(x => String(x.id)===card.id);
+  if (!current) return null;
+  if (card.kind==='knowledge' && card.version && current.version && current.version!==card.version)
+    return null;
+  const group = card.kind==='action' && sameTitleGroup(current,raw);
+  return {type,id:card.id,label:group ? group+' · '+current.title : current.title || card.title};
+}
+
+function receiptTime(card) {
+  const start = card.start.replace('T',' '), end = card.end.replace('T',' ');
+  const differentDay = start.slice(0,10)!==end.slice(0,10);
+  return start.slice(11,16)+'–'+(differentDay ? end.slice(0,16) : end.slice(11,16));
+}
+
+function receiptKind(card) {
+  if (card.state==='deleted') return '已删除';
+  if (card.state==='completed') return '已完成';
+  if (card.kind==='calendar') return (card.state==='cancelled' ? '已取消 · ' : '日程 · ') +
+    card.start.slice(0,10) + (card.zone===businessSnapshot?.raw.timeZone ? '' : ' · '+card.zone);
+  if (card.kind==='knowledge') return card.state==='inactive' ? '已停用' :
+    [card.method ? '个人方法' : card.validUntil ? '限期记录' : '个人认知',
+      card.source && preferenceSource(card)].filter(Boolean).join(' · ');
+  if (card.kind==='direction') return card.day + ' · 推进方向';
+  if (card.kind==='item') return card.state==='suspended' ? '已暂缓'
+      : card.question ? '等待反馈' : '事项';
+  return card.day ? card.day + (card.baseline ? ' · 保底' : ' · 进阶') : '待安排';
+}
+
+function mindReceiptCard(card, proposed, pickText = '') {
+  const node = document.createElement('div');
+  node.className='mind-receipt-row';
+  const label = document.createElement('div');
+  label.className = 'mind-receipt-label';
+  const reference = receiptReference(card);
+  const sameName = card.kind==='action' && reference && card.subject &&
+    businessSnapshot.raw.actions.some(a=>String(a.id)!==String(card.id) && a.title===card.title);
+  label.textContent = proposed || (sameName ? card.subject+' · ' : '')+receiptKind(card);
+  if (reference) {
+    const button = document.createElement('button');
+    button.className = 'mind-requote';
+    button.textContent = pickText ? '选这条' : '引用修改';
+    button.setAttribute('aria-label',pickText ? '选这条 '+taskShort(card.subject,32) : '引用修改 '+taskShort(reference.label,32));
+    button.onclick = () => {
+      const ref = receiptReference(card);
+      if (!ref) return notify('对象已更新，请从当前页面重新引用');
+      button.dispatchEvent(new CustomEvent('mind-draft',{bubbles:true,detail:{ref,text:pickText,pick:Boolean(pickText)}}));
+    };
+    label.append(button);
+  }
+  node.append(label);
+  const details = document.createElement('div');
+  if (card.kind==='action') {
+    details.innerHTML=taskInfo({id:card.id,title:card.title,criterion:card.criterion,
+      groupTitle:card.standalone?'':card.subject,done:card.state==='completed',
+      standalone:card.standalone,itemDue:card.standalone?null:card.due,actionDue:card.standalone?card.due:null,
+      note:card.note,readOnly:true,min:card.minutes});
+    details.querySelector('.plan-card-criterion')?.prepend('完成标准 · ');
+    if (card.exampleTime) {
+      const clock = document.createElement('p');
+      clock.className = 'mind-clock';
+      clock.textContent = '建议时段 '+card.exampleTime;
+      details.append(clock);
+    }
+  } else if (card.kind==='calendar') {
+    details.className = 'event';
+    details.innerHTML=eventInfo({...card,time:receiptTime(card)});
+    const note = details.querySelector('.event-detail');
+    if (note && card.note.length<=120) note.open = true;
+  } else {
+    const title = document.createElement('strong');
+    title.textContent=card.title;
+    details.append(title);
+    for (const fact of [card.kind==='knowledge' && preferenceMeta(card),
+                       card.subject,card.outcome,card.progress && '最近进展 · '+card.progress,
+                       card.progressCleared && '已清除当前进展',card.question,card.due && '截止 '+card.due]) {
+      if (!fact || fact===card.title) continue;
+      const line=document.createElement('p');
+      line.textContent=fact;
+      details.append(line);
+    }
+  }
+  node.append(details);
+  return node;
+}
+
+function acceptedPlanTrail(data) {
+  const details=document.createElement('details');
+  details.className='mind-follow-up';
+  const caption=document.createElement('summary');
+  caption.textContent='点选试排后 · '+data.placements+' 项安排'+(data.limited?'（部分记录）':'');
+  details.append(caption);
+  function row(value) {
+    const line=document.createElement('p');
+    line.textContent=value;
+    details.append(line);
+  }
+  function day(value) {
+    const [year,month,date]=value.slice(0,10).split('-');
+    return (year===data.asOf.slice(0,4)?'':year+'年')+Number(month)+'月'+Number(date)+'日';
+  }
+  function stamp(value) {
+    return day(value)+' '+value.slice(11,16);
+  }
+  const end=data.start.slice(0,10)===data.through.slice(0,10)?data.through.slice(11,16):stamp(data.through);
+  row((data.start===data.through?stamp(data.start):stamp(data.start)+' 至 '+end)+' 采纳');
+  details.lastChild.className='mind-follow-period';
+  const facts=[];
+  if (data.checked) facts.push('原安排下勾选 '+data.checked+' 项');
+  if (data.moved) facts.push('改期 '+data.moved+' 项'+(data.checkedAfterMove?'，其中 '+data.checkedAfterMove+' 项已勾选':''));
+  if (data.withdrawn) facts.push('退出原安排 '+data.withdrawn+' 项');
+  if (data.open) facts.push('未见有效勾选 '+data.open+' 项');
+  if (data.unresolved) facts.push('后续待核对 '+data.unresolved+' 项');
+  if (facts.length) row(facts.join(' · '));
+  if (data.placements>data.examples.length) row('以下各举一项');
+  for (const sample of data.examples) {
+    const label=document.createElement('strong');
+    label.textContent=sample.title;
+    details.append(label);
+    const labelDay=sample.moves?day(sample.day)+' → '+day(sample.lastDay):'原计划 '+day(sample.day);
+    const value=sample.state==='原安排下有勾选'?'已勾选':sample.state.replace(/^改期后(?:又)?/,'');
+    row(labelDay+' · '+value);
+    if (sample.moves>1) row('共改期 '+sample.moves+' 次');
+  }
+  if (data.asOf!==data.through) row('核对至 '+stamp(data.asOf));
+  if (data.withdrawn) row('退回后重新安排的结果分开算。');
+  return details;
+}
+
+function estimateHistory(history) {
+  const detail=document.createElement('details');
+  const heading=document.createElement('summary');
+  heading.textContent='估时修改经过'+(history.restored?' · '+history.restored+' 项改回录入值':'');
+  detail.append(heading);
+  const label=n=>n==null?'未填':String(n);
+  for (const item of history.examples) {
+    const title=document.createElement('strong');
+    title.textContent=item.atEntry || '这七天内未查到录入记录';
+    const row=document.createElement('p');
+    const changes=item.changes;
+    const full=changes.length===item.edits;
+    const continuous=changes.every((step,i)=>!i || changes[i-1].after===step.before);
+    const oneChannel=changes.every(step=>step.via===changes[0].via);
+    const trail=continuous && oneChannel ?
+      changes[0].via+' · '+[label(changes[0].before),...changes.map(step=>label(step.after))].join(' → '):
+      changes.map(step=>step.via+' '+label(step.before)+' → '+label(step.after)).join('，');
+    row.textContent=(full?'':'最近 '+changes.length+' 次 · ')+trail+' 分钟'+
+      (item.descriptionChanged?'，标题或完成标准也改过。':'');
+    detail.append(title,row);
+  }
+  const note=document.createElement('p');
+  note.textContent='按修改顺序列出。估时变过，不代表实际用时变了。'+
+    (history.count>history.examples.length?'只列三项示例。':'')+
+    (history.limited?'只核对最近 400 条相关记录。':'');
+  detail.append(note);
+  return detail;
+}
+
+function reviewActivity(data) {
+  const day = stamp => {
+    if (!data.rolling) return stamp;
+    const parts = new Intl.DateTimeFormat('zh-CN', {
+      timeZone:data.zone,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',
+    });
+    return parts.format(new Date(stamp));
+  };
+  const aside = document.createElement('aside');
+  aside.className = 'mind-activity';
+  const header = document.createElement('strong');
+  header.textContent = data.actionTitle ? '只看「'+data.actionTitle+'」' :
+      data.rolling ? '这七天的协作记录' : '这段时间的全部行动记录';
+  const dates = document.createElement('p');
+  dates.textContent = day(data.from)+(data.from===data.to ? '' : ' 至 '+day(data.to));
+  const grid = document.createElement('dl');
+  for (const [label,value] of [['勾选',data.checks],['撤销',data.undos],['仍有效',data.kept]]) {
+    const group=document.createElement('div');
+    const term=document.createElement('dt'), amount=document.createElement('dd');
+    term.textContent=label;
+    amount.textContent=value+' 次';
+    group.append(term,amount);
+    grid.append(group);
+  }
+  const note=document.createElement('p');
+  note.textContent='“仍有效”只算这段时间内勾选、截至回复时未撤销的记录。';
+  if (data.actionTitle && data.checks>data.kept && !data.undos)
+    note.textContent='这段时间勾选的记录后来有撤销。上面的撤销次数只算这段时间内的操作。';
+  const quiet = data.rolling && !data.checks && !data.undos;
+  if (quiet) note.textContent='';
+  if (data.rolling && data.accepted+data.rejected)
+    note.textContent+=[data.accepted && '确认了 '+data.accepted+' 份提案',
+                      data.rejected && '拒绝了 '+data.rejected+' 份提案'].filter(Boolean).join('，')+'。';
+  aside.append(header,dates);
+  if (!quiet) aside.append(grid);
+  if (note.textContent) aside.append(note);
+  for (const item of data.spokenTimes || []) {
+    const detail=document.createElement('details');
+    const heading=document.createElement('summary');
+    heading.textContent='当时能用的时间和行动估时';
+    const note=document.createElement('p');
+    note.textContent=item.title+' · 你说还有 '+item.available+' 分钟可用。'+
+      (item.explicitEstimate==null?'没查到你另报的明确估时。':'你给这一步的估时是 '+item.explicitEstimate+' 分钟。')+
+      (item.recorded==null?'录入时没填估时。':'录入时填了 '+item.recorded+' 分钟。');
+    detail.append(heading,note);
+    aside.append(detail);
+  }
+  const audit=data.estimateAudit;
+  if (audit?.different) {
+    const detail=document.createElement('details');
+    const heading=document.createElement('summary');
+    heading.textContent='最初有 '+audit.different+' 项估时和原话不同';
+    detail.append(heading);
+    const minutes=n=>n==null?'未填':n+' 分钟';
+    for (const item of audit.examples) {
+      const title=document.createElement('strong');
+      title.textContent=item.title;
+      const row=document.createElement('p');
+      row.textContent='你说 '+minutes(item.requested)+'，当时录入 '+minutes(item.recorded)+
+        (item.last===item.recorded?'，截至回复时仍有差异。':item.last===item.requested?'，后来已和原话一致。':'，后来改为 '+minutes(item.last)+'。');
+      detail.append(title,row);
+    }
+    const caption=document.createElement('p');
+    caption.textContent='只核对这七天里能对应到一件事的估时。'+
+      (audit.examples.length<audit.different?'这里只列最近三项。':'')+'这次没改动记录。';
+    detail.append(caption);
+    aside.append(detail);
+  }
+  const edits=data.estimateChanges;
+  if (edits) {
+    const detail=document.createElement('details');
+    const heading=document.createElement('summary');
+    heading.textContent='录入后手动调整的估时 · '+(edits.longer+edits.shorter)+' 项';
+    detail.append(heading);
+    for (const example of edits.examples) {
+      const row=document.createElement('p');
+      row.textContent=example.atEntry+' · '+example.original+' → '+example.adjusted+' 分钟';
+      detail.append(row);
+    }
+    const caption=document.createElement('p');
+    caption.textContent='按对话录入时的标题展示，调长 '+edits.longer+' 项，调短 '+edits.shorter+
+      ' 项。'+(edits.withOtherEdits?'其中 '+edits.withOtherEdits+' 项还改过标题或完成标准。':'')+
+      (audit?.matchesBeforeManual?'其中 '+audit.matchesBeforeManual+' 项最初按你说的时间录入。':'')+
+      '每项只算一次，无法据此判断实际用时。'+(edits.limited?'仅核对最近 400 条相关记录。':'');
+    detail.append(caption);
+    aside.append(detail);
+  }
+  if (data.estimateHistory) aside.append(estimateHistory(data.estimateHistory));
+  if (data.acceptedPlans?.placements) aside.append(acceptedPlanTrail(data.acceptedPlans));
+  if (data.dayChoices) {
+    const count=data.dayChoices;
+    const note=document.createElement('p');
+    note.textContent='你确认了 '+count.applied+' 次减量，共退回 '+count.returned+' 组。'+
+      (count.adjusted?'其中 '+count.adjusted+' 次，你选了要保留的组。':'');
+    aside.append(note);
+  }
+  if (data.bufferTrials) {
+    const note=document.createElement('p');
+    note.textContent='试排给过 '+data.bufferTrials.offered+' 次精简选项，你点选并排入了 '+data.bufferTrials.applied+' 次。';
+    aside.append(note);
+  }
+  return aside;
+}
+
+function trialOption(message) {
+  const data=message.receipt.trial;
+  const section=document.createElement('div');
+  section.className='mind-trial';
+  const reason=document.createElement('p');
+  reason.textContent='下次试排，要多一份留余量的选择吗？';
+  const detail=document.createElement('p');
+  detail.textContent='保留保底和到期行动。确认后试用七天，到期自动停止。';
+  const start=offerButton('查看并确认试用',()=>actOnReceipt(start,message,data,'trial',[],data.draft));
+  start.className='mind-start-trial';
+  section.append(reason,detail,start);
+  return section;
+}
+
+// These actions are created by the host from one immutable offer. Model
+// choices stay editable text. No client-provided command is sent to the writer.
+function actOnReceipt(node, message, offer, kind, cards, text, submit=true) {
+  if (!text || businessSnapshot?.revision!==offer.revision || businessSnapshot?.today!==offer.asOf ||
+      !node.isConnected || chatReadOnly)
+    return notify('日期或记录有变化，请重新核对');
+  const refs=cards.map(receiptReference);
+  if (refs.some(r=>!r)) return notify('对象有变化，请从当前页面重新引用');
+  node.dispatchEvent(new CustomEvent('mind-draft',{bubbles:true,detail:{
+    text, refs, submit, proposal:{kind,jobId:message.jobId},
+  }}));
+}
+
+function offerButton(label, handler) {
+  const el=document.createElement('button');
+  el.type='button';
+  el.textContent=label;
+  el.onclick=handler;
+  return el;
+}
+
+function chooseCard(message,card,original) {
+  const offer=message.receipt.pickOne;
+  if (!offer.allowed?.includes(card.id)) return original;
+  const row=document.createElement('div');
+  row.className='mind-pick';
+  const tap=offerButton('',()=>actOnReceipt(tap,message,offer,'pick',[card],offer.draft));
+  tap.className='mind-pick-body';
+  const title=document.createElement('strong');
+  const facts=document.createElement('span');
+  const action=document.createElement('span');
+  title.textContent=card.title;
+  const when=card.day===offer.asOf?'今天':card.day;
+  facts.textContent=[card.subject!==card.title && card.subject,
+    when && (when+(card.baseline?' · 保底':'')),
+    card.minutes && card.minutes+' 分钟',card.due && '截止 '+card.due.slice(0,10)].filter(Boolean).join(' · ');
+  action.className='mind-pick-action';
+  action.textContent=offer.label+(offer.confirm.includes(card.id)?' · 需确认':'')+' ›';
+  tap.append(title,facts,action);
+  row.append(tap);
+  // Keep a distinct editable path, e.g. if the date or estimate also changes.
+  const edit=original.querySelector('.mind-requote');
+  if (edit) {
+    edit.textContent='改后再发';
+    edit.setAttribute('aria-label',edit.getAttribute('aria-label')+'，先改草稿');
+    row.append(edit);
+  }
+  return row;
+}
+
+// History and the business snapshot are read independently. A newer
+// suggestion is still arriving. It has never been superseded by this read.
+function suggestionState(message, suggestion) {
+  if (!message.latest || chatReadOnly) return 'past';
+  if (!businessSnapshot || businessSnapshot.revision < suggestion.revision) return 'checking';
+  return businessSnapshot.revision===suggestion.revision && businessSnapshot.today===suggestion.asOf
+    ? 'ready' : 'past';
+}
+
+function suggestionDraft(group, message, state) {
+  const receipt=message.receipt, s=receipt.suggestion;
+  if (state==='past') return;
+  if (state==='checking') {
+    const status=document.createElement('p');
+    status.className='mind-offer-note';
+    status.setAttribute('role','status');
+    status.textContent='正在核对最新安排…';
+    group.append(status);
+    return;
+  }
+  const edit=offerButton('带到草稿里修改',()=>actOnReceipt(edit,message,s,'suggestion',receipt.cards,s.draft,false));
+  edit.className='mind-accept-draft';
+  const options=document.createElement('div');
+  options.className='mind-options';
+  options.setAttribute('role','group');
+  options.setAttribute('aria-label','选择怎样安排');
+  const all=offerButton(s.confirm?'核对整份安排':receipt.cards.length===1?'安排这一项':'按这个顺序排',
+    ()=>actOnReceipt(all,message,s,'suggestion',receipt.cards,s.draft));
+  all.className='mind-all';
+  options.append(all);
+  if (s.lighter) {
+    const tag=document.createElement('p');
+    tag.className='mind-buffer';
+    const n=s.lighter.count;
+    tag.textContent='只排前 '+n+' 项，可多留 '+s.lighter.saved+' 分钟，合计还剩 '+s.lighter.free+' 分钟。';
+    group.append(tag);
+    const label=(s.confirm?'只核对':'只排')+(n===1?'第一项':'前 '+n+' 项');
+    const light=offerButton(label,()=>actOnReceipt(light,message,s,'lighter',receipt.cards.slice(0,n),s.lighterDraft));
+    light.className='mind-lighter';
+    options.append(light);
+  }
+  if (s.firstDraft && s.lighter?.count!==1) {
+    const first=offerButton(s.confirm?'只核对第一项':'只排第一项',
+      ()=>actOnReceipt(first,message,s,'first',receipt.cards.slice(0,1),s.firstDraft));
+    first.className='mind-first';
+    options.append(first);
+  }
+  if (s.swapDraft) {
+    const swap=offerButton(receipt.cards.length===2?'换个顺序':'调换前两项',
+      ()=>actOnReceipt(swap,message,s,'swap',receipt.cards,s.swapDraft));
+    swap.className='mind-swap';
+    options.append(swap);
+  }
+  group.classList.add('mind-has-options');
+  group.append(options,edit);
+}
+
+function reliefPreview(info, jobId) {
+  const box = document.createElement('section');
+  box.className='mind-receipt mind-relief';
+  box.setAttribute('aria-label','减量试算');
+  const title = document.createElement('div');
+  title.className='mind-receipt-header';
+  title.textContent=info.day+' · 减量试算';
+  const notes = document.createElement('p');
+  const budget='剩余可用 '+info.remainingBudget+' 分钟';
+  if (info.status==='blocked') {
+    notes.textContent=budget+'。已开始或受保护的组就需要 '+info.fixedMinutes+' 分钟，仍差 '
+      +info.unavoidableShortfall+' 分钟。';
+  } else if (info.status==='unknown') {
+    notes.textContent=budget+'，另有 '+info.unknown+' 项未估时。先核实用时。';
+  } else {
+    notes.textContent=budget+'。下面 '+info.returnWhole.length+' 组如退回待安排，未完成的工作将从 '
+      +info.knownOutstanding+' 分钟减到 '+info.keepKnownMinutes+' 分钟。';
+  }
+  box.append(title,notes);
+  const groups = info.returnWhole || info.needEstimate || info.protected || [];
+  for (const g of groups) {
+    const item = document.createElement('div');
+    item.className='mind-relief-group';
+    const label = document.createElement('small');
+    label.textContent=(g.baseline ? '保底 · ' : '')+(g.unknown ? '用时待核对' : g.knownMinutes+' 分钟');
+    const name = document.createElement('strong');
+    name.textContent=g.actions.join('、')+(g.count>g.actions.length ? ' 等 '+g.count+' 项' : '');
+    item.append(label,name);
+    box.append(item);
+  }
+  if (info.affectsDueToday || info.affectsBaseline) {
+    const impact = document.createElement('p');
+    impact.textContent=[info.affectsDueToday && '涉及今天或更早截止的行动',
+      info.affectsBaseline && '会减少已排保底'].filter(Boolean).join('，')+'。';
+    box.append(impact);
+  }
+  const ids = groups.flatMap(g=>g.actionIds);
+  if (info.draft && info.status==='suggestion' && info.canPropose && ids.length<=30 && groups.every(g=>g.count===g.actionIds.length)) {
+    const button = document.createElement('button');
+    button.type='button';
+    button.className='mind-accept-draft';
+    button.textContent='按此减量 · 加入草稿';
+    button.onclick=()=>{
+      const refs=ids.map(id=>receiptReference({kind:'action',id}));
+      if (refs.some(r=>!r) || businessSnapshot?.revision!==info.revision || businessSnapshot?.today!==info.asOf)
+        return notify('日期或安排有变化，请重新试算');
+      box.dispatchEvent(new CustomEvent('mind-draft',{bubbles:true,detail:{
+        text:info.draft, refs, proposal:{kind:'relief',jobId},
+      }}));
+    };
+    box.append(button);
+  }
+  return box;
+}
+
+function estimateReference(message) {
+  const sample=message.receipt.referenceEstimate;
+  const section=document.createElement('section');
+  section.className='mind-activity mind-estimate';
+  section.setAttribute('aria-label','手动填写的历史估时');
+  const name=document.createElement('strong');
+  name.textContent=sample.title;
+  const scope=document.createElement('p');
+  scope.textContent=sample.values.length ? '近 90 天 · 同样的事，你手动填过的估时' : '近 90 天没有查到可对照的手填估时';
+  section.append(name,scope);
+  if (sample.values.length) {
+    const bars=document.createElement('dl');
+    sample.values.forEach((value,i)=>{
+      const group=document.createElement('div');
+      const label=document.createElement('dt');
+      const when=document.createElement('time');
+      when.dateTime=sample.dates[i];
+      when.textContent=sample.dates[i].slice(5).replace('-','/');
+      label.append(when);
+      const minutes=document.createElement('dd');
+      minutes.textContent=value+' 分';
+      group.append(label,minutes);
+      bars.append(group);
+    });
+    section.append(bars);
+  }
+  const basis=document.createElement('details');
+  const head=document.createElement('summary');
+  head.textContent='这些记录是怎么选的';
+  const text=document.createElement('p');
+  text.textContent='只看已完成、事项和待办描述一致的记录。每个编辑日只取最后一条，最多看五天。估时无法说明实际花了多久。';
+  if (sample.matchedActions)
+    text.textContent='这 '+sample.matchedActions+' 条待办的估时集中在 '+sample.editingDays+' 天。'+text.textContent;
+  if (sample.rangeMinutes)
+    text.textContent+='算上同一天的其他待办，估时范围是 '+sample.rangeMinutes.join(' 至 ')+' 分钟。';
+  basis.append(head,text);
+  section.append(basis);
+  if (message.latest && sample.draft && !chatReadOnly && businessSnapshot?.revision===sample.revision &&
+      businessSnapshot?.today===sample.asOf) {
+    const label=(sample.confirm?'查看并确认估时 · ':'这次估时用 ')+sample.hint+' 分钟';
+    const button=offerButton(label,()=>actOnReceipt(button,message,sample,'estimate',
+      [{kind:'action',id:sample.actionId}],sample.draft));
+    button.className='mind-estimate-set';
+    section.append(button);
+  }
+  return section;
+}
+
+function resultHistory(data) {
+  const details=document.createElement('details');
+  details.className='mind-activity mind-trail mind-result';
+  const head=document.createElement('summary');
+  const names={'更新事项进展':'记进展','清除事项进展':'清进展','勾选行动':'勾选','撤销勾选':'撤销'};
+  const order=data.savedOrder.map(x=>names[x.event]);
+  head.textContent='核对依据 · '+(order.length===2?'先'+order[0]+'，后'+order[1]:data.savedOrder[0].event);
+  const list=document.createElement('ol');
+  details.append(head,list);
+  for (const event of data.savedOrder) {
+    const entry=document.createElement('li');
+    const label=document.createElement('strong');
+    label.textContent=event.via+event.event;
+    const time=document.createElement('time');
+    time.dateTime=event.at;
+    time.textContent=event.at.slice(0,16).replace('T',' ');
+    const name=document.createElement('span');
+    name.textContent=event.event.includes('进展') ? data.itemTitle : data.actionTitle;
+    entry.append(label,time,name);
+    list.append(entry);
+  }
+  const note=document.createElement('p');
+  note.textContent='只按保存顺序核对，勾选仅代表行动完成。';
+  details.append(note);
+  return details;
+}
+
+function actionAdjustments(data) {
+  const details=document.createElement('details');
+  details.className='mind-activity mind-trail';
+  const head=document.createElement('summary');
+  head.textContent=data.title+' · '+(data.limited?'最近 ':'')+data.rows.length+' 条改动';
+  details.append(head);
+  for (const change of data.rows) {
+    const row=document.createElement('p');
+    const label=change.at.slice(0,16).replace('T',' ')+' · '+change.via;
+    const value=n=>n==null?'未设置':change.field==='minutes'?n+' 分钟':String(n);
+    const record=(change.field==='minutes'?'估时':'计划日')+'　'+value(change.before)+' → '+value(change.after);
+    row.append(document.createTextNode(label),document.createElement('br'),document.createTextNode(record));
+    details.append(row);
+  }
+  const limit=document.createElement('p');
+  limit.textContent='按修改时间核对 '+data.from+(data.from===data.to?'':' 至 '+data.to)+
+    ' 的估时和改期。'+(data.limited?'这里只显示最近 12 条。':'')+'估时不能代表实际用时。';
+  details.append(limit);
+  return details;
+}
+
+function showPlanChanges(data) {
+  const section = document.createElement('section');
+  section.className = 'mind-receipt mind-adjustments';
+  const heading = document.createElement('div');
+  heading.className = 'mind-receipt-header';
+  heading.textContent = '调整记录 · '+data.from+(data.from===data.to ? '' : ' 至 '+data.to);
+  section.append(heading);
+  const more = document.createElement('details'), toggle=document.createElement('summary');
+  toggle.textContent='其余 '+(data.steps.length-3)+' 条调整';
+  more.append(toggle);
+  data.steps.forEach((step,i)=>{
+    const row=document.createElement('div'), title=document.createElement('strong');
+    row.className='mind-receipt-row';
+    title.textContent=step.nameAtChange;
+    const label=document.createElement('div');
+    label.className='mind-receipt-label';
+    label.textContent=step.at.slice(0,16).replace('T',' ')+' · '+step.kind+(step.toDay ? '至 '+step.toDay : '');
+    const detail=document.createElement('p');
+    detail.textContent='原排在 '+step.fromDay+
+      (step.nameAtChange!==step.currentName ? ' · 后来改名为“'+step.currentName+'”' : '');
+    row.append(label,title,detail);
+    (i<3 ? section : more).append(row);
+  });
+  if (data.steps.length>3) section.append(more);
+  if (data.more) {
+    const note=document.createElement('p');
+    note.textContent='这里只显示部分变更。缩短日期范围可以看得更全。';
+    section.append(note);
+  }
+  return section;
+}
+
+function answerText(text) {
+  // One inline emphasis convention. Always insert text, never HTML.
+  const fragment=document.createDocumentFragment();
+  const strong=/(^|[^*])\*\*([^\s*](?:[^\n*]{0,58}[^\s*])?)\*\*(?!\*)/gu;
+  let start=0;
+  for (const hit of text.matchAll(strong)) {
+    fragment.append(text.slice(start,hit.index)+hit[1]);
+    const mark=document.createElement('strong');
+    mark.textContent=hit[2];
+    fragment.append(mark);
+    start=hit.index+hit[0].length;
+  }
+  fragment.append(text.slice(start));
+  return fragment;
+}
+
+function mindAnswer(reply, text, compact) {
+  // Keep at least one complete thought, never split graphemes or hide a card,
+  // confirmation, refusal or a question the user still needs to answer.
+  if (compact && text.length>100 && !/(?:无法|尚未|风险|禁止|注意|紧急|需[要你]确认|[？?]\s*$)/.test(text)) {
+    const end = text.search(/[。！](?:[”」』])?(?=\s*[^。！])/);
+    if (end>=7 && end<95 && text.length-end>32) {
+      const split = end+(/[”」』]/.test(text[end+1]) ? 2 : 1);
+      const extra = document.createElement('details'), toggle=document.createElement('summary');
+      extra.className='mind-more-text';
+      toggle.textContent='展开完整回复';
+      extra.ontoggle=() => { toggle.textContent=extra.open?'收起补充内容':'展开完整回复'; };
+      extra.append(toggle,answerText(text.slice(split).trimStart()));
+      reply.append(answerText(text.slice(0,split)),extra);
+      return;
+    }
+  }
+  const end = text.search(/[。！？](?:[”」』])?(?=\s*[^。！？])/);
+  if (text.length>=42 && end>=5 && end<=55 && text.length-end>10 &&
+      !/^(?:[-*#]|\d+[.、])/.test(text) && !text.slice(0,end).includes('\n')) {
+    const split = end+(/[”」』]/.test(text[end+1]) ? 2 : 1);
+    const lead=document.createElement('span');
+    lead.className='mind-lead';
+    lead.append(answerText(text.slice(0,split)));
+    reply.append(lead,answerText(text.slice(split).trimStart()));
+  } else reply.append(answerText(text));
+}
+
+function renderMindReply(reply, message) {
+  const receipt = message.receipt || {};
+  const body = message.reply || '';
+  const suffix = /\n（(?:系统回执：)?本次未修改业务数据。）$/;
+  const noWrite = suffix.test(body);
+  const text = body.replace(suffix,'').trim();
+  const style = mindControls()?.assistant;
+  // Keep the original wording accessible after approval, without asking
+  // for consent a second time. Never infer a successful write from the prose.
+  const prior = receipt.changes?.length && receipt.cards?.length && message.appliedKinds?.length &&
+    /^(?:请(?:你)?确认|等你确认|需要你确认|确认后|你确认后)|(?:确认后|确认再)(?:再|才|我|就|会|执行|保存|写入)/.test(text);
+  if (!prior && ((!receipt.cardAnswer && text !== '变更详情见下方。') || !receipt.cards?.length))
+    mindAnswer(reply,text,noWrite && style?.voice==='brief' && style.effort!=='classic' && !Object.keys(receipt).length);
+  if (receipt.cards?.length) {
+    const group = document.createElement('section');
+    group.className='mind-receipt';
+    const proposal = receipt.suggestion;
+    const phase = proposal && suggestionState(message,proposal);
+    const pick = message.latest && !chatReadOnly && receipt.pickOne && receipt.pickOne.revision===businessSnapshot?.revision &&
+      receipt.pickOne.asOf===businessSnapshot?.today && message.text;
+    group.setAttribute('aria-label',proposal ? '试排建议' : receipt.view ? '查询结果' : '本次操作回执');
+    const header = document.createElement('div');
+    header.className = 'mind-receipt-header';
+    const name = receipt.changes?.includes('deleteItem') || receipt.changes?.includes('deleteAction')
+      ? '删除记录' : receipt.changes?.includes('schedule') ? '已安排' : '已保存';
+    header.textContent = proposal ? (proposal.days ? '多日试排' : '试排 '+proposal.day)+
+      (phase==='past' ? ' · 当时的建议' : ' · 尚未安排')
+      : pick ? (receipt.pickOne.draft ? (receipt.pickOne.day ? '点卡片移到 '+receipt.pickOne.day : '点卡片'+receipt.pickOne.label)
+                  : '选中后带回原话，再发送') : receipt.view ? '查询时的记录' : name+' · 当时的记录';
+    group.append(header);
+    const remaining = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent='其余 '+(receipt.cards.length-3)+' 条记录';
+    remaining.append(summary);
+    const sequence = proposal?.days?.flatMap(row=>Array.from({length:row.count},(_,i)=>
+      row.day + ' · ' + (i<row.baseline?'建议保底':'建议进阶')));
+    receipt.cards.forEach((card,index) => {
+      const label = sequence ? sequence[index] : proposal
+        ? (index < proposal.baseline ? '建议保底' : '建议进阶') : null;
+      // Keep a proposed change visible in full before offering a draft.
+      const row=mindReceiptCard(card,pick ? card.subject : label,pick || '');
+      (index<3 || proposal || pick ? group : remaining).append(
+        pick && receipt.pickOne.draft ? chooseCard(message,card,row) : row);
+    });
+    if (!proposal && !pick && receipt.cards.length>3) group.append(remaining);
+    const facts = [...(receipt.facts || [])];
+    if (receipt.cards.some(c=>c.exampleTime))
+      facts.push(proposal ? '采纳时只排到这一天，时刻供参考' : '按天保存，未新建日程');
+    if (receipt.total>receipt.cards.length) facts.push(`共 ${receipt.total} 条，更多请查看业务页面`);
+    if (facts.length) {
+      const foot = document.createElement('p');
+      foot.textContent=facts.filter(Boolean).join('。');
+      group.append(foot);
+    }
+    if (prior) {
+      const details = document.createElement('details');
+      const label = document.createElement('summary');
+      label.textContent = '确认前的说明';
+      details.append(label,answerText(text));
+      group.append(details);
+    }
+    const dateChoice = receipt.dateChoice;
+    if (dateChoice && message.latest && !chatReadOnly && dateChoice.draft &&
+        dateChoice.revision===businessSnapshot?.revision && dateChoice.asOf===businessSnapshot?.today &&
+        receipt.cards.length===1 && receipt.cards[0].id===dateChoice.actionId && !receipt.cards[0].due) {
+      const options = document.createElement('div');
+      options.className='mind-options';
+      const [year,month,day]=dateChoice.day.split('-');
+      const date=(year===dateChoice.asOf.slice(0,4) ? '' : year+' 年 ')+Number(month)+' 月 '+Number(day)+' 日';
+      const label=(dateChoice.confirm ? '提议设为 ' : '设为 ')+date+' 截止';
+      const button=offerButton(label,()=>actOnReceipt(button,message,dateChoice,'deadline',
+        receipt.cards,dateChoice.draft));
+      button.className='mind-date-choice';
+      options.append(button);
+      group.append(options);
+    }
+    if (receipt.methods?.length) {
+      const explanation = document.createElement('details');
+      explanation.className = 'mind-methods';
+      const heading = document.createElement('summary');
+      heading.textContent = '拆解时引用的做法 · '+
+        [...new Set(receipt.methods.map(m=>preferenceScope(m.scope)))].join('、');
+      explanation.ontoggle = () => {
+        const host = explanation.closest('#messages');
+        if (!host || !explanation.open) return;
+        const area = host.getBoundingClientRect(), box = explanation.getBoundingClientRect();
+        const hidden = Math.min(box.bottom-area.bottom+8,box.top-area.top-8);
+        if (hidden>0) host.scrollTop+=hidden;
+      };
+      explanation.append(heading);
+      for (const method of receipt.methods) explanation.append(mindReceiptCard(method));
+      group.append(explanation);
+    }
+    if (proposal?.draft) suggestionDraft(group,message,phase);
+    reply.append(group);
+  }
+  if (receipt.planChanges?.steps?.length) reply.append(showPlanChanges(receipt.planChanges));
+  if (receipt.acceptedPlans?.placements) {
+    const evidence=document.createElement('aside');
+    evidence.className='mind-activity';
+    evidence.append(acceptedPlanTrail(receipt.acceptedPlans));
+    reply.append(evidence);
+  }
+  if (receipt.review) reply.append(reviewActivity(receipt.review));
+  if (receipt.resultCheck?.savedOrder?.length) reply.append(resultHistory(receipt.resultCheck));
+  if (receipt.referenceEstimate) reply.append(estimateReference(message));
+  if (receipt.adjustments) reply.append(actionAdjustments(receipt.adjustments));
+  if (receipt.trial && message.latest && !chatReadOnly && businessSnapshot?.revision===receipt.trial.revision &&
+      businessSnapshot?.today===receipt.trial.asOf) reply.append(trialOption(message));
+  if (receipt.relief) reply.append(reliefPreview(receipt.relief,message.jobId));
+  if (noWrite && !receipt.suggestion && !receipt.pickOne && !receipt.review) {
+    const status=document.createElement('small');
+    status.className='mind-zero no-change';
+    status.textContent='未改动记录';
+    status.setAttribute('aria-label','本次未修改业务数据');
+    reply.append(status);
+  }
+  if (receipt.choices?.length && !receipt.suggestion && !receipt.pickOne) {
+    const choices = document.createElement('div');
+    choices.className='mind-choices';
+    choices.setAttribute('role','group');
+    choices.setAttribute('aria-label','选一项加入草稿');
+    for (const option of receipt.choices) {
+      const button = document.createElement('button');
+      button.textContent=option;
+      button.onclick=() => button.dispatchEvent(new CustomEvent('mind-draft',
+        {bubbles:true,detail:{text:option}}));
+      choices.append(button);
+    }
+    reply.append(choices);
+  }
+}
+
       let chatReadOnly = false;
 let composerObserver = null;
 let chatRequest = null,
@@ -10418,10 +13004,14 @@ function chatLayout() {
       ${quickPair(0)}${quickPair(2)}
     </div>
     <div class="file-row" id="draftFiles" hidden></div>
+    ${materialLayout()}
     <p id="chatError" role="alert" hidden></p>
   </div>
   <div class="composer">
     ${canChooseFiles() ? fileChooser() : ''}
+    <button id="mindMore" aria-label="摘录文件或只讨论" aria-controls="mindTools" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 12h16 M12 4v16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
     <textarea id="input" aria-label="输入消息" placeholder="想和微步说些什么？" rows="1"></textarea>
     <button class="send" id="send" aria-label="发送">${sendGlyph()}</button>
   </div>`;
@@ -10470,7 +13060,8 @@ async function explainConnection() {
 }
 
 function currentDraft() {
-  if (!state.draft && !state.draftRefs.length && !state.draftFiles.length) return null;
+  if (!state.draft && !state.draftRefs.length && !state.draftFiles.length && !state.draftContext?.material &&
+      state.draftContext?.entry?.via!=='toggle') return null;
   return { text:state.draft, refs:state.draftRefs.slice(), context:state.draftContext,
     files:state.draftFiles.slice() };
 }
@@ -10488,6 +13079,7 @@ function parkAndResume(matches) {
   restoreDraft(next);
 }
 function draftName(entry) {
+  if (entry?.type === 'discuss') return '只讨论';
   if (entry?.type === 'review') return '复盘';
   if (entry?.type === 'correctPreference') return '纠正理解';
   if (entry?.type === 'definePreference') return '补充理解';
@@ -10524,7 +13116,9 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
   const input = $('#input'), send = $('#send');
   input.value = state.draft;
   const messages = $('#messages'), headQuote = $('.head-quote');
-  const files = attachPicker(input,()=>{ renderMode(); inputState(); },syncSend);
+  const files = attachPicker(input,()=>{ renderMode(); inputState(); },syncSend,()=>entryContext.material);
+  const mind = mountMaterial(input, () => entryContext, inputState, files);
+  $('#sheet').append($('#mindReview'));
   bindChatPanels();
   const showQuoteTool = () => {
     if (!messages.isConnected || $('#sheet').dataset.panel) return;
@@ -10566,10 +13160,11 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
     append.textContent = '加入' + draftName(entry) + '草稿 · ' + prefill;
     append.hidden = false;
     append.onclick = () => {
+      if (entry && entryContext.material && entry.type!=='discuss') return notify('请先发送或移除摘录');
       const combined = mergeRefs(activeRefs, refs);
       if (combined.length > MAX_REFERENCES) return notify('一次最多引用 30 个对象，请先移除一些引用。');
       activeRefs = combined;
-      entryContext = { ...pageContext(), ...(entry ? {entry} : {}) };
+      entryContext = { ...entryContext, ...(entry ? {entry} : {}) };
       input.value += (input.value ? '\n' : '') + prefill;
       append.hidden = true;
       renderRefs();
@@ -10589,7 +13184,7 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
     const review = tag?.type === 'review';
     const mode = $('#draftMode'), exit = $('#endEntry'), swap = $('#swapDraft');
     const waiting = state.parkedDrafts[0];
-    mode.hidden = !tag && !waiting;
+    mode.hidden = (!tag || tag?.type==='discuss') && !waiting;
     $('#sheet').dataset.mode = tag?.type || 'ordinary';
     $('#modeName').textContent = review ? '复盘 · 只读' : draftName(tag);
     exit.hidden = !tag;
@@ -10598,7 +13193,7 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
     swap.textContent = waiting ? '换回' + draftName(waiting.context?.entry) + '草稿' : '';
     if (state.parkedDrafts.length > 1) swap.textContent += ' · 另有' + state.parkedDrafts.length + '份';
     $('#chatOpening').textContent = review ? '一起回看，不会改动安排' :
-      tag ? '哪一点需要重新理解？' :
+      tag?.type==='discuss' ? '只讨论，不改动记录' : tag ? '哪一点需要重新理解？' :
       activeRefs.length ? '带上这些，一起聊聊' : '今天想从哪里开始？';
     if (!tag && state.draftFiles.length) $('#chatOpening').textContent='想怎么用这份材料？';
     const first = !tag && !state.draftFiles.length && !activeRefs.length && page === 'today' && !tasks().length && !pool.length;
@@ -10607,7 +13202,7 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
     input.placeholder = review ? '想从哪里开始回看？' : state.draftFiles.length ? '说说想让我做什么' : '想和微步说些什么？';
   }
   $('#endEntry').onclick = () => {
-    entryContext = pageContext();
+    delete entryContext.entry;
     renderMode();
     inputState();
   };
@@ -10674,7 +13269,15 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
     }
     state.draft = input.value;
     state.draftRefs = activeRefs.slice();
-    state.draftContext = state.draft || activeRefs.length || state.draftFiles.length ? { ...entryContext } : null;
+    if (entryContext.useDraft && (entryContext.originalText !== input.value || entryContext.entry ||
+        entryContext.material || state.draftFiles.length)) {
+      delete entryContext.useDraft;
+      delete entryContext.originalText;
+    }
+    state.draftContext = state.draft || activeRefs.length || state.draftFiles.length || entryContext.material ||
+      entryContext.entry?.via==='toggle' ? { ...entryContext } : null;
+    mind.refresh();
+    renderMode();
     syncSend();
   }
   refreshChat = (force = false) => {
@@ -10713,6 +13316,34 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
     if (m && activeDialog === 'chat') showChatEnd(m);
   });
   files.refresh();
+  $('#messages').addEventListener('mind-draft', ({detail}) => {
+    if (chatRequest || isJobBusy() || files.busy()) return;
+    if ((detail.proposal || detail.pick) && (input.value.trim() || activeRefs.length || state.draftFiles.length || entryContext.material || entryContext.entry))
+      return notify('请先处理当前草稿或退出只读模式');
+    if (detail.submit && (!window.WeibuQueueUI || !detail.proposal || chatReadOnly))
+      return notify('当前只能查看记录');
+    if (detail.ref || detail.refs) {
+      const next = mergeRefs(activeRefs,detail.refs || [detail.ref]);
+      if (next.length>30) return notify('一次最多引用 30 个对象');
+      activeRefs = next;
+      renderRefs();
+    }
+    if (detail.proposal) {
+      entryContext.useDraft = detail.proposal;
+      entryContext.originalText = detail.text;
+    }
+    if (detail.text && !input.value.endsWith(detail.text))
+      input.value += (input.value.trim() ? '\n' : '') + detail.text;
+    inputState();
+    if (detail.submit) {
+      // Reuse the same outbox, failure recovery, persisted references and
+      // independent server verification as a manually submitted message.
+      send.click();
+      return;
+    }
+    input.focus();
+    input.setSelectionRange(input.value.length,input.value.length);
+  });
   input.oninput = inputState;
   inputState();
   document.querySelectorAll('[data-quick]').forEach(
@@ -10764,6 +13395,8 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
       requestId: globalThis.crypto?.randomUUID?.() ||
         'chat-' + Date.now() + '-' + Math.random().toString(36).slice(2),
     };
+    delete m.context.originalText;
+    if (m.context.material && state.draftFiles.length) return notify('请分开发送原件和摘录');
     // Consume a draft (including its references) only after local outbox acceptance.
     if (window.WeibuQueueUI && !window.WeibuQueueUI.send(m,state.draftFiles)) return;
     if (!window.WeibuQueueUI && typeof window.weibuChatRespond !== 'function') {
@@ -10776,6 +13409,7 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
     state.draftFiles = [];
     files.refresh();
     entryContext = pageContext();
+    mind.reset();
     $('#appendPrompt').hidden = true;
     renderRefs();
     inputState();
@@ -10913,7 +13547,8 @@ if (window.ResizeObserver)
     if (ref.type === 'day') return ref.date || '当日安排';
     if (ref.type === 'period') return [ref.startDate, ref.endDate].filter(Boolean).join(' 至 ') || '一段时间';
     const item = items?.find(entry => String(entry.id) === String(ref.id));
-    return item?.title || kind;
+    const group = ref.type==='action' && item && sameTitleGroup(item,raw);
+    return group ? group+' · '+item.title : item?.title || kind;
   }
   function deliveryLabel(m, waitingForSetup) {
     if (m.local) return '已存本机，等待提交';
@@ -11022,6 +13657,33 @@ if (window.ResizeObserver)
   function shelf() {
     drawConversations(catalog,pending,blockedConversation);
   }
+  // Polling can receive the reply before the companion business snapshot.
+  // Reuse the exact node for unchanged messages. Keep focus and open details,
+  // but refresh references and draft controls when the business revision changes.
+  function messageRow(existing, key, stamp, build) {
+    const previous = existing.get(key);
+    if (previous && previous.viewStamp === stamp) return previous;
+    const node = build();
+    node.messageKey = key;
+    node.viewStamp = stamp;
+    if (previous && previous.replyStamp === node.replyStamp) {
+      const old = previous.querySelectorAll('details');
+      node.querySelectorAll('details').forEach((d, i) => {
+        if (old[i] && old[i].querySelector('summary')?.textContent === d.querySelector('summary')?.textContent)
+          d.open = old[i].open;
+      });
+    }
+    return node;
+  }
+  function placeMessages(host, rows, old) {
+    const current = new Set(rows);
+    old.forEach(node => { if (!current.has(node)) node.remove(); });
+    let cursor = host.querySelector('[data-queue-message]') || $('#approvalList');
+    for (const node of rows) {
+      if (node === cursor) cursor = node.nextSibling;
+      else host.insertBefore(node, cursor);
+    }
+  }
   function draw(force = false) {
     updateFab();
     const host = $('#messages');
@@ -11042,7 +13704,8 @@ if (window.ResizeObserver)
     ];
     const configure = $('#connectFromChat');
     const canConfigure = !!configure && !configure.hidden && !chatReadOnly;
-    const signature = JSON.stringify([state.conversationId, businessSnapshot?.revision, chatReadOnly, canConfigure, catalog.some(t=>t.setup), all.map(({ unread, ...m }) => m)]);
+    const context = [state.conversationId, businessSnapshot?.revision, businessSnapshot?.today, chatReadOnly];
+    const signature = JSON.stringify([context, canConfigure, catalog.some(t=>t.setup), all.map(({ unread, ...m }) => m)]);
     if (!force && signature === lastSignature && host.querySelector('[data-queue-message]')) {
       markVisible();
       return;
@@ -11050,8 +13713,9 @@ if (window.ResizeObserver)
     lastSignature = signature;
     const near = host.scrollHeight - host.scrollTop - host.clientHeight < 85;
     const oldTop = host.scrollTop;
-    host.querySelectorAll('[data-queue-message]').forEach((n) => n.remove());
-    const anchor = $('#approvalList');
+    const old = [...host.querySelectorAll('[data-queue-message]')];
+    const existing = new Map(old.map(n => [n.messageKey,n]));
+    const rows = [];
     // The worker marks only the head of this FIFO as unconfigured. Later
     // rows in server history already have durable receipts, too.
     const waitingForSetup = catalog.some(t=>t.setup) || history.some(m => m.errorCode === 'unconfigured' && !m.hasReply);
@@ -11064,23 +13728,35 @@ if (window.ResizeObserver)
         day.className = 'chat-date';
         day.dataset.queueMessage = '1';
         day.textContent = date;
-        host.insertBefore(day,anchor);
+        rows.push(day);
         prevDate = date;
       }
-      const user = document.createElement('div');
-      user.className = 'msg user';
-      user.dataset.queueMessage = '1';
-      user.textContent = m.reflectionTrigger === 'auto' ? '微步 · 七天自省' : m.text;
-      if (m.refs?.length) {
-        const quote = document.createElement('small');
-        quote.className = 'message-quote';
-        const labels = m.refs.map(referenceText);
-        quote.textContent = taskShort(labels.join(' · '), 70);
-        quote.title = labels.join(' · ');
-        user.prepend(quote);
-      }
-      if (m.attachments?.length) user.prepend(receivedFiles(m.attachments));
-      host.insertBefore(user, anchor);
+      const id = m.jobId || 'pending-'+m.requestId;
+      const userStamp = JSON.stringify([m.refs?.length ? context : null, m.reflectionTrigger, m.attachments, m.text, m.refs, m.material || m.context?.material]);
+      rows.push(messageRow(existing, 'user-'+id, userStamp, () => {
+        const user = document.createElement('div');
+        user.className = 'msg user';
+        user.dataset.queueMessage = '1';
+        user.textContent = m.reflectionTrigger === 'auto' ? '微步 · 七天自省' : m.text;
+        if (m.refs?.length) {
+          const quote = document.createElement('small');
+          quote.className = 'message-quote';
+          const labels = m.refs.map(referenceText);
+          quote.textContent = taskShort(labels.join(' · '), 70);
+          quote.title = labels.join(' · ');
+          user.prepend(quote);
+        }
+        const source = m.material || m.context?.material;
+        if (source) {
+          const details = document.createElement('details'), summary = document.createElement('summary');
+          summary.textContent = (materialKinds[source.kind] || '资料')+'摘录';
+          details.className = 'mind-source';
+          details.append(summary,document.createTextNode(source.text));
+          user.append(details);
+        }
+        if (m.attachments?.length) user.prepend(receivedFiles(m.attachments));
+        return user;
+      }));
       if (['queued', 'retry', 'running'].includes(m.status) && !m.approval) {
         const status = document.createElement('div');
         status.dataset.queueMessage = '1';
@@ -11131,33 +13807,48 @@ if (window.ResizeObserver)
           };
           status.append(cancel);
         }
-        host.insertBefore(status, anchor);
+        rows.push(status);
       }
       if (m.reply) {
-        const reply = document.createElement('div');
-        reply.dataset.queueMessage = '1';
-        reply.dataset.queueReply = m.jobId;
-        reply.className = 'msg assistant';
-        const notice = m.approval || m.status === 'cancelled';
-        reply.setAttribute('aria-label', notice ? '提案状态' : 'AI 回复');
-        reply.classList.toggle('proposal-notice',Boolean(notice));
-        reply.textContent = m.reply;
-        // Keep the gateway's no-op suffix in its message, visually distinct
-        // from the applied-kinds receipt that only the change log can earn.
-        const suffix = '（系统回执：本次未修改业务数据。）';
-        if (!notice && m.status === 'succeeded' && !m.appliedKinds?.length &&
-            m.reply.endsWith('\n'+suffix)) {
-          reply.textContent = m.reply.slice(0,-suffix.length-1);
-          const aside = document.createElement('small');
-          aside.className = 'no-change';
-          aside.textContent = suffix;
-          reply.append(aside);
-        }
-        host.insertBefore(reply, anchor);
+        const receipt = m.receipt;
+        const latest = m===all[all.length-1];
+        // Any proposed draft depends on the current business revision, even without a task card.
+        const dependent = receipt?.cards?.length || receipt?.relief || receipt?.pickOne ||
+          Object.values(receipt || {}).some(entry=>entry?.draft);
+        const version = JSON.stringify([m.replyVersion,m.status,m.reply,m.approval,m.receipt,m.appliedKinds]);
+        const stamp = JSON.stringify([version,dependent ? [context,latest] : null,mindControls()?.assistant]);
+        rows.push(messageRow(existing, 'reply-'+id, stamp, () => {
+          const reply = document.createElement('div');
+          reply.dataset.queueMessage = '1';
+          reply.dataset.queueReply = m.jobId;
+          reply.className = 'msg assistant';
+          const notice = m.approval || m.status === 'cancelled';
+          reply.setAttribute('aria-label', notice ? '提案状态' : 'AI 回复');
+          reply.classList.toggle('proposal-notice',Boolean(notice));
+          if (!notice && (receipt || (mindControls()?.assistant && mindControls().assistant.effort!=='classic')) && m.status === 'succeeded') {
+            renderMindReply(reply,{...m,latest});
+          } else {
+            reply.textContent = m.reply;
+            // Keep the gateway's no-op suffix in its message, visually distinct
+            // from the applied-kinds receipt that only the change log can earn.
+            const suffix = '（系统回执：本次未修改业务数据。）';
+            if (!notice && m.status === 'succeeded' && !m.appliedKinds?.length &&
+                m.reply.endsWith('\n'+suffix)) {
+              reply.textContent = m.reply.slice(0,-suffix.length-1);
+              const aside = document.createElement('small');
+              aside.className = 'no-change';
+              aside.textContent = suffix;
+              reply.append(aside);
+            }
+          }
+          reply.replyStamp = version;
+          return reply;
+        }));
       }
       const receipt = receiptLabel(m);
-      if (receipt) host.insertBefore(printReceipt(receipt),anchor);
+      if (receipt) rows.push(printReceipt(receipt));
     }
+    placeMessages(host,rows,old);
     reconcileDelivery(host);
     if (force || near) showChatEnd(host);
     else host.scrollTop = oldTop;

@@ -49,12 +49,18 @@ final class ChatDocuments extends WebChromeClient {
     }
     multiple = mode == FileChooserParams.MODE_OPEN_MULTIPLE;
     pending = callback;
+    ArrayList<String> types = new ArrayList<>(java.util.Arrays.asList(
+        "image/jpeg", "image/png", "image/webp", "application/pdf", "text/plain",
+        "text/markdown", "text/x-markdown", "application/octet-stream"));
+    // Only the single-file, editable excerpt route can parse these locally.
+    if (!multiple) {
+      types.add("text/csv");
+      types.add("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    }
     Intent request = new Intent(Intent.ACTION_OPEN_DOCUMENT)
         .addCategory(Intent.CATEGORY_OPENABLE)
         .setType("*/*")
-        .putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
-            "image/jpeg", "image/png", "image/webp", "application/pdf", "text/plain",
-            "text/markdown", "text/x-markdown", "application/octet-stream"})
+        .putExtra(Intent.EXTRA_MIME_TYPES, types.toArray(new String[0]))
         .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
     try {

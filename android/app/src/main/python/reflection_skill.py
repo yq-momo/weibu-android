@@ -2,6 +2,12 @@
 import datetime as dt, json
 from service import dump, required_text
 from business import check_fields
+from read_snapshot import ReadWindow, read_snapshot
+import mind_trials
+import mind_outcomes
+from mind_review import ESTIMATE_HINT, reflection_context, reflection_prompt
+from mind_estimates import HISTORY_HINT
+from service import now
 
 MODE='collaborationReflection'
 DISPLAY_TEXT='回顾最近一周的协作，看看我们怎样配合得更好。'
@@ -27,7 +33,8 @@ TOOLS=[_tool('read_reflection_evidence','读取本次反思的固定七天证据
 
 class ReflectionSkill:
  def __init__(self,b,stored):
-  self.b=b;self.input_id=stored['input_id'];self.end=dt.datetime.fromisoformat(stored['captured_at']);self.start=self.end-dt.timedelta(days=7);self.pages=0;self.seen=set()
+  self.request=stored['text']
+  self.b=b;self.input_id=stored['input_id'];self.end=dt.datetime.fromisoformat(stored['captured_at']);self.start=self.end-dt.timedelta(days=7);self.pages=0;self.seen=set();self.focused=False
  def read(self,kind,offset=0):
   if kind not in SOURCES or type(offset) is not int or not 0<=offset<=10000:raise ValueError('invalid reflection evidence query')
   if self.pages>=MAX_PAGES:raise ValueError('reflection evidence budget exceeded')
@@ -35,7 +42,17 @@ class ReflectionSkill:
   if col:
    sql+=(' AND ' if ' WHERE ' in sql else ' WHERE ')+f'julianday({col})>=julianday(?) AND julianday({col})<=julianday(?)';args.extend([self.start.isoformat(),self.end.isoformat()])
   else:args.extend([self.end.isoformat(),self.end.isoformat()])
-  order=col or 'updated_at';key='r.id' if kind=='conversation' else 'id';rows=self.b.rows(sql+f' ORDER BY julianday({order}) DESC,{key} DESC LIMIT ? OFFSET ?',(*args,PAGE_SIZE+1,offset));more=len(rows)>PAGE_SIZE;rows=rows[:PAGE_SIZE]
+  if self.focused and kind in ('conversation','decisions'):
+   # A reflection can otherwise end up discussing its own earlier advice.
+   link='r.id' if kind=='conversation' else 'decision_log.source_input_id'
+   sql+=f""" AND NOT EXISTS(SELECT 1 FROM chat_context h WHERE h.input_id={link}
+                AND json_extract(h.context_json,'$.entry.type')=?)"""
+   args.append(MODE)
+  # IDs are randomly generated. Reads at tied clocks must follow operation order.
+  order=col or 'updated_at'
+  key='r.rowid' if kind=='conversation' else 'seq' if kind=='planning' else 'rowid'
+  rows=self.b.rows(sql+f' ORDER BY julianday({order}) DESC,{key} DESC LIMIT ? OFFSET ?',(*args,PAGE_SIZE+1,offset))
+  more=len(rows)>PAGE_SIZE;rows=rows[:PAGE_SIZE]
   clipped=[]
   for row in rows:
    for k,v in row.items():
@@ -43,9 +60,38 @@ class ReflectionSkill:
   self.pages+=1
   if offset==0:self.seen.add(kind)
   return {'kind':kind,'records':rows,'nextOffset':offset+PAGE_SIZE if more else None,'clippedFields':clipped,'scope':'current knowledge' if not col else 'fixed seven-day window'}
- def run(self,job,model):
+ def run(self,job,model,profile=None):
   # Program-selected mode, no generic task or write tools, no user prompt required.
-  msgs=[{'role':'system','content':SYSTEM},{'role':'user','content':dump({'mode':MODE,'windowStart':self.start.isoformat(),'windowEnd':self.end.isoformat(),'evidenceKinds':list(SOURCES),'pageBudget':MAX_PAGES})}]
+  data={'mode':MODE,'windowStart':self.start.isoformat(),'windowEnd':self.end.isoformat(),'evidenceKinds':list(SOURCES),'pageBudget':MAX_PAGES}
+  system=SYSTEM
+  if profile:
+   self.focused=True
+   with read_snapshot(self.b.c):
+    job['window']=ReadWindow.capture(self.b.c,now())
+    data.update(reflection_context(self,job['window'].zone,SOURCES))
+    # Generic weekly reflections can suggest an experiment. A targeted
+    # question has its own scope and must not inherit the weekly invitation.
+    generic=self.request.strip() in (DISPLAY_TEXT,'回看最近一周的协作','协作反思')
+    if not generic:data['currentRequest']=self.request
+    trial=mind_trials.offer(self.b,data['activity'],job['window'].today) if generic else None
+   data['pagesRemaining']=MAX_PAGES-self.pages
+   job['guidance']={'review':data['activity']}
+   if trial:
+    job['guidance']['trial']=trial
+    data['trialOption']='卡片另有七天精简版试用入口。只在用户选择并确认之后生效，当前没有自动更改。'
+   if (not any(page['records'] for name,page in data['firstPages'].items() if name!='knowledge')
+       and not (data['activity']['accepted'] or data['activity']['rejected'])):
+    job['guidance']['local']='quiet'
+    return self.finish(job,'这七天还没有可供回顾的新记录，暂时看不出哪里需要调整。')
+   system=reflection_prompt(profile)
+   if data['activity'].get('estimateAudit'):system+='\n'+ESTIMATE_HINT
+   if data['activity'].get('estimateHistory'):system+='\n'+HISTORY_HINT
+   if data['activity'].get('spokenTimes'):
+    system+='\nspokenTimes 是所问行动的分钟核对。问原话先答原话。available 是你提到的可用时间，explicitEstimate 才是你明确给出的行动估时，空表示没找到。录入值 recorded、最后的 last 不能代替原话。'
+   if data['activity'].get('dayChoices'):
+    system+='\ndayChoices 是在当天超出容量后手动确认的减量次数 applied，其中用户点了保留另选的次数 adjusted，总共退回待安排的组数 returned。不能由此推断动机或长期偏好。'
+   if data['activity'].get('acceptedPlans'):system+='\n'+mind_outcomes.HINT
+  msgs=[{'role':'system','content':system},{'role':'user','content':dump(data)}]
   for _ in range(MAX_ROUNDS):
    m=model(msgs,TOOLS);calls=m.get('tool_calls') or []
    if not calls:

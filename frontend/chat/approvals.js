@@ -38,6 +38,7 @@ function createApprovalPanel(isBusy) {
     suspend: '挂起事项',
     resume: '恢复事项',
     editAction: '修改行动',
+    editItem: '修改事项',
     setItemScope: '调整方法范围',
     setDirection: '设置推进方向',
     finishItem: '结束已达成事项',
@@ -79,6 +80,14 @@ function createApprovalPanel(isBusy) {
     unitId: '单元编号',
     unitIds: '单元编号',
     dueAt: '截止',
+    due_at: '原截止',
+    userFloor: '用户设定的基本目标',
+    actionId: '操作对象',
+    affectedUnits: '受影响的安排',
+    methodRefs: '采用的方法',
+    item: '事项',
+    progress: '最近进展',
+    location: '地点',
     outcome: '完成目标',
     validUntil: '有效至',
     valid_until: '有效至',
@@ -211,15 +220,36 @@ function createApprovalPanel(isBusy) {
           const changes = compareProposal(c);
           if (changes) row.append(changes.box);
           const shown = key => changes?.passed.has(key);
-          if (p.dueAt && !shown('dueAt')) facts.push('截止 ' + p.dueAt);
+          if (p.dueAt !== undefined && !shown('dueAt'))
+            facts.push(p.dueAt ? '截止 ' + p.dueAt : '移除截止日期');
+          if (['unschedule','moveUnit'].includes(c.type) && before.day) {
+            if (!shown('day')) facts.push('从 '+before.day+' 移出整组，保留行动');
+            if (before.is_baseline && before.userFloor)
+              facts.push('少一组基本行动，原目标仍为 '+before.userFloor+' 组');
+          }
+          if (before.affectedUnits?.length)
+            facts.push('会退回 ' + [...new Set(before.affectedUnits.map(u=>u.day))].join('、') + ' 的相关安排');
+          if (c.type==='setKnowledge') {
+            facts.push('范围 '+preferenceScope(p.scope || before.scope || 'all'));
+            const end = p.validUntil===undefined ? before.valid_until : p.validUntil;
+            facts.push(end ? preferenceEnd(end) : before.valid_until ? '取消原有效期，长期保留' : '长期保留');
+          }
+          if (p.location !== undefined && !shown('location')) facts.push(p.location ? '地点 ' + p.location : '移除地点');
+          if (p.note && c.type.endsWith('Calendar') && !shown('note')) facts.push('备注 ' + p.note);
           if (p.day && c.type !== 'reorderPlan' && !shown('day')) facts.push('日期 ' + p.day);
           if (!shown('baseline') && (typeof p.baseline === 'boolean' ||
               (['schedule','moveUnit'].includes(c.type) && !('baseline' in p))))
             facts.push(p.baseline ? '列入基本目标' : '可选行动');
           if (Number.isInteger(p.baselineCount) && !shown('baselineCount'))
             facts.push('基本目标共 ' + p.baselineCount + ' 个行动单元');
-          if ((p.startsAt || p.starts_at) && !shown('startsAt')) facts.push('开始 ' + (p.startsAt || p.starts_at));
-          if ((p.endsAt || p.ends_at) && !shown('endsAt')) facts.push('结束 ' + (p.endsAt || p.ends_at));
+          const start = !shown('startsAt') && (p.startsAt || p.starts_at);
+          const end = !shown('endsAt') && (p.endsAt || p.ends_at);
+          const interval = start && end && proposalInterval(start,end);
+          if (interval) facts.unshift(interval);
+          else {
+            if (start) facts.push('开始 ' + start);
+            if (end) facts.push('结束 ' + end);
+          }
           const minutes = p.minutes ?? p.estimated_minutes ?? before.estimated_minutes;
           if (Number.isFinite(minutes) && !shown('minutes')) facts.push('预计 ' + minutes + ' 分钟');
           if (names.length) {

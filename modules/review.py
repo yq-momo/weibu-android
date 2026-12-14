@@ -214,4 +214,7 @@ class Review:
    for change in changes:
     if change['mutation']=='insert':state=None;break
     state.update(json.loads(change['delta_json'])['before'])
+   if kind=='calendar' and state is not None:
+    from mind_calendar import facts
+    state.update(facts(self.c,object_id,revision))
    return {'kind':kind,'id':object_id,'revision':revision,'exists':state is not None,'fields':state,'coverage_start_revision':meta['audit_base_revision']}

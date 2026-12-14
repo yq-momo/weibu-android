@@ -117,6 +117,7 @@ function openSheet(title, inner, kind) {
   sheet.removeAttribute('aria-busy');
   delete sheet.dataset.panel;
   delete sheet.dataset.readTop;
+  sheet.classList.remove('reading-material');
   sheet.classList.toggle('chat-sheet', chat);
   sheet.classList.toggle('letter-sheet', kind === 'letter');
   overlay.classList.toggle('letter-open', kind === 'letter');
@@ -154,7 +155,7 @@ function closeSheet(force = false) {
   }
   $('#overlay').classList.remove('open');
   $('#overlay').classList.remove('chat-open', 'keyboard', 'letter-open');
-  $('#sheet').classList.remove('chat-sheet', 'letter-sheet');
+  $('#sheet').classList.remove('chat-sheet', 'letter-sheet', 'reading-material');
   releaseEdit();
   $('#sheet').removeAttribute('aria-busy');
   $('#sheet').textContent = '';
@@ -178,7 +179,8 @@ window.weibuBack = function () {
   if (releaseOrder()) return true;
   if (activeDialog) {
     if (sheetWriting) return true;
-    if (activeDialog === 'chat' && $('#sheet').dataset.panel) showChatPanel();
+    if (activeDialog === 'chat' && $('#sheet').classList.contains('reading-material')) $('#mindCancel')?.click();
+    else if (activeDialog === 'chat' && $('#sheet').dataset.panel) showChatPanel();
     else if ($('#back')) {
       if (!confirmClose || confirmClose()) $('#back').click();
     }

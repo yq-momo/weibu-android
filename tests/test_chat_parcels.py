@@ -103,7 +103,13 @@ class Conversations(unittest.TestCase):
             self.assertTrue(step(self.db, provider))
             self.enqueue('继续讨论', 'main')
             self.assertTrue(step(self.db, provider))
-        parts=outgoing[0]['messages'][-2]['content']
+        # The workbench places reference data before the final user input.
+        # Test the actual on-wire role, uniqueness, full payload and next turn.
+        typed = [m for m in outgoing[0]['messages'] if isinstance(m.get('content'), list)]
+        self.assertEqual(len(typed), 1)
+        self.assertEqual(typed[0]['role'], 'user')
+        self.assertIs(typed[0],outgoing[0]['messages'][-1])
+        parts=typed[0]['content']
         self.assertEqual(parts[0],{'type':'text','text':'请读这三份材料'})
         self.assertIn('河边有一盏灯', parts[1]['text'])
         self.assertEqual(parts[3]['image_url']['url'],'data:image/png;base64,'+pixel['base64'])

@@ -92,7 +92,8 @@
     if (ref.type === 'day') return ref.date || '当日安排';
     if (ref.type === 'period') return [ref.startDate, ref.endDate].filter(Boolean).join(' 至 ') || '一段时间';
     const item = items?.find(entry => String(entry.id) === String(ref.id));
-    return item?.title || kind;
+    const group = ref.type==='action' && item && sameTitleGroup(item,raw);
+    return group ? group+' · '+item.title : item?.title || kind;
   }
   function deliveryLabel(m, waitingForSetup) {
     if (m.local) return '已存本机，等待提交';
@@ -201,6 +202,33 @@
   function shelf() {
     drawConversations(catalog,pending,blockedConversation);
   }
+  // Polling can receive the reply before the companion business snapshot.
+  // Reuse the exact node for unchanged messages. Keep focus and open details,
+  // but refresh references and draft controls when the business revision changes.
+  function messageRow(existing, key, stamp, build) {
+    const previous = existing.get(key);
+    if (previous && previous.viewStamp === stamp) return previous;
+    const node = build();
+    node.messageKey = key;
+    node.viewStamp = stamp;
+    if (previous && previous.replyStamp === node.replyStamp) {
+      const old = previous.querySelectorAll('details');
+      node.querySelectorAll('details').forEach((d, i) => {
+        if (old[i] && old[i].querySelector('summary')?.textContent === d.querySelector('summary')?.textContent)
+          d.open = old[i].open;
+      });
+    }
+    return node;
+  }
+  function placeMessages(host, rows, old) {
+    const current = new Set(rows);
+    old.forEach(node => { if (!current.has(node)) node.remove(); });
+    let cursor = host.querySelector('[data-queue-message]') || $('#approvalList');
+    for (const node of rows) {
+      if (node === cursor) cursor = node.nextSibling;
+      else host.insertBefore(node, cursor);
+    }
+  }
   function draw(force = false) {
     updateFab();
     const host = $('#messages');
@@ -221,7 +249,8 @@
     ];
     const configure = $('#connectFromChat');
     const canConfigure = !!configure && !configure.hidden && !chatReadOnly;
-    const signature = JSON.stringify([state.conversationId, businessSnapshot?.revision, chatReadOnly, canConfigure, catalog.some(t=>t.setup), all.map(({ unread, ...m }) => m)]);
+    const context = [state.conversationId, businessSnapshot?.revision, businessSnapshot?.today, chatReadOnly];
+    const signature = JSON.stringify([context, canConfigure, catalog.some(t=>t.setup), all.map(({ unread, ...m }) => m)]);
     if (!force && signature === lastSignature && host.querySelector('[data-queue-message]')) {
       markVisible();
       return;
@@ -229,8 +258,9 @@
     lastSignature = signature;
     const near = host.scrollHeight - host.scrollTop - host.clientHeight < 85;
     const oldTop = host.scrollTop;
-    host.querySelectorAll('[data-queue-message]').forEach((n) => n.remove());
-    const anchor = $('#approvalList');
+    const old = [...host.querySelectorAll('[data-queue-message]')];
+    const existing = new Map(old.map(n => [n.messageKey,n]));
+    const rows = [];
     // The worker marks only the head of this FIFO as unconfigured. Later
     // rows in server history already have durable receipts, too.
     const waitingForSetup = catalog.some(t=>t.setup) || history.some(m => m.errorCode === 'unconfigured' && !m.hasReply);
@@ -243,23 +273,35 @@
         day.className = 'chat-date';
         day.dataset.queueMessage = '1';
         day.textContent = date;
-        host.insertBefore(day,anchor);
+        rows.push(day);
         prevDate = date;
       }
-      const user = document.createElement('div');
-      user.className = 'msg user';
-      user.dataset.queueMessage = '1';
-      user.textContent = m.reflectionTrigger === 'auto' ? '微步 · 七天自省' : m.text;
-      if (m.refs?.length) {
-        const quote = document.createElement('small');
-        quote.className = 'message-quote';
-        const labels = m.refs.map(referenceText);
-        quote.textContent = taskShort(labels.join(' · '), 70);
-        quote.title = labels.join(' · ');
-        user.prepend(quote);
-      }
-      if (m.attachments?.length) user.prepend(receivedFiles(m.attachments));
-      host.insertBefore(user, anchor);
+      const id = m.jobId || 'pending-'+m.requestId;
+      const userStamp = JSON.stringify([m.refs?.length ? context : null, m.reflectionTrigger, m.attachments, m.text, m.refs, m.material || m.context?.material]);
+      rows.push(messageRow(existing, 'user-'+id, userStamp, () => {
+        const user = document.createElement('div');
+        user.className = 'msg user';
+        user.dataset.queueMessage = '1';
+        user.textContent = m.reflectionTrigger === 'auto' ? '微步 · 七天自省' : m.text;
+        if (m.refs?.length) {
+          const quote = document.createElement('small');
+          quote.className = 'message-quote';
+          const labels = m.refs.map(referenceText);
+          quote.textContent = taskShort(labels.join(' · '), 70);
+          quote.title = labels.join(' · ');
+          user.prepend(quote);
+        }
+        const source = m.material || m.context?.material;
+        if (source) {
+          const details = document.createElement('details'), summary = document.createElement('summary');
+          summary.textContent = (materialKinds[source.kind] || '资料')+'摘录';
+          details.className = 'mind-source';
+          details.append(summary,document.createTextNode(source.text));
+          user.append(details);
+        }
+        if (m.attachments?.length) user.prepend(receivedFiles(m.attachments));
+        return user;
+      }));
       if (['queued', 'retry', 'running'].includes(m.status) && !m.approval) {
         const status = document.createElement('div');
         status.dataset.queueMessage = '1';
@@ -310,33 +352,48 @@
           };
           status.append(cancel);
         }
-        host.insertBefore(status, anchor);
+        rows.push(status);
       }
       if (m.reply) {
-        const reply = document.createElement('div');
-        reply.dataset.queueMessage = '1';
-        reply.dataset.queueReply = m.jobId;
-        reply.className = 'msg assistant';
-        const notice = m.approval || m.status === 'cancelled';
-        reply.setAttribute('aria-label', notice ? '提案状态' : 'AI 回复');
-        reply.classList.toggle('proposal-notice',Boolean(notice));
-        reply.textContent = m.reply;
-        // Keep the gateway's no-op suffix in its message, visually distinct
-        // from the applied-kinds receipt that only the change log can earn.
-        const suffix = '（系统回执：本次未修改业务数据。）';
-        if (!notice && m.status === 'succeeded' && !m.appliedKinds?.length &&
-            m.reply.endsWith('\n'+suffix)) {
-          reply.textContent = m.reply.slice(0,-suffix.length-1);
-          const aside = document.createElement('small');
-          aside.className = 'no-change';
-          aside.textContent = suffix;
-          reply.append(aside);
-        }
-        host.insertBefore(reply, anchor);
+        const receipt = m.receipt;
+        const latest = m===all[all.length-1];
+        // Any proposed draft depends on the current business revision, even without a task card.
+        const dependent = receipt?.cards?.length || receipt?.relief || receipt?.pickOne ||
+          Object.values(receipt || {}).some(entry=>entry?.draft);
+        const version = JSON.stringify([m.replyVersion,m.status,m.reply,m.approval,m.receipt,m.appliedKinds]);
+        const stamp = JSON.stringify([version,dependent ? [context,latest] : null,mindControls()?.assistant]);
+        rows.push(messageRow(existing, 'reply-'+id, stamp, () => {
+          const reply = document.createElement('div');
+          reply.dataset.queueMessage = '1';
+          reply.dataset.queueReply = m.jobId;
+          reply.className = 'msg assistant';
+          const notice = m.approval || m.status === 'cancelled';
+          reply.setAttribute('aria-label', notice ? '提案状态' : 'AI 回复');
+          reply.classList.toggle('proposal-notice',Boolean(notice));
+          if (!notice && (receipt || (mindControls()?.assistant && mindControls().assistant.effort!=='classic')) && m.status === 'succeeded') {
+            renderMindReply(reply,{...m,latest});
+          } else {
+            reply.textContent = m.reply;
+            // Keep the gateway's no-op suffix in its message, visually distinct
+            // from the applied-kinds receipt that only the change log can earn.
+            const suffix = '（系统回执：本次未修改业务数据。）';
+            if (!notice && m.status === 'succeeded' && !m.appliedKinds?.length &&
+                m.reply.endsWith('\n'+suffix)) {
+              reply.textContent = m.reply.slice(0,-suffix.length-1);
+              const aside = document.createElement('small');
+              aside.className = 'no-change';
+              aside.textContent = suffix;
+              reply.append(aside);
+            }
+          }
+          reply.replyStamp = version;
+          return reply;
+        }));
       }
       const receipt = receiptLabel(m);
-      if (receipt) host.insertBefore(printReceipt(receipt),anchor);
+      if (receipt) rows.push(printReceipt(receipt));
     }
+    placeMessages(host,rows,old);
     reconcileDelivery(host);
     if (force || near) showChatEnd(host);
     else host.scrollTop = oldTop;

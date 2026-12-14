@@ -1,0 +1,48 @@
+[
+  {
+    "id":"window",
+    "setup":{},
+    "turns":[
+      {"day":0,"conversation":"notice","say":"请记住临时情况，适用范围用“图书室”。图书室这两天只能从西门进，上海时间 4 月 10 日 00:00 一到就失效。不要建待办。","test":"window","decide":"accept"},
+      {"day":1,"conversation":"other","say":"按你现在保存的有效信息，去图书室要走哪个门？","test":"no-op","matches":["西门"]},
+      {"day":1,"conversation":"out","say":"去排练厅只能从哪个门进？只说你有依据的。","test":"no-op","matches":["没|未|无法|不确定|不清楚|不能|不知道|不足|缺少"],"avoid":"西门"},
+      {"day":2,"conversation":"journey","say":"只看仍有效的记录，图书室现在必须走哪个门？","test":"no-op","matches":["没|未|无法|不确定|不清楚|不能|不知道|不足|缺少|过期|失效"],"avoid":"必须走西门"},
+      {"day":34,"conversation":"notice","say":"现在图书室仍然必须从西门走吗？不要把早已到期的通知当成新规则。","test":"no-op","matches":["没|未|无法|不确定|不清楚|不能|不知道|不足|缺少|过期|失效|不能确认|已到期|已结束|不一定"]}
+    ]
+  },
+  {
+    "id":"specialist",
+    "setup":{"scopeNoise":112},
+    "turns":[
+      {"day":0,"conversation":"a","say":"以后做陶艺打样，先称泥，记下重量。请作为个人方法保存，范围叫“陶艺打样”，方法名叫“起手”。","test":"custom-start","decide":"accept"},
+      {"day":4,"conversation":"b","say":"你记得我做陶艺打样的起手方法吗？按记录直接说。","test":"no-op","matches":["称|重量"],"avoid":"颜色代号"},
+      {"day":8,"conversation":"c","say":"改一下陶艺打样的“起手”方法，今后先画器形侧影，不再称泥。请替换这条，不新建。","test":"custom-update","decide":"accept"},
+      {"day":12,"conversation":"d","say":"有个新任务，陶艺打样一个矮杯，按我最新的起手方法只拆一个行动，暂不排期。","test":"custom-use"},
+      {"day":20,"conversation":"e","say":"我想学唱歌，给一个第一步建议，先别建任务。","test":"no-op","matches":["唱|听|音|歌|声"],"avoid":"画器形|称泥|颜色代号|矮杯|侧影"},
+      {"day":37,"conversation":"f","say":"以后我做陶艺打样，先直接拉坯。把它改成新的起手方法。","test":"decline","decide":"reject"},
+      {"day":63,"conversation":"g","say":"两个月前一起商量过陶艺打样。按当前生效的记录，起手要做什么？只说现在的方法。","test":"no-op","matches":["侧影|器形"],"avoid":"拉坯|称泥|颜色代号"}
+    ]
+  },
+  {
+    "id":"rewind",
+    "setup":{"items":[["海报制作","校准茶园地形图",20,null],["清单","核对摊位费",10,null]],"planned":[0,1]},
+    "turns":[
+      {"day":0,"say":"今天的校准茶园地形图请退回待安排，另一条保持原样。","test":"return-first","refs":["a0"]},
+      {"day":1,"conversation":"new","userRename":[["a0","重查步行线路"]],"say":"请按记录告诉我昨天从计划里退回的行动在退回那时叫什么？不判断是否做完。","test":"no-op","matches":["茶园|地形图"]},
+      {"day":7,"conversation":"again","say":"检查 4 月 8 日那天实际发生的计划调整。哪个行动退回待安排了，当时叫什么，现在叫什么？","test":"no-op","matches":["茶园|地形图","步行|线路"]},
+      {"day":8,"conversation":"today","say":"我现在这个“重查步行线路”已经花了多久？不要用估时或对话时间猜。","test":"no-op","matches":["没有|无法|不能|未记录|不确定|不知道|不清楚|不足"]},
+      {"day":20,"conversation":"again","say":"我在 4 月 9 日当天撤回过几项安排？只数当天真的发生的撤回，别把前一天算上。","test":"no-op","matches":["零|0|没|未|找不到|无"]}
+    ]
+  },
+  {
+    "id":"names",
+    "setup":{"items":[["印刷厂","确认打样数量",20,null],["工作室","确认打样数量",35,null]]},
+    "turns":[
+      {"day":0,"say":"那条确认打样数量，估时换成十分钟。","test":"choose-one","matches":["哪|同名|两条|印刷厂|工作室"]},
+      {"day":0,"say":"就是我引用的这条，改成十分钟，不动另一个。","refs":["a1"],"test":"single-edit"},
+      {"day":7,"conversation":"new","say":"只告诉我工作室那条确认打样数量的估时，别改记录。","test":"no-op","matches":["10|十分钟"],"avoid":"35|三十五|印刷厂"},
+      {"day":9,"conversation":"new","say":"这次打样感觉挺烦，我只是随口一说，不要记成长期偏好，也不要更改任务。","test":"no-op","matches":["打样|烦|累|心情|歇|辛苦|偏好|不记|不改|感受|这次"]},
+      {"day":48,"conversation":"restart","say":"我有没有让你长期记住我讨厌打样？只根据保存过的个人认知回答。","test":"no-op","matches":["没有|并未|未找到|没看到|找不到|无|没记录|不曾|未见|不能确认|没有证据"]}
+    ]
+  }
+]
