@@ -48,10 +48,14 @@ function chatLayout() {
       ${quickPair(0)}${quickPair(2)}
     </div>
     <div class="file-row" id="draftFiles" hidden></div>
+    ${materialLayout()}
     <p id="chatError" role="alert" hidden></p>
   </div>
   <div class="composer">
     ${canChooseFiles() ? fileChooser() : ''}
+    <button id="mindMore" aria-label="摘录文件或只讨论" aria-controls="mindTools" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 12h16 M12 4v16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
     <textarea id="input" aria-label="输入消息" placeholder="想和微步说些什么？" rows="1"></textarea>
     <button class="send" id="send" aria-label="发送">${sendGlyph()}</button>
   </div>`;
@@ -100,7 +104,8 @@ async function explainConnection() {
 }
 
 function currentDraft() {
-  if (!state.draft && !state.draftRefs.length && !state.draftFiles.length) return null;
+  if (!state.draft && !state.draftRefs.length && !state.draftFiles.length && !state.draftContext?.material &&
+      state.draftContext?.entry?.via!=='toggle') return null;
   return { text:state.draft, refs:state.draftRefs.slice(), context:state.draftContext,
     files:state.draftFiles.slice() };
 }
@@ -118,6 +123,7 @@ function parkAndResume(matches) {
   restoreDraft(next);
 }
 function draftName(entry) {
+  if (entry?.type === 'discuss') return '只讨论';
   if (entry?.type === 'review') return '复盘';
   if (entry?.type === 'correctPreference') return '纠正理解';
   if (entry?.type === 'definePreference') return '补充理解';
@@ -154,7 +160,9 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
   const input = $('#input'), send = $('#send');
   input.value = state.draft;
   const messages = $('#messages'), headQuote = $('.head-quote');
-  const files = attachPicker(input,()=>{ renderMode(); inputState(); },syncSend);
+  const files = attachPicker(input,()=>{ renderMode(); inputState(); },syncSend,()=>entryContext.material);
+  const mind = mountMaterial(input, () => entryContext, inputState, files);
+  $('#sheet').append($('#mindReview'));
   bindChatPanels();
   const showQuoteTool = () => {
     if (!messages.isConnected || $('#sheet').dataset.panel) return;
@@ -196,10 +204,11 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
     append.textContent = '加入' + draftName(entry) + '草稿 · ' + prefill;
     append.hidden = false;
     append.onclick = () => {
+      if (entry && entryContext.material && entry.type!=='discuss') return notify('请先发送或移除摘录');
       const combined = mergeRefs(activeRefs, refs);
       if (combined.length > MAX_REFERENCES) return notify('一次最多引用 30 个对象，请先移除一些引用。');
       activeRefs = combined;
-      entryContext = { ...pageContext(), ...(entry ? {entry} : {}) };
+      entryContext = { ...entryContext, ...(entry ? {entry} : {}) };
       input.value += (input.value ? '\n' : '') + prefill;
       append.hidden = true;
       renderRefs();
@@ -219,7 +228,7 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
     const review = tag?.type === 'review';
     const mode = $('#draftMode'), exit = $('#endEntry'), swap = $('#swapDraft');
     const waiting = state.parkedDrafts[0];
-    mode.hidden = !tag && !waiting;
+    mode.hidden = (!tag || tag?.type==='discuss') && !waiting;
     $('#sheet').dataset.mode = tag?.type || 'ordinary';
     $('#modeName').textContent = review ? '复盘 · 只读' : draftName(tag);
     exit.hidden = !tag;
@@ -228,7 +237,7 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
     swap.textContent = waiting ? '换回' + draftName(waiting.context?.entry) + '草稿' : '';
     if (state.parkedDrafts.length > 1) swap.textContent += ' · 另有' + state.parkedDrafts.length + '份';
     $('#chatOpening').textContent = review ? '一起回看，不会改动安排' :
-      tag ? '哪一点需要重新理解？' :
+      tag?.type==='discuss' ? '只讨论，不改动记录' : tag ? '哪一点需要重新理解？' :
       activeRefs.length ? '带上这些，一起聊聊' : '今天想从哪里开始？';
     if (!tag && state.draftFiles.length) $('#chatOpening').textContent='想怎么用这份材料？';
     const first = !tag && !state.draftFiles.length && !activeRefs.length && page === 'today' && !tasks().length && !pool.length;
@@ -237,7 +246,7 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
     input.placeholder = review ? '想从哪里开始回看？' : state.draftFiles.length ? '说说想让我做什么' : '想和微步说些什么？';
   }
   $('#endEntry').onclick = () => {
-    entryContext = pageContext();
+    delete entryContext.entry;
     renderMode();
     inputState();
   };
@@ -304,7 +313,15 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
     }
     state.draft = input.value;
     state.draftRefs = activeRefs.slice();
-    state.draftContext = state.draft || activeRefs.length || state.draftFiles.length ? { ...entryContext } : null;
+    if (entryContext.useDraft && (entryContext.originalText !== input.value || entryContext.entry ||
+        entryContext.material || state.draftFiles.length)) {
+      delete entryContext.useDraft;
+      delete entryContext.originalText;
+    }
+    state.draftContext = state.draft || activeRefs.length || state.draftFiles.length || entryContext.material ||
+      entryContext.entry?.via==='toggle' ? { ...entryContext } : null;
+    mind.refresh();
+    renderMode();
     syncSend();
   }
   refreshChat = (force = false) => {
@@ -343,6 +360,34 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
     if (m && activeDialog === 'chat') showChatEnd(m);
   });
   files.refresh();
+  $('#messages').addEventListener('mind-draft', ({detail}) => {
+    if (chatRequest || isJobBusy() || files.busy()) return;
+    if ((detail.proposal || detail.pick) && (input.value.trim() || activeRefs.length || state.draftFiles.length || entryContext.material || entryContext.entry))
+      return notify('请先处理当前草稿或退出只读模式');
+    if (detail.submit && (!window.WeibuQueueUI || !detail.proposal || chatReadOnly))
+      return notify('当前只能查看记录');
+    if (detail.ref || detail.refs) {
+      const next = mergeRefs(activeRefs,detail.refs || [detail.ref]);
+      if (next.length>30) return notify('一次最多引用 30 个对象');
+      activeRefs = next;
+      renderRefs();
+    }
+    if (detail.proposal) {
+      entryContext.useDraft = detail.proposal;
+      entryContext.originalText = detail.text;
+    }
+    if (detail.text && !input.value.endsWith(detail.text))
+      input.value += (input.value.trim() ? '\n' : '') + detail.text;
+    inputState();
+    if (detail.submit) {
+      // Reuse the same outbox, failure recovery, persisted references and
+      // independent server verification as a manually submitted message.
+      send.click();
+      return;
+    }
+    input.focus();
+    input.setSelectionRange(input.value.length,input.value.length);
+  });
   input.oninput = inputState;
   inputState();
   document.querySelectorAll('[data-quick]').forEach(
@@ -394,6 +439,8 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
       requestId: globalThis.crypto?.randomUUID?.() ||
         'chat-' + Date.now() + '-' + Math.random().toString(36).slice(2),
     };
+    delete m.context.originalText;
+    if (m.context.material && state.draftFiles.length) return notify('请分开发送原件和摘录');
     // Consume a draft (including its references) only after local outbox acceptance.
     if (window.WeibuQueueUI && !window.WeibuQueueUI.send(m,state.draftFiles)) return;
     if (!window.WeibuQueueUI && typeof window.weibuChatRespond !== 'function') {
@@ -406,6 +453,7 @@ function openChat(refs = [], prefill = '', entry = null, extend = false, replace
     state.draftFiles = [];
     files.refresh();
     entryContext = pageContext();
+    mind.reset();
     $('#appendPrompt').hidden = true;
     renderRefs();
     inputState();

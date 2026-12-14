@@ -219,6 +219,30 @@ function knowledgeDate(value) {
       timeZone:businessSnapshot.raw.timeZone || 'Asia/Shanghai'}).format(stamp) + ' 更新';
   } catch { return ''; }
 }
+function preferenceScope(value) {
+  if (value==='all') return '全局';
+  if (value==='planning') return '规划';
+  return value || '';
+}
+function preferenceEnd(value) {
+  if (!value) return '';
+  const point=new Date(value), zone=businessSnapshot?.raw?.timeZone;
+  if (zone && Number.isFinite(+point) && /(?:Z|[+-]\d\d:\d\d)$/.test(value)) {
+    try {
+      const stamp=new Intl.DateTimeFormat('zh-CN',{
+        timeZone:zone,year:'numeric',month:'long',day:'numeric',
+        hour:'2-digit',minute:'2-digit',hourCycle:'h23',
+      }).format(point);
+      return '失效时间 '+stamp;
+    } catch {} // Preserve the UTC offset if an old WebView lacks this timezone.
+  }
+  const stamp = String(value).replace('T',' ').replace(/:00(?:\.0+)?([+-]\d\d:\d\d|Z)$/, ' $1');
+  return '失效时间 '+stamp.replace(/ ([+-]\d\d:\d\d)$/,' UTC$1').replace(/ Z$/,' UTC');
+}
+function preferenceMeta(pref) {
+  return [preferenceScope(pref.scope),pref.version && '第 '+pref.version+' 版',
+    preferenceEnd(pref.validUntil)].filter(Boolean).join(' · ');
+}
 function preferenceCard(pref) {
   const label = pref.title || pref.text || '';
   const manual = ['用户直接修改','用户直接编辑'].includes(pref.evidence);
@@ -229,6 +253,7 @@ function preferenceCard(pref) {
       <span class="preference-origin${pref.source === 'inferred' ? ' inference' : ''}">${preferenceSource(pref)}</span>
     </div>
     <h3>${esc(label)}</h3>
+    ${preferenceMeta(pref) ? `<p class="pref-scope">${esc(preferenceMeta(pref))}</p>` : ''}
     ${reason}
     ${pref.strategy ? `<p class="preference-evidence"><span>规划时，微步会这样做</span>${esc(pref.strategy)}</p>` : ''}
     <div class="knowledge-end">

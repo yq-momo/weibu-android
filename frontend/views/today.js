@@ -98,7 +98,7 @@ function emptyToday() {
 }
 
 function today() {
-  if (!tasks().length) return riverView([]) + relatedSubjects([],true) + emptyToday();
+  if (!tasks().length) return riverView([]) + relatedSubjects([],true) + emptyToday() + mindDayRow(0);
   const folds = todayFolds();
   const core = goalCount();
   const next = tasks().findIndex(t => !t.done);
@@ -111,6 +111,7 @@ function today() {
         <h2 id="today-heading">${header}${met ? targetSeal() : ''}</h2>
         ${pocketProgress(folds)}
       </div>
+      ${mindDayRow(0)}
       <div class="todo-list"><svg class="vine-svg" aria-hidden="true"></svg>${list}${!core ? letterButton(6) : ''}</div>
     </section>`;
 }

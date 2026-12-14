@@ -1,0 +1,104 @@
+/* A paper-sized reading surface. Shared with the standalone, dependency-free feedback file. */
+.study {
+  display: flex; flex-direction: column; height: 100%; min-height: 0;
+  color: var(--ink); background: var(--paper); overflow-wrap: anywhere; text-align: left;
+}
+.sheet .study { height: 83vh; height: 83dvh; min-height: 0 }
+.study-scroll {
+  flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  padding: 0 var(--gutter) 18px; scroll-padding: 12px;
+}
+.study button { min-height: 44px; font-weight: 500; color: var(--pine); transition: background-color .15s, color .15s }
+.study button:focus-visible, .study textarea:focus-visible { outline: 3px solid var(--water); outline-offset: 2px }
+.study button:active { transform: none; background-color: var(--air) }
+.study [hidden] { display: none !important }
+.study h2 { font-family: var(--song); font-size: clamp(1.38rem,6.4vw,1.72rem); line-height: 1.48; letter-spacing: .025em; font-weight: 600; margin: 15px 0 6px }
+.study h2:focus { outline: none }
+.study-count, .study-prompt, .study-extra, .study-jump {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.study-count { color: var(--muted); font-size: .87rem; font-variant-numeric: tabular-nums; margin-top: 6px }
+.study-count > span { font-weight: 550; letter-spacing: .035em }
+.study .study-overview { text-decoration: underline; text-underline-offset: .26em; text-decoration-color: var(--rim) }
+.study-track { display: flex; gap: 4px }
+.study-track i { border-radius: 3px; height: 4px; background: var(--line); flex: 1 }
+.study-track .current { background: var(--sun) }
+.study-track .filled { background: var(--pine) }
+.study-context { font-size: .9375rem; line-height: 1.65; color: var(--muted); margin: 4px 0 12px }
+.study-request {
+  margin: 12px 0 20px; padding: 0 0 0 12px; border-left: 3px solid var(--pine);
+  color: var(--ink); font-size: 1.0625rem; line-height: 1.68;
+}
+.study-prompt { margin-bottom: 9px; font-size: .9375rem }
+.study-prompt small { font-size: .85rem; color: var(--muted) }
+.study-options { display: grid; gap: 11px }
+.study .study-option {
+  display: grid; grid-template-columns: 25px minmax(0,1fr); gap: 10px; align-items: baseline;
+  background: var(--surface); border: 1px solid var(--rim); border-radius: 15px; padding: 14px;
+  color: var(--ink); text-align: left; font-weight: 400; line-height: 1.65; width: 100%;
+}
+.study .study-option[aria-pressed="true"], .study .study-none[aria-pressed="true"] {
+  background: var(--air); border-color: var(--pine); box-shadow: inset 0 0 0 1px var(--pine);
+}
+.study-letter {
+  display: inline-grid; place-items: center; font-size: .875rem;
+  line-height: 23px; width: 25px; color: var(--pine); font-weight: 600;
+  border-radius: 8px; border: 1px solid var(--rim); position: relative;
+}
+.study-option[aria-pressed="true"] .study-letter { color: white; border-color: var(--pine); background: var(--pine) }
+.study-option[aria-pressed="true"] .study-letter::after {
+  content: ''; position: absolute; border: solid var(--pine); border-width: 0 2px 2px 0; transform: rotate(45deg);
+  left: 8px; top: 28px; width: 5px; height: 10px;
+}
+.study-option[aria-pressed="true"] { min-height: 75px }
+.study-copy, .study-record { display: grid; gap: 7px; min-width: 0 }
+.study-reply { white-space: pre-wrap }
+.study-record { gap: 2px; font-size: .9rem; color: var(--muted); line-height: 1.58 }
+.study-record:not(:first-child) { border-top: 1px solid var(--line); padding-top: 8px }
+.study-record small { font-size: .875rem; font-weight: 500; color: var(--pine) }
+.study-record strong { font-size: 1rem; color: var(--ink); font-weight: 600 }
+.study-replies { display: flex; flex-wrap: wrap; gap: 5px }
+.study-replies span { font-size: .875rem; color: var(--water); border-radius: 7px; padding: 4px 8px; background: var(--wash) }
+.study-extra { margin: 10px 0; font-size: .9375rem; flex-wrap: wrap }
+.study-extra .study-none { padding: 7px 13px; border-radius: 12px; border: 1px solid var(--rim); color: var(--ink) }
+.study-extra .study-none[aria-pressed="true"]::before { content: '✓ '; color: var(--pine) }
+.study-note {
+  display: block; resize: vertical; background: var(--surface); border-radius: 12px; padding: 12px;
+  border: 1px solid var(--rim); width: 100%; line-height: 1.5; font-size: 1rem; color: var(--ink);
+}
+.study-help { display: grid; gap: 3px; font-size: .8125rem; margin: 14px 0 4px; line-height: 1.6; color: var(--muted) }
+.study-foot {
+  padding: 10px var(--gutter) 12px; display: flex; align-items: center; gap: 12px;
+  flex: none; border-top: 1px solid var(--line); background: var(--surface);
+}
+.study-foot button { min-width: 66px; padding: 0 4px }
+.study-foot .study-skip { color: var(--muted) }
+.study-foot .study-primary {
+  color: white; font-weight: 600; background: var(--pine); border-radius: 14px;
+  margin-left: auto; min-width: 36%; padding: 11px 13px;
+}
+.study-foot .study-primary:disabled { opacity: 1; background: var(--mist); color: var(--muted) }
+.study-swallow { width: 88px; height: 60px; object-fit: contain; margin: 4px 0 -16px }
+.study-results { margin: 15px 0; border-top: 1px solid var(--line) }
+.study-results .study-jump {
+  padding: 10px 0; text-align: left; color: var(--ink); border-bottom: 1px solid var(--line);
+  width: 100%; min-height: 52px; font-size: .9375rem;
+}
+.study-jump small { font-size: .8125rem; color: var(--pine); flex-shrink: 0 }
+.study-extra .study-clear, .study-confirm .study-erase { color: var(--danger) }
+.study-confirm { padding: 8px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.study-confirm strong { grid-column: span 2 }
+.study-confirm button { border-radius: 12px; background: var(--air) }
+.study-status { font-size: .9375rem; color: var(--pine) }
+.study-status:not(:empty) { margin: 12px 0 }
+@media (max-width: 360px) {
+  .study .study-option { padding: 11px; gap: 8px }
+  .study-foot { gap: 5px }
+  .study-foot button { min-width: 56px }
+  .study-foot .study-primary { padding: 11px 8px }
+  .study-results .study-jump { flex-wrap: wrap }
+}
+@media (max-height: 480px) {
+  .study-foot { padding-top: 4px; padding-bottom: 5px }
+  .study-count { margin-top: 0 }
+}

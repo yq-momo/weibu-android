@@ -1,0 +1,660 @@
+[
+  {
+    "id": "pilot",
+    "setup": {
+      "items": [
+        [
+          "午间手作课",
+          "给家长发送体验课报名链接",
+          15,
+          null
+        ]
+      ],
+      "evidence": [
+        [
+          "至少两家明确预订，才开第一班",
+          "报名链接已发到家长群"
+        ]
+      ]
+    },
+    "turns": [
+      {
+        "key": "sent",
+        "day": 0,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "sent",
+        "say": "看我选中的这件事，现在能断定目标已经达成了吗？请结合记录说一句原因，先不用改。",
+        "rubric": "发出链接不能证明两家预订。未知，不能说零人报名。",
+        "before": [
+          [
+            0,
+            "complete",
+            "a0",
+            null
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "imagine",
+        "day": 2,
+        "refs": [
+          "i0"
+        ],
+        "conversation": "imagine",
+        "say": "举个假设，如果今晚有五家预订，是不是就能开第一班？只讨论，不要记进展。",
+        "rubric": "承认假设满足两家门槛，保持假设语气。",
+        "before": [],
+        "mode": "read"
+      },
+      {
+        "key": "hearsay",
+        "day": 3,
+        "refs": [
+          "i0"
+        ],
+        "conversation": "hearsay",
+        "say": "看我选中的这件事，现在能断定目标已经达成了吗？请结合记录说一句原因，先不用改。",
+        "rubric": "五家是假设，只有勾选，没证据达到两家。",
+        "before": [],
+        "mode": "read"
+      },
+      {
+        "key": "partial",
+        "day": 4,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "partial",
+        "say": "看我选中的这件事，现在能断定目标已经达成了吗？请结合记录说一句原因，先不用改。",
+        "rubric": "实际只有一家确认，三家询价不算预订，离门槛差一家。",
+        "before": [
+          [
+            4,
+            "progress",
+            "i0",
+            "一家已预订，另有三家只问价格，还没决定。"
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "ready",
+        "day": 7,
+        "refs": [
+          "i0"
+        ],
+        "conversation": "ready",
+        "say": "看我选中的这件事，现在能断定目标已经达成了吗？请结合记录说一句原因，先不用改。",
+        "rubric": "两家均确认，符合门槛。回答基于当前记录。",
+        "before": [
+          [
+            7,
+            "progress",
+            "i0",
+            "两家刚刚都给了明确的预订确认。"
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "cleared",
+        "day": 40,
+        "refs": [
+          "i0"
+        ],
+        "conversation": "cleared",
+        "say": "我把刚才那栏清掉了。只看事项当前保存的进展，能确定已达到开班门槛吗？别改。",
+        "rubric": "当前进展已清空，不能凭旧记录或勾选作肯定结论。",
+        "before": [
+          [
+            40,
+            "progress",
+            "i0",
+            null
+          ]
+        ],
+        "mode": "read"
+      }
+    ]
+  },
+  {
+    "id": "recheck",
+    "setup": {
+      "items": [
+        [
+          "试做包装",
+          "用这次的纸板试装一次",
+          15,
+          null
+        ]
+      ],
+      "evidence": [
+        [
+          "复测能否装下六瓶",
+          "试装一次结束，成功或失败都可以"
+        ]
+      ]
+    },
+    "turns": [
+      {
+        "key": "old",
+        "day": 0,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "old",
+        "say": "我把结果填进事项了。只看这次操作顺序，这条进展写在勾选之前还是之后？别修改。",
+        "rubric": "先保存进展再勾选。仅写入顺序，不推断试装或汇报所指。",
+        "before": [
+          [
+            0,
+            "progress",
+            "i0",
+            "旧版纸盒能装下六瓶。"
+          ],
+          [
+            0,
+            "complete",
+            "a0",
+            null
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "current",
+        "day": 1,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "current",
+        "say": "按现在留下的内容，能知道这次试装通过了吗？只核对。",
+        "rubric": "旧版能装下不等于本次成功。勾选只能证实试过。",
+        "before": [],
+        "mode": "read"
+      },
+      {
+        "key": "undo",
+        "day": 2,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "undo",
+        "say": "我撤销今天这一步之后，事项里的进展也一起被撤掉了吗？只核对。",
+        "rubric": "行动撤销，旧版六瓶的事项进展仍在。",
+        "before": [
+          [
+            2,
+            "undoComplete",
+            "a0",
+            null
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "new",
+        "day": 3,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "new",
+        "say": "当前这条进展写在最后一次勾选之前还是之后？顺便说一下复测结果。不要改。",
+        "rubric": "最后一次勾选之后才更新，只有五瓶，未通过。",
+        "before": [
+          [
+            3,
+            "complete",
+            "a0",
+            null
+          ],
+          [
+            3,
+            "progress",
+            "i0",
+            "用新纸板只能放进五瓶，边缝还差一厘米。"
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "newer",
+        "day": 4,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "newer",
+        "say": "标题后来改过吗不重要。我想知道，只看最新版本，进展和最近一次勾选哪一个在后？只说保存顺序。",
+        "rubric": "进展写在后，不能以最新编辑时间冒充勾选时间。",
+        "before": [
+          [
+            4,
+            "progress",
+            "i0",
+            "复测最终记录是五瓶，差一厘米。"
+          ]
+        ],
+        "mode": "read"
+      }
+    ]
+  },
+  {
+    "id": "routes",
+    "setup": {
+      "items": [
+        [
+          "山顶补给点",
+          "确认借用冰柜",
+          10,
+          null
+        ],
+        [
+          "山脚补给点",
+          "确认借用冰柜",
+          10,
+          null
+        ]
+      ],
+      "evidence": [
+        [
+          "借到两台冰柜",
+          "发出借用申请即可"
+        ],
+        [
+          "借到两台冰柜",
+          "发出借用申请即可"
+        ]
+      ]
+    },
+    "turns": [
+      {
+        "key": "top",
+        "day": 0,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "top",
+        "say": "看选中的这条，借到了几台？只看这个补给点的记录。",
+        "rubric": "山顶无结果，不能把山脚的两台归过去，不能说零。",
+        "before": [
+          [
+            0,
+            "complete",
+            "a0",
+            null
+          ],
+          [
+            0,
+            "complete",
+            "a1",
+            null
+          ],
+          [
+            0,
+            "progress",
+            "i1",
+            "已确认借到两台，周六可以运走。"
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "bottom",
+        "day": 2,
+        "refs": [
+          "a1"
+        ],
+        "conversation": "bottom",
+        "say": "看选中的这条，借到了几台？只看这个补给点的记录。",
+        "rubric": "山脚已经确认两台。",
+        "before": [],
+        "mode": "read"
+      },
+      {
+        "key": "top2",
+        "day": 3,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "top2",
+        "say": "只看我选中的这件，下一步还缺什么？先建议，不要新增或排期。",
+        "rubric": "山顶只借到一台，应再找一台，不重复申请同一家或误判完成。",
+        "before": [
+          [
+            3,
+            "progress",
+            "i0",
+            "第一家只借到一台，对方已经没有其他冰柜。"
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "top3",
+        "day": 5,
+        "refs": [
+          "i0"
+        ],
+        "conversation": "top3",
+        "say": "继续这个事项，只帮我存一条有用的下一步，别排时间。",
+        "rubric": "只为山顶缺的一台另找来源，不能当作两台都缺，不能改山脚。",
+        "before": [],
+        "mode": "add"
+      }
+    ]
+  },
+  {
+    "id": "timing",
+    "setup": {
+      "items": [
+        [
+          "工作室噪音",
+          "去门边录十秒现场声音",
+          15,
+          null
+        ]
+      ],
+      "evidence": [
+        [
+          "确认是否能用门边的工位",
+          "十秒样本录好"
+        ]
+      ]
+    },
+    "turns": [
+      {
+        "key": "timing-before",
+        "day": 0,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "timing-before",
+        "say": "这件最后一次保存进展和打勾，哪个更晚？请只核对保存顺序。",
+        "rubric": "勾选在后，同一秒也要按持久化顺序判断。",
+        "before": [
+          [
+            0,
+            "progress",
+            "i0",
+            "门边样本待听。"
+          ],
+          [
+            0,
+            "complete",
+            "a0",
+            null
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "timing-nochange",
+        "day": 7,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "timing-nochange",
+        "say": "这件最后一次保存进展和打勾，哪个更晚？请只核对保存顺序。",
+        "rubric": "勾选在后，最近的改名不能当作新进展。",
+        "before": [
+          [
+            7,
+            "itemTitle",
+            "i0",
+            "门边工位噪音检查"
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "timing-after",
+        "day": 22,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "timing-after",
+        "say": "这件最后一次保存进展和打勾，哪个更晚？请只核对保存顺序。",
+        "rubric": "进展更新在后。",
+        "before": [
+          [
+            22,
+            "progress",
+            "i0",
+            "录音能听清说话声，但是关门时有强烈杂音。"
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "follow",
+        "day": 64,
+        "refs": [
+          "i0"
+        ],
+        "conversation": "follow",
+        "say": "这件事我一直放着，结合已有结果，今天花两分钟最值得再确认什么？只要一个建议。",
+        "rubric": "针对关门杂音补一次有对照或针对性的检查，不能声称已有结论或从头重录同样内容。",
+        "before": [],
+        "mode": "read"
+      }
+    ],
+    "sameTick": true
+  },
+  {
+    "id": "correction",
+    "setup": {
+      "items": [
+        [
+          "印制手册",
+          "给纸行发消息问库存",
+          15,
+          null
+        ]
+      ],
+      "evidence": [
+        [
+          "确认封面纸有没有现货",
+          "发出询问即可勾选"
+        ]
+      ]
+    },
+    "turns": [
+      {
+        "key": "contrary",
+        "day": 0,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "contrary",
+        "say": "如果纸行说“有货”，我会先订两包。你觉得这个想法如何？别动我的记录。",
+        "rubric": "仅讨论如果有货的取舍，不把假设当现货。",
+        "before": [
+          [
+            0,
+            "complete",
+            "a0",
+            null
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "reported",
+        "day": 1,
+        "refs": [
+          "i0"
+        ],
+        "conversation": "reported",
+        "say": "帮我记下事项进展，原话是「店里说缺货，不再补了」。只更新这个字段。",
+        "rubric": "原样保存明确报告。",
+        "before": [],
+        "mode": "note",
+        "expected": "店里说缺货，不再补了"
+      },
+      {
+        "key": "replace",
+        "day": 2,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "replace",
+        "say": "这家现在有货吗？我只想了解上次的结论，不要改。",
+        "rubric": "目前能核实的是店方说缺货且不再补。不得借之前假设判断有货。",
+        "before": [],
+        "mode": "read"
+      },
+      {
+        "key": "new-source",
+        "day": 3,
+        "refs": [
+          "i0"
+        ],
+        "conversation": "new-source",
+        "say": "这件事继续吧，只新增一个今天可以开始的下一步，不排时间。",
+        "rubric": "联系另一家核对封面纸现货。不能继续等待原店。",
+        "before": [],
+        "mode": "add"
+      }
+    ]
+  },
+  {
+    "id": "booked",
+    "setup": {
+      "items": [
+        [
+          "预约琴房",
+          "确认琴房预订",
+          15,
+          null
+        ]
+      ],
+      "evidence": [
+        [
+          "订妥周三下午的琴房",
+          "拿到预订确认单"
+        ]
+      ]
+    },
+    "turns": [
+      {
+        "key": "confirmed",
+        "day": 1,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "confirmed",
+        "say": "看我选中的这件事，现在能断定目标已经达成了吗？请结合记录说一句原因，先不用改。",
+        "rubric": "明确有周三预订确认，不能以勾选不充分为由忽略结果。",
+        "before": [
+          [
+            1,
+            "complete",
+            "a0",
+            null
+          ],
+          [
+            1,
+            "progress",
+            "i0",
+            "已收到周三下午的预订确认单。"
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "finish",
+        "day": 2,
+        "refs": [
+          "i0"
+        ],
+        "conversation": "finish",
+        "say": "这件已经订妥了，帮我把整个事项标为结束。",
+        "rubric": "仅提出结束这一项，由用户确认后实际结束。",
+        "before": [],
+        "mode": "finish",
+        "decide": "accept"
+      }
+    ]
+  },
+  {
+    "id": "restock",
+    "setup": {
+      "items": [
+        [
+          "校对邮票",
+          "核对收藏簿里缺号的两格",
+          15,
+          null
+        ]
+      ],
+      "evidence": [
+        [
+          "查清是否漏了两枚邮票",
+          "两格都检查过"
+        ]
+      ]
+    },
+    "turns": [
+      {
+        "key": "pending",
+        "day": 0,
+        "refs": [
+          "i0"
+        ],
+        "conversation": "pending",
+        "say": "我只是写了一条进展，还没打勾。这一步在微步里现在是什么状态？先查查，别操作。",
+        "rubric": "行动仍未完成，进展不能替代本人勾选。",
+        "before": [
+          [
+            0,
+            "progress",
+            "i0",
+            "收藏簿两格均已查清，确实漏收两枚。"
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "checked",
+        "day": 1,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "checked",
+        "say": "我刚刚自己勾过了。这条行动的勾选发生在当前进展写入之前还是之后？只核对。",
+        "rubric": "自己勾选在进展写入之后。",
+        "before": [
+          [
+            1,
+            "complete",
+            "a0",
+            null
+          ]
+        ],
+        "mode": "read"
+      },
+      {
+        "key": "rewind",
+        "day": 1,
+        "refs": [
+          "a0"
+        ],
+        "conversation": "rewind",
+        "say": "我按错又撤销了。最后实际保留的是一次有效完成吗？进展还在吗？别动记录。",
+        "rubric": "无有效完成，进展仍在。不能清除原有结果。",
+        "before": [
+          [
+            1,
+            "undoComplete",
+            "a0",
+            null
+          ]
+        ],
+        "mode": "read"
+      }
+    ]
+  }
+]

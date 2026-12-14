@@ -41,6 +41,7 @@ async function toggleAction(button) {
   const mark = focusCheck(task.id);
   if (mark?.getAttribute('aria-pressed') === 'true') {
     mark.querySelector('.checkmark').classList.add('just-checked');
+    offerMindResult(task,mark);
     if (!before.has(task.unit) && completedUnits().has(task.unit)) {
       document.querySelectorAll('.fold-strip .lit').forEach(el => {
         if (el.dataset.unit === task.unit) el.classList.add('just-grown');
@@ -83,6 +84,9 @@ function bindPage() {
   bindMatrix();
   const settingsButton = $('#settings');
   if (settingsButton) settingsButton.onclick = settings;
+  bindMindDay();
+  bindRescheduling();
+  bindEventEditor();
   const jump = $('[data-return-today]');
   if (jump) jump.onclick = returnToday;
   const chat = $('[data-open-chat]');

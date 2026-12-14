@@ -47,7 +47,7 @@ function actionField(t, key, label, value) {
 
 function actionLinks(t, connected) {
   const editable = editableAction(t);
-  const edit = editable ? `<button type="button" class="task-edit-detail" data-detail-edit="${esc(t.id)}"
+  const edit = editable ? `<button type="button" class="task-edit-detail" data-detail-edit="${esc(t.id)}"${t.min==null?' data-unestimated':''}
     aria-label="编辑待办">${icon('edit', 16)}编辑</button>` : '';
   const relation = connected && t.groupId && t.groupTitle && !t.standalone;
   // A column or a similar title is not evidence of work to show. Inspect
@@ -66,8 +66,12 @@ function actionLinks(t, connected) {
   ].filter(([absent]) => absent).map(([,key,text,label]) =>
     `<button data-field="${key}" data-owner="${esc(t.id)}" class="empty-field" aria-label="补充${label}">
       ${icon('add',14)}${text}</button>`).join('') : '';
-  if (!subject && !edit) return '';
-  return `<div class="detail-actions">${subject}${missing}${edit}</div>`;
+  const progress = t.progressTarget && connected ? `<button type="button" class="task-edit-detail" data-mind-progress="${esc(t.progressTarget)}">${icon('edit',16)}${t.progress?'更新进展':'记下进展'}</button>` : '';
+  const move = editable && connected && t.unit && canReschedule(t.unit,t.id)
+    ? `<button type="button" class="task-edit-detail" data-reschedule="${esc(t.unit)}" data-for-action="${esc(t.id)}"
+       aria-label="调整日期，${esc(t.title)}">${icon('plan',16)}改期</button>` : '';
+  if (!subject && !edit && !progress && !move) return '';
+  return `<div class="detail-actions">${subject}${missing}${move}${edit}${progress}</div>`;
 }
 
 function taskInfo(t, { edit = false, showTime = true, showDetails = true,
@@ -123,6 +127,7 @@ function taskInfo(t, { edit = false, showTime = true, showDetails = true,
   const metadata = meta.length ? `<span class="plan-card-meta">${meta.join(' · ')}</span>` : '';
   if (t.stageTitle && !validDeadline(t.stageDue) && !validDeadline(t.stageTarget))
     details.push(`<p><span>所属阶段</span>${esc(t.stageTitle)}</p>`);
+  if (t.progress) details.push(`<p><span>最近进展</span>${esc(t.progress)}</p>`);
   if (t.prerequisites) details.push(`<p><span>前置条件</span>${esc(t.prerequisites)}</p>`);
   if (t.note) details.push(actionField(t, 'Note', '备注', t.note));
   if (hasCriterion) details.unshift(actionField(t, 'Criterion', '完成标准', criterion));
@@ -146,11 +151,15 @@ function taskInfo(t, { edit = false, showTime = true, showDetails = true,
   </div>`;
 }
 
-function eventInfo(event) {
+function eventInfo(event,calendarDay) {
+  const edit = Number.isInteger(calendarDay) && event.startAt && event.endAt && event.timeZone &&
+    window.weibuDataAdapter?.commands?.includes('editCalendar');
   return `<div class="event-info">
     <time>${esc(event.time)}</time>
     <div class="event-copy"><strong>${esc(event.title)}</strong>
       ${event.location ? `<span class="task-fact fact-location">地点 · ${esc(event.location)}</span>` : ''}
+      ${edit ? `<button type="button" class="event-change" data-event-day="${calendarDay}"
+        data-edit-event="${esc(event.id)}" aria-label="编辑日程，${esc(event.title)}">${icon('edit',14)}编辑日程</button>` : ''}
       ${event.note ? `<details class="event-detail"><summary>详情</summary><p>${esc(event.note)}</p></details>` : ''}
     </div>
   </div>`;

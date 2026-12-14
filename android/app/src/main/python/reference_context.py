@@ -49,7 +49,7 @@ def current_preferences(rows, stamp, ident=None):
     args = (stamp, stamp, ident) if ident is not None else (stamp, stamp)
     return rows(f"""
         SELECT k.id, k.content AS title, k.certainty AS source,
-               k.scope, k.version, r.changed_at AS changedAt,
+               k.scope, k.version, k.valid_until AS validUntil, r.changed_at AS changedAt,
                CASE WHEN p.method_version='gateway-rc1-confirmed' THEN 1 ELSE 0 END AS confirmed,
                CASE WHEN d.actor='ai' THEN COALESCE(NULLIF(p.reason,''),
                        CASE WHEN d.kind='setMethod' THEN r.reason END)

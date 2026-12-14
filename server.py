@@ -12,7 +12,12 @@ from reflection import Reflections
 from page_assets import render_page
 from release_info import VERSION_NAME, VERSION_CODE, init_feedback, record_feedback, feedback_rows, export_feedback, channel_from_file, check_update
 
-DIRECT={'createSingleAction','deleteAction','replaceActions','deleteItem','capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
+import mind_controls
+import mind_calendar
+import mind_materials
+import mind_reference
+
+DIRECT={'createSingleAction','editItem','deleteAction','replaceActions','deleteItem','capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
 class LocalServer(ThreadingHTTPServer):
  daemon_threads=False
  def bind_model(self):
@@ -28,6 +33,7 @@ class LocalServer(ThreadingHTTPServer):
      started=True
    # No lock during transport. An in-flight conversation stays with its provider.
    return provider(messages,tools)
+  send.assistant_protocol=getattr(provider,'assistant_protocol',None)
   return send
 
  def publish_config(self, config, model):
@@ -197,7 +203,8 @@ class Handler(BaseHTTPRequestHandler):
   try:
    n=int(self.headers.get('Content-Length','0'))
    parcel=self.path in ('/api/chat-parcel','/api/chat-parcel-cancel')
-   if n > (parcels.MAX_BODY if parcel else MAX_REQUEST_BYTES):
+   limit=mind_materials.REQUEST_LIMIT if self.path=='/api/material' else parcels.MAX_BODY if parcel else MAX_REQUEST_BYTES
+   if n > limit:
     return self.reject_post(400, {'ok': False, 'error': '请求内容过长，请缩短后再试。'})
    if n <= 0:
     raise ValueError('invalid request size')
@@ -209,10 +216,19 @@ class Handler(BaseHTTPRequestHandler):
      return self.reply(400,{'ok':False,'error':'请检查附件和引用大小。'})
    elif 'attachments' in p:
     return self.reply(400,{'ok':False,'error':'此入口不接收附件。'})
+   if self.path=='/api/material':
+    return self.reply(200,{'ok':True,**mind_materials.extract(p,self.server)})
    if self.path=='/api/product-feedback':return self.reply(200,{'ok':True,'record':record_feedback(self.server.db,p,self.server.version)})
    if self.path=='/api/version-check':
     if p:raise ValueError('invalid version request')
     return self.reply(200,check_update(self.server.version,self.server.release_channel))
+   if self.path=='/api/mind-reference':
+    b=GatewayBusiness(self.server.db)
+    return self.reply(200,{'ok':True,'estimate':mind_reference.detail(b,p)})
+   if self.path=='/api/mind-controls':
+    b=GatewayBusiness(self.server.db)
+    result=mind_controls.save(b,p)
+    return self.reply(200,{'ok':True,**result,'state':b.projection()})
    if self.path=='/api/ai-permissions':
     if set(p)!={'permissions','expectedRevision'}:raise ValueError('invalid permission update')
     b=GatewayBusiness(self.server.db);return self.reply(200,{'ok':True,**b.set_permissions(p['permissions'],p['expectedRevision'])})
@@ -274,8 +290,10 @@ class Handler(BaseHTTPRequestHandler):
    if k=='captureContext':r,_,_=b.save_input({**p,'expectedRevision':rev,'requestId':op})
    else:
     if k not in DIRECT:raise ValueError('command not enabled')
+    if k in ('createCalendar','editCalendar'):p=mind_calendar.manual_interval(p)
     r=b.command(k,p,op,rev)
    self.reply(200,{'ok':True,**r,'state':b.projection()})
+  except mind_materials.MaterialError as e:self.reply(400,{'ok':False,'error':str(e)})
   except Conflict as e:self.reply(409,{'ok':False,'error':str(e)})
   except (ValueError,KeyError,TypeError,AssertionError,sqlite3.IntegrityError):self.reply(400,{'ok':False,'error':'输入或业务提案未通过校验'})
   except RuntimeError:self.reply(502,{'ok':False,'error':'AI 处理未完成，已接收的原话保留在数据库；请勿盲目重复提交'})

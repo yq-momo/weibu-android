@@ -20,8 +20,17 @@ window.createWeibuDataAdapter = function (base = '/api', extensions = []) {
       'capture',
       'captureContext',
       'editAction',
+      'editItem',
+      'createCalendar',
+      'editCalendar',
+      'cancelCalendar',
+      'retireKnowledge',
       'setPlanningIntensity',
+      'mindControls',
       'schedule',
+      'unschedule',
+      'moveUnit',
+      'deleteAction',
       'resume',
       'reorderPlan',
       ...extensions,
@@ -42,6 +51,13 @@ window.createWeibuDataAdapter = function (base = '/api', extensions = []) {
       if (!response.ok) throw Error('暂时无法读取这一周');
       return response.json();
     },
+    async estimateReference(request) {
+      const response = await fetch(root + '/mind-reference', {
+        method: 'POST', credentials:'same-origin', cache:'no-store',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify(request),
+      });
+      return response.ok ? (await response.json()).estimate : null;
+    },
     async commandStatus(opId) {
       const response = await fetch(root + '/command-status?opId=' + encodeURIComponent(opId), {
         cache: 'no-store', credentials: 'same-origin',
@@ -50,11 +66,13 @@ window.createWeibuDataAdapter = function (base = '/api', extensions = []) {
       return response.json();
     },
     async command(cmd) {
-      let r = await fetch(root + '/command', {
+      const {type, ...manual} = cmd;
+      const controls = type === 'mindControls';
+      let r = await fetch(root + (controls ? '/mind-controls' : '/command'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify(cmd),
+        body: JSON.stringify(controls ? manual : cmd),
       });
       let v = await r.json();
       if (!r.ok || v.ok === false) throw Error(v.error || '提交失败 (' + r.status + ')');

@@ -5,6 +5,10 @@
   color: var(--ink); text-align: left; border-radius: 8px; max-width: 100%; font: inherit;
 }
 #chatThreads span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+/* Let the swallow yield space to the five-character default title. Keep
+   the dropdown and all four touch targets intact at intermediate widths. */
+.chat-sheet.ongoing #chatThreads:not(.specific) .carrier { flex: 0 1 39px; min-width: 0; margin-right: 6px }
+#chatThreads:not(.specific) span { min-width: min(5.1em,calc(100% - 28px)) }
 #chatThreads svg { flex: none; color: var(--pine); margin-left: 6px; transition: transform .28s var(--ease) }
 #chatThreads[aria-expanded=true] svg { transform: rotate(-180deg) }
 #chatThreads.has-mail::after {

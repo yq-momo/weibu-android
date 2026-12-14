@@ -10,6 +10,7 @@ function actionContext(a, items, stages) {
   return {
     groupTitle: a.standalone ? '' : item?.title ?? '',
     itemDue: a.standalone ? null : item?.due_at ?? item?.dueAt ?? null,
+    progress: item?.progress ?? '',
     stageTitle: stage?.title ?? stage?.outcome ?? '',
     stageDue: stage?.dueAt ?? null,
     stageTarget: stage?.target_date ?? stage?.targetDate ?? null,
@@ -52,7 +53,8 @@ function projectBusiness(payload) {
     dateOf = (p) => p.date ?? p.day ?? p.planDate ?? p.plan_date,
     done = (a) => ['done', 'completed'].includes(String(a.status).toLowerCase()),
     groupMap = new Map(items.map((t) => [String(t.id), { id: String(t.id), title: title(t) }])),
-    all = new Map(actions.map((a) => [aid(a), a]));
+    all = new Map(actions.map((a) => [aid(a), a])),
+    editableItems = new Set(items.filter(t=>['active','suspended'].includes(t.status)).map(t=>String(t.id)));
   const byDay = {}, orders = {},
     seen = new Set();
   let baselineCount = 0;
@@ -74,6 +76,7 @@ function projectBusiness(payload) {
     unit: unit ?? a.unitId ?? a.unit_id ?? null,
     groupId: tid(a),
     standalone: a.standalone === true,
+    progressTarget: raw.mind && editableItems.has(tid(a)) ? tid(a) : null,
     note: String(a.note ?? a.notes ?? ''),
     ...actionContext(a, items, Array.isArray(raw.stages) ? raw.stages : []),
   });
@@ -148,6 +151,7 @@ function projectBusiness(payload) {
   }
   const pendingSubject = (item,decision) => ({
     id:String(item.id), title:title(item), refType:'group', pendingItem:true,
+    progress:item.progress, progressTarget:raw.mind && editableItems.has(String(item.id)) ? String(item.id) : null,
     outcome:item.outcome || '', itemDue:item.dueAt ?? item.due_at,
     holdReason:item.hold_reason ?? item.holdReason ?? '', paused:!decision,
     decisionState:decision?.status, question:decision?.question,
@@ -207,17 +211,18 @@ function projectBusiness(payload) {
                 ? x.time
                 : '时间待定';
     if (!schedules[d]) schedules[d] = [];
+    const interval=raw.mind?.eventIntervals?.[x.id];
     schedules[d].push({
       id: String(x.id),
       title: title(x),
       time,
       location: typeof x.location === 'string' ? x.location : '',
       note: typeof x.note === 'string' ? x.note : '',
-      startAt: x.startAt ?? null,
-      endAt: x.endAt ?? null,
+      startAt: interval?.startAt ?? x.startAt ?? null,
+      endAt: interval?.endAt ?? x.endAt ?? null,
       allDay: x.allDay === true,
       constraint: x.constraint ?? null,
-      timeZone: x.timeZone ?? raw.timeZone ?? null,
+      timeZone: interval?.timeZone ?? x.timeZone ?? raw.timeZone ?? null,
     });
   }
   const validMark = v => typeof v === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '';
@@ -289,6 +294,8 @@ function projectBusiness(payload) {
         confirmed: x.confirmed === 1 || x.confirmed === true,
         changedAt: typeof x.changedAt === 'string' ? x.changedAt : '',
         scope: typeof x.scope === 'string' ? x.scope : '',
+        version: Number.isInteger(x.version) ? x.version : null,
+        validUntil: typeof x.validUntil === 'string' ? x.validUntil : '',
         evidence: typeof x.evidence === 'string' ? x.evidence : '',
         strategy: typeof x.strategy === 'string' ? x.strategy : '',
       })),

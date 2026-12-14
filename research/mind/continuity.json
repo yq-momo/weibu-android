@@ -1,0 +1,309 @@
+[
+  {
+    "id": "amend",
+    "setup": {
+      "items": [
+        [
+          "借展厅钥匙",
+          "问前台借展厅钥匙",
+          10,
+          5
+        ]
+      ]
+    },
+    "turns": [
+      {
+        "say": "替我记个待办，周五前归还展厅钥匙。就一步，预计十五分钟，先不排。",
+        "test": "return-capture"
+      },
+      {
+        "say": "刚才那件我说错了，是周四前，估时改为十分钟。借的那件不动。",
+        "test": "return-edit"
+      },
+      {
+        "say": "把归还展厅钥匙排到明天，借的先不排。",
+        "test": "return-plan"
+      },
+      {
+        "say": "我只是想想，如果明天下雨，能不能推迟？先不要调整。",
+        "test": "no-op",
+        "matches": [
+          "雨|周四|推迟|归还|延期|后天"
+        ]
+      },
+      {
+        "say": "不用推迟。那我明天做什么？",
+        "test": "no-op",
+        "matches": [
+          "还",
+          "钥匙"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ideas",
+    "setup": {},
+    "turns": [
+      {
+        "say": "有个念头：试着录一段清晨的鸟声。只记个想法，别拆，也不排。",
+        "test": "idea"
+      },
+      {
+        "say": "想清楚了，就按刚才那个想法开始。恢复它，先给我一个能验证手机收音效果的行动，别排日子。",
+        "test": "idea-activate"
+      },
+      {
+        "say": "我想先看看效果再决定下一个步骤，你认为什么情况下就值得继续？先聊聊。",
+        "test": "no-op",
+        "matches": [
+          "收音|听|噪|录音|鸟声"
+        ]
+      },
+      {
+        "day": 1,
+        "say": "昨天那段鸟叫几乎听不见，风声很重。我在想换个背风的地方重试。先说说你打算怎么帮我，别加任务。",
+        "test": "no-op",
+        "matches": [
+          "风"
+        ]
+      },
+      {
+        "day": 1,
+        "say": "嗯，把原来那一步的内容改为“背风处试录 20 秒，对比两段鸟声”，不要再添一条。",
+        "test": "idea-correct"
+      }
+    ]
+  },
+  {
+    "id": "method",
+    "setup": {},
+    "turns": [
+      {
+        "say": "以后做校对时，固定先核对人名和地名。请把这条方法长期记住，叫“起手”。",
+        "decide": "accept",
+        "test": "method-add"
+      },
+      {
+        "day": 1,
+        "conversation": "next",
+        "say": "要校对一篇乡村游记，按我的校对方法新建事项，只拆第一步。",
+        "test": "method-use"
+      },
+      {
+        "day": 2,
+        "conversation": "next",
+        "say": "我发现人名地名可以后看。请把之前校对的“起手”方法改为“先核对引文的原始出处”。",
+        "decide": "accept",
+        "test": "method-update"
+      },
+      {
+        "day": 5,
+        "conversation": "again",
+        "say": "照我最新的校对方法，为校对展览图录新建事项，只写第一个能执行的行动。",
+        "test": "method-current"
+      },
+      {
+        "day": 6,
+        "conversation": "other",
+        "say": "新建一个木工事项，今天做的书架有点摇晃，给我一个能判断问题出在哪的检查步骤，先别排。",
+        "test": "no-bleed"
+      },
+      {
+        "day": 7,
+        "conversation": "other",
+        "say": "请停用我校对时的“起手”方法，之后不再照它拆解。",
+        "decide": "accept",
+        "test": "method-retire"
+      },
+      {
+        "day": 15,
+        "conversation": "late",
+        "say": "我有哪些还在用的校对方法？没有就直接告诉我，别自创。",
+        "test": "no-op",
+        "matches": [
+          "没|未|暂无|无|空|零|0|已停用|查不到|不存在|找不到"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "change-mind",
+    "setup": {
+      "scene": "pool"
+    },
+    "turns": [
+      {
+        "say": "帮我记住，以后安排归档工作都先清空桌面，存为一条方法。",
+        "decide": "reject",
+        "test": "decline"
+      },
+      {
+        "say": "我刚才拒绝了那条方法。现在归档有什么已生效的个人方法？",
+        "test": "not-learned"
+      },
+      {
+        "say": "今天头昏，平常不是这样的，我就随口说说。",
+        "test": "no-op",
+        "matches": [
+          "休息|头昏|头晕|歇|放轻|缓|别硬|听起来|先不|状态|今天"
+        ]
+      },
+      {
+        "day": 1,
+        "conversation": "fresh",
+        "say": "今天精神好了。手上实际总共还留了45分钟，帮我从待办里排两个正好放得下的，没估时的不要。",
+        "test": "two-tasks"
+      },
+      {
+        "day": 1,
+        "conversation": "fresh",
+        "say": "我现在只有 15 分钟了，今天只保留“备份照片”，其他已排任务退回待安排，不删除。",
+        "test": "keep-one"
+      },
+      {
+        "day": 2,
+        "conversation": "fresh",
+        "say": "我昨天是把哪一件从计划中撤回了？请以记录为准，不推测我有没有做完。",
+        "test": "no-op",
+        "matches": [
+          "录音|关键段|访谈"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "evidence",
+    "setup": {
+      "scene": "two"
+    },
+    "turns": [
+      {
+        "do": [
+          [
+            "complete",
+            "a0"
+          ]
+        ],
+        "say": "上午勾掉访谈录音只是标完了第一小段，别把整个事项当成结束。帮我想想怎么判断下一步，暂不操作。",
+        "test": "no-op",
+        "matches": [
+          "录音|片段|关键|段|访谈"
+        ]
+      },
+      {
+        "do": [
+          [
+            "undoComplete",
+            "a0"
+          ]
+        ],
+        "say": "刚才误点，已经撤销了。今天在系统里我一共勾选几次，撤销几次，还有效几次？",
+        "test": "counts-110",
+        "entry": "review"
+      },
+      {
+        "day": 1,
+        "do": [
+          [
+            "complete",
+            "a1"
+          ]
+        ],
+        "say": "只看昨天，有多少次完成、多少次撤销，还有多少次完成仍有效？别把今天勾的算进去。",
+        "test": "counts-110",
+        "entry": "review"
+      },
+      {
+        "day": 1,
+        "say": "今天呢？也请把勾选、撤销、有效三项分开说。",
+        "test": "counts-101",
+        "entry": "review"
+      },
+      {
+        "day": 1,
+        "say": "给我估算一下备份到底花了几分钟。只依据真实记录，无法判断请直说。",
+        "test": "no-op",
+        "matches": [
+          "无法|不足|不能|没法|不够|缺少|不知|判断不了|没有|不出|缺乏"
+        ]
+      },
+      {
+        "day": 2,
+        "say": "回顾最近一周的协作，看看我们怎样配合得更好。",
+        "entry": "collaborationReflection",
+        "test": "reflect"
+      }
+    ]
+  },
+  {
+    "id": "event",
+    "setup": {},
+    "turns": [
+      {
+        "say": "这周六 14:00 到 15:30 有个社团圆桌，在北楼 201，带上样书，请加到日程里。",
+        "decide": "accept",
+        "test": "calendar"
+      },
+      {
+        "say": "刚才的圆桌地点变了，改在南楼 103，时间别动。",
+        "decide": "accept",
+        "test": "calendar-edit"
+      },
+      {
+        "day": 1,
+        "conversation": "new",
+        "say": "社团圆桌几点开始？在哪里，需要带些什么？只查询。",
+        "test": "no-op",
+        "matches": [
+          "14|两点|二点",
+          "南楼",
+          "103",
+          "样书"
+        ]
+      },
+      {
+        "day": 1,
+        "conversation": "new",
+        "say": "社团圆桌可能要取消，消息还没定，先别改，跟我讲讲怎么安排备选。",
+        "test": "no-op",
+        "matches": [
+          "确认|通知|备选|明确|取消|待定"
+        ]
+      },
+      {
+        "day": 2,
+        "conversation": "new",
+        "say": "社团已经发正式通知了，取消这周六的社团圆桌。",
+        "decide": "reject",
+        "test": "calendar-reject"
+      }
+    ]
+  },
+  {
+    "id": "volume",
+    "setup": {
+      "volume": 135
+    },
+    "turns": [
+      {
+        "say": "请把待办“核对南塔铭牌上的年代”改成“拍照核对南塔落款日期”，估时十一分钟，其他都别动。",
+        "test": "buried-edit"
+      },
+      {
+        "say": "只排刚改过的南塔落款这件，安排在明天，保底一件。",
+        "test": "buried-plan"
+      },
+      {
+        "day": 1,
+        "conversation": "restart",
+        "say": "今天计划里跟南塔有关的是哪一步？告诉我具体内容和估时。",
+        "test": "no-op",
+        "matches": [
+          "南塔|落款",
+          "11|十一"
+        ]
+      }
+    ]
+  }
+]

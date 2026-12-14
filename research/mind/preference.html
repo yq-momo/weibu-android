@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#faf9f4">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>微步 · 选择喜欢的回应</title>
+  <style>
+@STYLES@
+    html,body {height:100%;overflow:hidden}
+    html {background:#e8eeea}
+    body {display:flex;flex-direction:column;max-width:604px;margin:0 auto;background:var(--paper);height:100dvh}
+    main {flex:1}
+    button,textarea {border:0;padding:0;margin:0;background:none;font:inherit;cursor:pointer;touch-action:manipulation}
+    button:disabled {opacity:.47;cursor:default}
+    textarea {cursor:text}
+    header {padding:calc(env(safe-area-inset-top,0px) + 15px) var(--gutter) 2px;display:flex;align-items:center;gap:11px}
+    h1 {font:600 1.12rem/1.45 var(--song);letter-spacing:.06em;color:var(--deep)}
+    header img {width:70px;height:47px;object-fit:contain;margin-left:auto}
+    header span {padding-left:11px;border-left:1px solid var(--rim);font-size:.86rem;color:var(--muted)}
+    .study-foot {padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+    @media(max-height:660px){header{padding-top:calc(env(safe-area-inset-top,0px) + 5px)}header img{width:52px;height:35px}}
+    @media(max-height:480px){header{display:none}.study-foot{padding-bottom:5px}}
+    @media(min-width:740px){body{border-inline:1px solid var(--line)}}
+  </style>
+</head>
+<body>
+  <header><h1>微步</h1><span>选择喜欢的回应</span><img src="@SWALLOW@" alt=""></header>
+  <main class="study" aria-label="微步偏好评测"><noscript>请在支持 JavaScript 的浏览器中打开这个离线文件。</noscript></main>
+  <script>
+@STUDY@
+    mountPreferenceStudy(document.querySelector('main'),preferenceStudy);
+  </script>
+</body>
+</html>

@@ -49,14 +49,27 @@ class Business(Service):
             return {'revision':new,'opId':op_id,**result}
     def _direct(self,k,p,t,base):
         if k=='editAction':
-            check_fields(p,['actionId'],['title','minutes','note','completionCriterion']);a=self.one('actions',p['actionId']); ident=a['id']
+            check_fields(p,['actionId'],['title','minutes','note','completionCriterion','dueAt']);a=self.one('actions',p['actionId']); ident=a['id']
             if a['status']!='pending':raise ValueError('only pending actions editable')
             mapping={'title':'title','minutes':'estimated_minutes','note':'note','completionCriterion':'completion_criterion'};v={col:p[key] for key,col in mapping.items() if key in p}
-            if not v:raise ValueError('no edit')
+            if not v and 'dueAt' not in p:raise ValueError('no edit')
             if 'title' in v:required_text(v['title'])
             if 'estimated_minutes' in v and v['estimated_minutes'] is not None:minutes(v['estimated_minutes'])
             if any(x is not None and not isinstance(x,str) for key,x in v.items() if key!='estimated_minutes'):raise ValueError('invalid text')
-            self.c.execute('UPDATE actions SET '+','.join(col+'=?' for col in v)+',updated_at=? WHERE id=?',(*v.values(),t,ident));self.event(ident,'edited',t,{'before':{col:a[col] for col in v},'after':v});return {'actionId':ident}
+            before={col:a[col] for col in v}
+            if 'dueAt' in p:
+                # A project deadline is never implicitly changed by a step edit.
+                owner=self.c.execute("""SELECT due_at FROM items WHERE id=?
+                    AND json_extract(details_json,'$.singleActionId')=?""",(a['item_id'],ident)).fetchone()
+                if not owner:raise ValueError('use editItem for project deadline')
+                before['due_at']=owner[0]
+                due=date_value(p['dueAt'])
+                self.c.execute("UPDATE items SET due_at=?,updated_at=? WHERE id=?",(due,t,a['item_id']))
+            self.c.execute('UPDATE actions SET '+','.join([*(col+'=?' for col in v),'updated_at=?'])+
+                           ' WHERE id=?',(*v.values(),t,ident))
+            if 'dueAt' in p:v['due_at']=due
+            self.event(ident,'edited',t,{'before':before,'after':v})
+            return {'actionId':ident}
         if k in ('complete','undoComplete'):
             check_fields(p,['actionId']);a=self.one('actions',p['actionId']);ident=a['id']
             unit=self.c.execute("SELECT u.* FROM plan_units u JOIN plan_unit_actions m ON m.unit_id=u.id WHERE m.action_id=? AND u.status IN('scheduled','completed') ORDER BY u.created_at DESC,u.id DESC LIMIT 1",(ident,)).fetchone()
@@ -106,13 +119,16 @@ class Business(Service):
             if k=='setKnowledge':check_fields(p,['content'],['knowledgeId','kind','scope','validUntil']);i=p.get('knowledgeId') or uid();old=self.one('personal_knowledge',i) if 'knowledgeId' in p else None
             else:check_fields(p,['knowledgeId']);i=p['knowledgeId'];old=self.one('personal_knowledge',i)
             version=old['version']+1 if old else 1
+            certainty,reason,source=self._knowledge_origin()
             if k=='retireKnowledge':self.c.execute("UPDATE personal_knowledge SET status='inactive',version=?,updated_at=? WHERE id=?",(version,t,i))
             else:
                 v=(p.get('kind',old['kind'] if old else 'rule'),required_text(p['content']),p.get('scope',old['scope'] if old else 'all'),date_value(p.get('validUntil',old['valid_until'] if old else None)),version,t)
-                if old:self.c.execute("UPDATE personal_knowledge SET kind=?,content=?,scope=?,valid_until=?,version=?,updated_at=?,certainty='user_stated',status='active' WHERE id=?",(*v,i))
-                else:self.c.execute("INSERT INTO personal_knowledge(id,kind,content,scope,valid_until,version,updated_at,certainty) VALUES(?,?,?,?,?,?,?,'user_stated')",(i,*v))
-            after=self.one('personal_knowledge',i);d=self.audit(k,t,base,[{'type':'knowledge','id':i}],None,{'knowledgeId':i,'version':version});self.c.execute('INSERT INTO knowledge_revisions(id,knowledge_id,version,changed_at,before_json,after_json,reason,source_decision_id) VALUES(?,?,?,?,?,?,?,?)',(uid(),i,version,t,dump(old) if old else None,dump(after),'用户直接修改',d));return {'knowledgeId':i}
+                if old:self.c.execute("UPDATE personal_knowledge SET kind=?,content=?,scope=?,valid_until=?,version=?,updated_at=?,certainty=?,status='active' WHERE id=?",(*v,certainty,i))
+                else:self.c.execute("INSERT INTO personal_knowledge(id,kind,content,scope,valid_until,version,updated_at,certainty) VALUES(?,?,?,?,?,?,?,?)",(i,*v,certainty))
+            after=self.one('personal_knowledge',i);d=self.audit(k,t,base,[{'type':'knowledge','id':i}],None,{'knowledgeId':i,'version':version});self.c.execute('INSERT INTO knowledge_revisions(id,knowledge_id,version,changed_at,before_json,after_json,reason,source_decision_id,source_input_id) VALUES(?,?,?,?,?,?,?,?,?)',(uid(),i,version,t,dump(old) if old else None,dump(after),reason,d,source));return {'knowledgeId':i}
         raise ValueError('unsupported command')
+    def _knowledge_origin(self):
+        return 'user_stated','用户直接修改',None
     def state(self, include_history=True):
         """R29 projection; no fixtures and no invented historical data."""
         own=not self.c.in_transaction
@@ -120,7 +136,7 @@ class Business(Service):
         try:
             app=dict(self.c.execute('SELECT * FROM app_state WHERE id=1').fetchone());tz=ZoneInfo(app['timezone'] or 'Asia/Shanghai');today=dt.datetime.now(tz).date();start=today.isoformat()
             version=self.c.execute('PRAGMA user_version').fetchone()[0];v8=version>=8
-            tasks=self.rows("SELECT id,title,status,due_at,outcome"+(',review_after,hold_reason,hold_kind' if version==8 else ',hold_reason,hold_kind,method_scope' if version>=9 else '')+" FROM items WHERE status!='deleted' ORDER BY id")
+            tasks=self.rows("SELECT id,title,status,due_at,outcome"+(',progress' if version>=10 else '')+(',review_after,hold_reason,hold_kind' if version==8 else ',hold_reason,hold_kind,method_scope' if version>=9 else '')+" FROM items WHERE status!='deleted' ORDER BY id")
             actions=self.rows("SELECT id,item_id AS itemId,title,status,estimated_minutes AS minutes,note,completion_criterion AS completionCriterion,prerequisites,stage_id AS stageId FROM actions WHERE status!='deleted' ORDER BY id")
             stages=[]
             if version==10:
@@ -137,7 +153,7 @@ class Business(Service):
             if version == 10 and include_history:
                 preferences=current_preferences(self.rows,stamp)
             else:
-                preferences=self.rows(f"SELECT k.id,k.content AS title,k.certainty AS source FROM personal_knowledge k WHERE {active} ORDER BY k.id",(stamp,stamp))
+                preferences=self.rows(f"SELECT k.id,k.content AS title,k.certainty AS source,k.scope,k.version,k.valid_until AS validUntil FROM personal_knowledge k WHERE {active} ORDER BY k.id",(stamp,stamp))
             growth,awards,coverage=[],[],{}
             if version==10 and include_history:
                 from growth import project_growth

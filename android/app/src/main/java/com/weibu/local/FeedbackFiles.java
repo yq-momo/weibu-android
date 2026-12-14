@@ -9,7 +9,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 
-/** Exports only the Markdown supplied by the feedback page to a user-chosen document. */
+/** Exports feedback Markdown or study JSON to a user-chosen document. */
 public final class FeedbackFiles {
   static final int REQUEST = 701;
   private static final int MAX_BYTES = 8_000_000;
@@ -25,8 +25,9 @@ public final class FeedbackFiles {
   @JavascriptInterface
   public void saveFeedback(String name, String text) {
     // Validate and encode on the bridge thread, before returning to the UI.
+    boolean study = name != null && name.matches("weibu-preferences-[0-9]{8}\\.json");
     if (name == null
-        || !name.matches("weibu-feedback-[0-9]{8}\\.md")
+        || (!study && !name.matches("weibu-feedback-[0-9]{8}\\.md"))
         || text == null
         || text.length() > MAX_BYTES) {
       finish("导出内容超出限制");
@@ -50,7 +51,7 @@ public final class FeedbackFiles {
     Intent pick =
         new Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("text/markdown")
+            .setType(name.endsWith(".json") ? "application/json" : "text/markdown")
             .putExtra(Intent.EXTRA_TITLE, name);
     try {
       activity.startActivityForResult(pick, REQUEST);

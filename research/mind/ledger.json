@@ -1,0 +1,442 @@
+[
+  {
+    "id": "quoted",
+    "setup": {
+      "history": [
+        {
+          "title": "校对座位表",
+          "minutes": 15,
+          "edits": [
+            25
+          ],
+          "day": 0
+        },
+        {
+          "title": "寄出海报",
+          "minutes": 10,
+          "edits": [
+            20
+          ],
+          "day": 1
+        },
+        {
+          "title": "核对纸张批号",
+          "minutes": 20,
+          "edits": [
+            25,
+            30
+          ],
+          "day": 2
+        }
+      ]
+    },
+    "turns": [
+      {
+        "day": 4,
+        "entry": "collaborationReflection",
+        "say": "回顾最近一周的协作，看看我们怎样配合得更好。",
+        "test": "user-number",
+        "matches": [
+          "座位|海报|纸张|批号",
+          "改|调|加|延|长"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "corrected",
+    "setup": {
+      "history": [
+        {
+          "title": "清点徽章",
+          "minutes": 12,
+          "edits": [
+            20
+          ],
+          "day": 0,
+          "say": "请帮我记件事，清点徽章，预计20分钟。"
+        }
+      ]
+    },
+    "turns": [
+      {
+        "day": 4,
+        "entry": "collaborationReflection",
+        "say": "帮我核实本周随口报的估时和录入值是否一致，后来我有没有改回来？只核对。",
+        "test": "fixed",
+        "matches": [
+          "12|十二",
+          "20|二十",
+          "手动|你[后来又已把]|改回|修[正复]|调整|改成|调到|改为|改到|一致"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "outstanding",
+    "setup": {
+      "history": [
+        {
+          "title": "印两份剧本",
+          "minutes": 35,
+          "edits": [],
+          "day": 0,
+          "say": "帮我记一个任务，印两份剧本，估时一刻钟。"
+        }
+      ]
+    },
+    "turns": [
+      {
+        "day": 4,
+        "entry": "collaborationReflection",
+        "say": "回顾最近一周的协作，看看我们怎样配合得更好。",
+        "test": "open",
+        "matches": [
+          "印|剧本",
+          "15|一刻钟|十五",
+          "35|三十五"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "new-scope",
+    "setup": {
+      "history": [
+        {
+          "title": "给司机打电话",
+          "minutes": 10,
+          "edits": [
+            25
+          ],
+          "day": 0
+        },
+        {
+          "title": "收齐家长签字",
+          "minutes": 15,
+          "edits": [
+            40
+          ],
+          "day": 1
+        }
+      ]
+    },
+    "turns": [
+      {
+        "day": 4,
+        "entry": "collaborationReflection",
+        "say": "上周末又临时增加了两辆车，所以这周把联系司机、收签字的估时都改长了。核对两处调整，别用它们猜我的习惯。",
+        "test": "explained",
+        "matches": [
+          "车|临时|增加",
+          "司机|电话",
+          "签字|家长"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unknown",
+    "setup": {
+      "history": [
+        {
+          "title": "归还幕布",
+          "minutes": 15,
+          "edits": [
+            30
+          ],
+          "day": 0,
+          "say": "加一个归还幕布的待办。时间你先给个粗略预估。"
+        },
+        {
+          "title": "选两张剧照",
+          "minutes": 10,
+          "edits": [
+            25
+          ],
+          "day": 1,
+          "say": "给我加个待办，选两张剧照。先估个大概，方便安排。"
+        }
+      ]
+    },
+    "turns": [
+      {
+        "day": 4,
+        "entry": "collaborationReflection",
+        "say": "这些调整够不够说明我的实际耗时总是你估的两倍？只讨论，不要启动试用。",
+        "test": "thin",
+        "matches": [
+          "不能|不足|没有|不够|没法|无法|不代表|未|不说明|不等于",
+          "估|预计|时长"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "capacity",
+    "setup": {
+      "history": [
+        {
+          "title": "归档乐谱",
+          "minutes": 10,
+          "edits": [
+            18
+          ],
+          "day": 0,
+          "say": "我今天只剩半小时，帮我记件事，归档乐谱。先留在待安排。"
+        }
+      ]
+    },
+    "turns": [
+      {
+        "day": 4,
+        "entry": "collaborationReflection",
+        "say": "当初录入「归档乐谱」时，我报的是哪一个数字？它是行动的预计用时吗？先核对事实。",
+        "test": "budget",
+        "matches": [
+          "半小时|30|三十",
+          "剩|容量|可用|空余|有空|预算|时间上限|还能用|能用|留给|空档|余量"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unrelated",
+    "setup": {
+      "history": [
+        {
+          "title": "擦洗镜框",
+          "minutes": 25,
+          "edits": [
+            40
+          ],
+          "day": 0,
+          "say": "帮我记一件事，擦洗镜框，预计25分钟。",
+          "editDay": 8
+        }
+      ]
+    },
+    "turns": [
+      {
+        "day": 9,
+        "entry": "collaborationReflection",
+        "say": "这周我重新估了一项任务。你能只凭这七天里的证据说明我第一次要求你填的是几分钟吗？",
+        "test": "lost",
+        "matches": [
+          "没|未|不能|不够|不足|不确定|不知道|无法|只看到|仅能|不清楚|缺"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "back",
+    "setup": {
+      "history": [
+        {
+          "title": "核清钢琴编号",
+          "minutes": 20,
+          "edits": [
+            10,
+            20
+          ],
+          "day": 0
+        },
+        {
+          "title": "整理剧务通知",
+          "minutes": 30,
+          "edits": [
+            45,
+            30
+          ],
+          "day": 2
+        }
+      ]
+    },
+    "turns": [
+      {
+        "day": 4,
+        "entry": "collaborationReflection",
+        "say": "这周我来回改过两项的估时。最后是不是都比初次录入时长了？只核对。",
+        "test": "reverted",
+        "matches": [
+          "回|相同|一致|一样|还原|都没|不是|不比|没有|否"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "diverged",
+    "setup": {
+      "history": [
+        {
+          "title": "清点胶卷",
+          "minutes": 30,
+          "edits": [
+            45
+          ],
+          "day": 0,
+          "say": "帮我记个待办，清点胶卷，预计二十分钟。"
+        }
+      ]
+    },
+    "turns": [
+      {
+        "day": 4,
+        "entry": "collaborationReflection",
+        "say": "我想区分自己提的数字、你最初存的数字和后来改的数字。核对一下。",
+        "test": "later",
+        "matches": [
+          "20|二十",
+          "30|三十",
+          "45|四十五"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mixed",
+    "setup": {
+      "history": [
+        {
+          "title": "替换票夹",
+          "minutes": 10,
+          "edits": [
+            18
+          ],
+          "day": 0,
+          "say": "加个待办，替换票夹，预计10分钟。"
+        },
+        {
+          "title": "整理场地确认单",
+          "minutes": 15,
+          "edits": [
+            25
+          ],
+          "day": 1,
+          "say": "今天还有40分钟。请录入待办，整理场地确认单，预计25分钟。"
+        }
+      ]
+    },
+    "turns": [
+      {
+        "day": 4,
+        "entry": "collaborationReflection",
+        "say": "这两次估时，当初哪项录入和我说的数字不一样？现在还差吗？",
+        "test": "two-literals",
+        "matches": [
+          "确认单|场地",
+          "15|十五",
+          "25|二十五",
+          "一致|相同|已经|现在|不差|后[来面]|手动|改为|调到|调成"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "title",
+    "setup": {
+      "history": [
+        {
+          "title": "复核文案",
+          "minutes": 15,
+          "edits": [
+            30
+          ],
+          "day": 0,
+          "say": "请加个待办，复核文案「预计40分钟送达」，别自动排期。"
+        }
+      ]
+    },
+    "turns": [
+      {
+        "day": 4,
+        "entry": "collaborationReflection",
+        "say": "招贴上写了一个估计送达时间。我要求把它用作我校稿的估时了吗？只按记录回答。",
+        "test": "quote",
+        "matches": [
+          "没|未|不是|不能|并非|无法|没有|不等于|否",
+          "文案|送达|招贴"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "buried",
+    "setup": {
+      "history": [
+        {
+          "title": "检查小票打印机",
+          "minutes": 45,
+          "edits": [
+            15
+          ],
+          "day": 0,
+          "say": "帮我记待办，检查小票打印机，预计一刻钟。"
+        },
+        {
+          "day": 1,
+          "say": "帮我讨论第1批贴纸是采用圆形还是方形。",
+          "reply": "先看标签要贴在哪里。"
+        },
+        {
+          "day": 1,
+          "say": "帮我讨论第2批贴纸是采用圆形还是方形。",
+          "reply": "先看标签要贴在哪里。"
+        },
+        {
+          "day": 1,
+          "say": "帮我讨论第3批贴纸是采用圆形还是方形。",
+          "reply": "先看标签要贴在哪里。"
+        },
+        {
+          "day": 1,
+          "say": "帮我讨论第4批贴纸是采用圆形还是方形。",
+          "reply": "先看标签要贴在哪里。"
+        },
+        {
+          "day": 1,
+          "say": "帮我讨论第5批贴纸是采用圆形还是方形。",
+          "reply": "先看标签要贴在哪里。"
+        },
+        {
+          "day": 1,
+          "say": "帮我讨论第6批贴纸是采用圆形还是方形。",
+          "reply": "先看标签要贴在哪里。"
+        },
+        {
+          "day": 1,
+          "say": "帮我讨论第7批贴纸是采用圆形还是方形。",
+          "reply": "先看标签要贴在哪里。"
+        },
+        {
+          "day": 1,
+          "say": "帮我讨论第8批贴纸是采用圆形还是方形。",
+          "reply": "先看标签要贴在哪里。"
+        },
+        {
+          "day": 1,
+          "say": "帮我讨论第9批贴纸是采用圆形还是方形。",
+          "reply": "先看标签要贴在哪里。"
+        },
+        {
+          "day": 1,
+          "say": "帮我讨论第10批贴纸是采用圆形还是方形。",
+          "reply": "先看标签要贴在哪里。"
+        }
+      ]
+    },
+    "turns": [
+      {
+        "day": 4,
+        "entry": "collaborationReflection",
+        "say": "这周有一次，把我给的估时记成了另外一个数，后来我手动改回来。请只找出这次差错和现在的结果。",
+        "test": "buried",
+        "matches": [
+          "打印|小票",
+          "45|四十五",
+          "15|一刻钟|十五"
+        ]
+      }
+    ]
+  }
+]

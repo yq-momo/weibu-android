@@ -6,10 +6,11 @@ from business import Business, DIRECT, check_fields, date_value, minutes
 from service import Conflict, now, uid, dump, required_text
 import datetime as dt, json, hashlib
 from zoneinfo import ZoneInfo
+from mind_controls import baseline_for_append, check_order
 
 MAX_DECOMPOSE_ACTIONS = 16
-NEW={'createSingleAction','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setMethod','setItemScope','recordFeedback','deleteAction','replaceActions','deleteItem'}
-AI_ALLOWED=NEW-{'setMethod','recordFeedback','createSingleAction'}
+NEW={'createSingleAction','editItem','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setMethod','setItemScope','recordFeedback','deleteAction','replaceActions','deleteItem'}
+AI_ALLOWED=NEW-{'setMethod','recordFeedback','createSingleAction','editItem'}
 COMMANDS=sorted(DIRECT|NEW|{'capture'})
 
 def day(v):
@@ -65,9 +66,17 @@ class ActionBusiness(Business):
         cap=self.c.execute('SELECT capacity_minutes FROM day_plans WHERE day=?',(d,)).fetchone()
         if self.actor=='ai' and cap and cap[0] is not None:
             existing=self.c.execute("SELECT COALESCE(SUM(a.estimated_minutes),0) FROM actions a WHERE a.id IN (SELECT m.action_id FROM plan_unit_actions m JOIN plan_units u ON u.id=m.unit_id WHERE u.day=? AND u.status IN ('scheduled','completed'))",(d,)).fetchone()[0]
-            added=sum(self.one('actions',a)['estimated_minutes'] or 0 for a in ids)
+            estimates=[self.one('actions',a)['estimated_minutes'] for a in ids]
+            if getattr(self,'respect_budget',False):
+                missing=self.c.execute("""SELECT 1 FROM plan_units u JOIN plan_unit_actions m ON m.unit_id=u.id
+                    JOIN actions a ON a.id=m.action_id WHERE u.day=? AND u.status='scheduled'
+                    AND a.status='pending' AND a.estimated_minutes IS NULL LIMIT 1""",(d,)).fetchone()
+                if None in estimates or missing:
+                    raise ValueError('unknown minutes in a budgeted day')
+            added=sum(value for value in estimates if value is not None)
             if existing+added>cap[0]:raise ValueError('known estimates exceed configured capacity; adjust or ask user')
         live=self.live(d)
+        baseline=baseline_for_append(self,d,baseline,live)
         if len(live)>=8:raise ValueError('eight-leaf display limit; preserve extra actions in pool')
         if baseline and any(x['is_baseline']!=1 for x in live):raise ValueError('baseline must form prefix; reorder explicitly')
         self.c.execute("INSERT OR IGNORE INTO day_plans(day,precision,updated_at) VALUES(?,'detailed',?)",(d,t))
@@ -141,6 +150,25 @@ class ActionBusiness(Business):
             if status=='active' and any(p.get(x) is not None for x in ('holdReason','holdKind')):raise ValueError('active item cannot carry hold fields')
             scope=p.get('methodScope'); required_text(scope) if scope is not None else None
             i=uid();self.c.execute('INSERT INTO items(id,title,outcome,due_at,status,hold_kind,hold_reason,method_scope,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)',(i,required_text(p['title']),p.get('outcome'),date_value(p.get('dueAt')),status,hold,p.get('holdReason'),scope,t,t));self.audit(k,t,base,[{'type':'item','id':i}],None,self.one('items',i));return {'itemId':i}
+        if k=='editItem':
+            check_fields(p,['itemId'],['title','dueAt','outcome','progress'])
+            i=required_text(p['itemId'])
+            before=self.one('items',i)
+            if before['status'] not in ('active','suspended') or len(p)==1:
+                raise ValueError('editable existing item and changed fields required')
+            title=required_text(p.get('title',before['title']))
+            due=date_value(p.get('dueAt',before['due_at']))
+            outcome=p.get('outcome',before['outcome'])
+            if outcome is not None:
+                required_text(outcome)
+            progress=p.get('progress',before['progress'])
+            if 'progress' in p and progress is not None:
+                progress=required_text(progress)
+                if len(progress)>500:raise ValueError('progress too long')
+            self.c.execute('UPDATE items SET title=?,due_at=?,outcome=?,progress=?,updated_at=? WHERE id=?',
+                           (title,due,outcome,progress,t,i))
+            self.audit(k,t,base,[{'type':'item','id':i}],before,self.one('items',i))
+            return {'itemId':i}
         if k=='setItemScope':
             check_fields(p,['itemId','scope']);i=p['itemId'];old=self.one('items',i);scope=required_text(p['scope']) if p['scope'] is not None else None
             self.c.execute('UPDATE items SET method_scope=?,updated_at=? WHERE id=?',(scope,t,i));self.audit(k,t,base,[{'type':'item','id':i}],old,self.one('items',i));return {'itemId':i}
@@ -190,6 +218,7 @@ class ActionBusiness(Business):
         if k=='reorderPlan':
             check_fields(p,['day','unitIds','baselineCount']);d=day(p['day']);live=self.live(d);order=p['unitIds'];n=p['baselineCount']
             if d<self.today() or not isinstance(order,list) or len(order)!=len(set(order)) or set(order)!={x['id'] for x in live} or type(n)is not int or not 0<=n<=len(order):raise ValueError('invalid complete day order')
+            check_order(self,d,n,live)
             by={x['id']:x for x in live}
             # The active slots may have gaps after returning an earlier unit.
             # Keep their identities. Compaction would move locked work too.
