@@ -77,6 +77,19 @@
   border: 1px dashed var(--rim); pointer-events: none;
 }
 
+/* Keep the contact shadow still as a finger moves the paper. */
+@media (pointer: coarse) {
+  .plan-unit { transition-property: transform }
+  .plan-unit.lifted {
+    will-change: transform;
+    box-shadow: 0 0 0 4px #e2f0e7, 0 5px 0 1px #153f3717;
+    transition: none;
+  }
+  .order-band.moving::before {
+    border: none; box-shadow: inset 0 0 0 1px #cddbcf;
+  }
+}
+
 /* The boundary preview is a separate decision from picking up a row. */
 .goal-editor { padding-top: 6px; padding-bottom: 12px }
 .goal-editor p { margin: 6px 0 13px }

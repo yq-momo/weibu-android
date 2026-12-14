@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import time
 from contextlib import closing
 
 from playwright.sync_api import expect, sync_playwright
@@ -199,6 +200,50 @@ def pull(page, start, finish, *, body=False, cancel=False, jitter=False, overrun
         devtools.detach()
 
 
+def delayed_contact(page, mode):
+    """An Android WebView may receive down and the first large move in one batch."""
+    units = page.locator('.plan-unit')
+    units.nth(1).evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+    aligned(page)
+    a, b = [units.nth(i).locator('.plan-card-title').first.bounding_box() for i in (1, 2)]
+    x = a['x'] + a['width'] * .31
+    y, target = [r['y'] + r['height'] / 2 for r in (a, b)]
+    assert 0 < y < target < page.viewport_size['height'] - 61
+    cdp = page.context.new_cdp_session(page)
+    # The input carries the original contact times. Do not wait for the
+    # page's 300 ms timer or trigger the drag handler from the test.
+    start = time.time() - .95
+
+    def send(phase, delay, position=None):
+        points = [] if position is None else [{'x': x, 'y': position, 'id': 1}]
+        cdp.send('Input.dispatchTouchEvent', {
+            'type': 'touch' + phase, 'touchPoints': points, 'timestamp': start + delay,
+        })
+
+    try:
+        send('Start', 0, y)
+        if mode == 'scroll':
+            # The timer has fired, but the first physical move actually
+            # preceded it. Never treat this queued swipe as a reorder.
+            expect(page.locator('.plan-unit.lifted')).to_have_count(1)
+        if mode == 'drift':
+            send('Move', .063, y + 4)
+        send('Move', .034 if mode == 'scroll' else .536, target)
+        if mode == 'scroll':
+            expect(page.locator('.plan-unit.lifted')).to_have_count(0)
+        else:
+            expect(page.locator('.order-notice')).to_have_text('移到第 3 位')
+            expect(page.locator('#toast.on[data-origin="order-interrupted"]')).to_have_count(0)
+        if mode == 'cancel':
+            send('Cancel', .751)
+            expect(page.locator('#toast')).to_contain_text('拖动中断')
+        else:
+            send('End', .089 if mode == 'scroll' else .751)
+        expect(page.locator('.lifted,.order-notice')).to_have_count(0)
+    finally:
+        cdp.detach()
+
+
 def order(page, net, db):
     at = page.locator
     at('[data-nav=plan]').tap()
@@ -256,6 +301,20 @@ def order(page, net, db):
     if page.viewport_size['width'] == 320:
         finger_scroll(page)
     assert len(net.writes) == 4
+    # Delivery time and contact time differ. A scroll and an interrupted
+    # drag never write. A real hold, even with slight drift, writes once.
+    delayed_contact(page, 'scroll')
+    delayed_contact(page, 'cancel')
+    assert len(net.writes) == 4
+    expect(units.nth(1)).to_have_attribute('data-unit', original[1])
+    for mode, wanted in [('hold', moved), ('drift', original)]:
+        count = len(net.writes)
+        with page.expect_response('**/api/command') as got:
+            delayed_contact(page, mode)
+        assert got.value.ok and len(net.writes) == count + 1
+        write = net.writes[-1]
+        assert write['type'] == 'reorderPlan' and write['unitIds'] == wanted and write['baselineCount'] == 3
+        expect(units.nth(1)).to_have_attribute('data-unit', wanted[1])
     # A fresh day has independent slots. The keyboard path writes the same shape.
     at('[data-day="1"]').tap()
     expect(units).to_have_count(2)
@@ -482,7 +541,7 @@ def main():
                     first_visit(page,net)
                     unmarked_day(page,net,first)
         browser.close()
-    print('PASS 390 and 320 / pointer drag, touch drift, landing, cancel, scroll, baseline, keyboard and Today')
+    print('PASS 390 and 320 / pointer drag, queued hold, touch drift, landing, cancel, scroll, baseline, keyboard and Today')
     print('PASS goal and optional credits, receipt dates, post-add stability, same boats on reload, missing day')
     print('PASS marked minute changes the print, stable page controls, earned medal opens the recorded day')
     print('PASS swipe along the week and scrub the day forward and backward without claiming future completions')

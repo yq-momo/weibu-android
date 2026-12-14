@@ -1190,6 +1190,19 @@ button.fact-time {
   border: 1px dashed var(--rim); pointer-events: none;
 }
 
+/* Keep the contact shadow still as a finger moves the paper. */
+@media (pointer: coarse) {
+  .plan-unit { transition-property: transform }
+  .plan-unit.lifted {
+    will-change: transform;
+    box-shadow: 0 0 0 4px #e2f0e7, 0 5px 0 1px #153f3717;
+    transition: none;
+  }
+  .order-band.moving::before {
+    border: none; box-shadow: inset 0 0 0 1px #cddbcf;
+  }
+}
+
 /* The boundary preview is a separate decision from picking up a row. */
 .goal-editor { padding-top: 6px; padding-bottom: 12px }
 .goal-editor p { margin: 6px 0 13px }
@@ -6927,13 +6940,15 @@ function beginOrder(e, row, grip) {
   const handle = grip.contains(e.target);
   if (!handle && e.target.closest('details[open] .task-detail-body, .order-tools, input, textarea, select')) return;
   const direct = handle || e.pointerType === 'mouse' || e.pointerType === 'pen';
-  const began = performance.now();
+  const began = e.timeStamp, holdMs = 300;
   const scrollOrigin = $('main').scrollTop;
   const from = +grip.dataset.grip, snap = businessSnapshot, day = dateKey(planDay);
   const order = snap.orders[day], band = row.closest('.order-band'), main = $('main');
   const id = e.pointerId, startX = e.clientX, startY = e.clientY;
   let y = startY, x = startX, target = from, scrollFrame = 0, timer;
   let range, rects, scrolled, top, bottom, hint, landing = 0;
+  let firstOffset, drawnTarget, travelled = false;
+  const tilt = e.pointerType === 'touch' || reducedMotion() ? '' : ' rotate(-.48deg) scale(1.012)';
   const op = holdOrder = {lifted:false, cancel: () => finish(false), touch: block};
   function lift() {
     if (op.lifted || holdOrder !== op) return;
@@ -6941,6 +6956,7 @@ function beginOrder(e, row, grip) {
         Math.abs(main.scrollTop-scrollOrigin) > 3) return finish(false);
     clearTimeout(timer);
     op.lifted = true;
+    dismissNotice('order-interrupted');
     grip.classList.remove('landed');
     // Capture only after pickup. A tap still belongs to its original field.
     try { row.setPointerCapture(id); } catch { /* document listeners remain active */ }
@@ -6953,6 +6969,7 @@ function beginOrder(e, row, grip) {
     rects = range.map(el => ({
       el, i:+el.dataset.slot, box:el.getBoundingClientRect(), number:el.querySelector('[data-grip] span'),
     }));
+    firstOffset = range[0].offsetTop;
     scrolled = main.scrollTop;
     top = $('.switcher').getBoundingClientRect().bottom;
     bottom = main.getBoundingClientRect().bottom;
@@ -6987,21 +7004,24 @@ function beginOrder(e, row, grip) {
       !hovered ? '只调整同一区域内的顺序' : target === from ? '松开保持原位' : '移到第 ' + (target + 1) + ' 位';
     if (text !== hint.textContent) hint.textContent = text;
     hint.classList.toggle('higher',y > bottom - 106);
+    // Between slots only the picked row moves. Keep the others on their
+    // existing animation and avoid a layout read after every style change.
+    row.style.transform = `translateY(${dy}px)` + tilt;
+    if (target === drawnTarget) return;
+    drawnTarget = target;
     const index = placement(order, from, target);
     let dest = rects[0].box.top;
     for (const r of rects) {
       const destRow = rects.find(box => box.i === index[r.i]);
       if (destRow.i === from) {
         landing = dest - destRow.box.top;
-        band.style.setProperty('--opening',(dest - rects[0].box.top + range[0].offsetTop) + 'px');
+        band.style.setProperty('--opening',(dest - rects[0].box.top + firstOffset) + 'px');
       }
-      const shift = destRow.i === from ? dy : dest - destRow.box.top;
       // Show slot numbers in their prospective order. Keep data-grip and
       // keyboard actions anchored to the saved order until we have a receipt.
       const num = String(r.i + 1).padStart(2, '0');
       if (destRow.number && destRow.number.textContent !== num) destRow.number.textContent = num;
-      destRow.el.style.transform = `translateY(${shift}px)` +
-        (destRow.i === from && !reducedMotion() ? ' rotate(-.48deg) scale(1.012)' : '');
+      if (destRow.i !== from) destRow.el.style.transform = `translateY(${dest - destRow.box.top}px)`;
       dest += destRow.box.height;
     }
   }
@@ -7023,9 +7043,19 @@ function beginOrder(e, row, grip) {
     if (event.pointerId !== id) return;
     x = event.clientX; y = event.clientY;
     const distance = Math.hypot(x-startX,y-startY);
-    if (!op.lifted && distance > (direct ? 4 : 11)) {
-      if (direct || (performance.now()-began > 220 && distance < 34)) lift();
-      else return finish(false);
+    if (!travelled && distance > (direct ? 4 : 11)) {
+      travelled = true;
+      if (!direct) {
+        // WebView can batch a long hold with a large move. It can also
+        // deliver an early swipe after the lift timer. Check when the
+        // finger first left the slop area in both cases.
+        const first = event.getCoalescedEvents?.().find(p =>
+          Math.hypot(p.clientX-startX,p.clientY-startY) > 11) || event;
+        const held = first.timeStamp - began;
+        const drift = held > 220 && Math.hypot(first.clientX-startX,first.clientY-startY) < 34;
+        if (held < holdMs && !drift) return finish(false);
+      }
+      if (!op.lifted) lift();
     }
     if (!op.lifted) return;
     update();
@@ -7038,7 +7068,11 @@ function beginOrder(e, row, grip) {
   }
   function cancel(event) {
     if (event.type === 'lostpointercapture' && event.target !== row) return;
-    if (event.pointerId === id) finish(false);
+    if (event.pointerId !== id) return;
+    const interrupted = event.type === 'pointercancel' && op.lifted && e.pointerType === 'touch';
+    finish(false);
+    if (interrupted && row.isConnected && !selection && !activeDialog)
+      notify(handle ? '拖动中断，点按序号也能调序' : '拖动中断，可直接拖左侧序号', 'order-interrupted');
   }
   function block(event) {
     if (event.touches.length !== 1) return finish(false);
@@ -7083,7 +7117,7 @@ function beginOrder(e, row, grip) {
   document.addEventListener('pointercancel',cancel,true);
   row.addEventListener('lostpointercapture',cancel);
   window.addEventListener('blur',op.cancel);
-  timer = setTimeout(lift, handle ? 165 : 300);
+  timer = setTimeout(lift, handle ? 165 : holdMs);
 }
 
 function bindOrder() {
