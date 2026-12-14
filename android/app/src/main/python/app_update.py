@@ -140,9 +140,16 @@ class Updates:
                 self.result = {"status":"available", "message":"上次检查发现新版，下载前将重新核实。"}
         except NETWORK_ERRORS:
             pass
+        # Android can kill this process when the user grants installation permission.
+        # Recover a completed download only. Never initiate installation on startup.
+        if (self.offer and self.prefs.get("downloaded") == self.offer["apkSha256"]
+                and self._matches(self.offer)):
+            self.ready = True
+            self.received = self.offer["apkBytes"]
+            self.result["message"] = "已重新核对下载文件，确认安装时将复查发布状态。"
         try:
-            # No automatic install after a crash. A new check is required for every update.
-            self.path.unlink(missing_ok=True)
+            if not self.ready:
+                self.path.unlink(missing_ok=True)
             for folder in self.path.parent.glob("weibu-download-*"):
                 part = folder / "update.part"
                 if folder.is_dir() and not folder.is_symlink():
@@ -150,6 +157,14 @@ class Updates:
                     folder.rmdir()
         except OSError:
             pass
+
+    def _matches(self, offer):
+        try:
+            return (not self.path.is_symlink() and self.path.is_file()
+                    and self.path.stat().st_size == offer["apkBytes"]
+                    and _hash(self.path) == offer["apkSha256"])
+        except OSError:
+            return False
 
     def _save(self, **changes):
         prefs = {**self.prefs, **changes}
@@ -194,12 +209,13 @@ class Updates:
                 self.received = 0
             self.offer = offer
             self.result = {"status":status, "message":message}
-            self._save(next=int(self.clock()) + INTERVAL, offer=offer)
+            self._save(next=int(self.clock()) + INTERVAL, offer=offer,
+                       downloaded=offer["apkSha256"] if offer and self.ready else None)
         except NETWORK_ERRORS:
             self.offer, self.ready = None, False
             self.result = {"status":"error", "message":"暂时无法核实新版本。请稍后重试，原有记录不受影响。"}
             try:
-                self._save(next=int(self.clock()) + 3600, offer=None)
+                self._save(next=int(self.clock()) + 3600, offer=None, downloaded=None)
             except OSError:
                 pass
 
@@ -209,6 +225,7 @@ class Updates:
         info = self.offer
         size = info["apkBytes"]
         try:
+            self.path.unlink(missing_ok=True)
             if shutil.disk_usage(self.path.parent).free < 2 * size + 16 * 1024 * 1024:
                 self.result["message"] = "可用空间不足。请腾出空间后重试，勿清除微步数据。"
                 return
@@ -233,6 +250,7 @@ class Updates:
                     out.flush()
                     os.fsync(out.fileno())
                 os.replace(tmp, self.path)
+            self._save(downloaded=info["apkSha256"])
             self.ready = True
             self.result["message"] = "已核对安装包，等待你确认安装。"
         except NETWORK_ERRORS:
@@ -278,11 +296,10 @@ class Updates:
                 return None
             self.busy = "verify"
             current = self._read()
-            if (current != self.offer or self.path.stat().st_size != current["apkBytes"]
-                    or _hash(self.path) != current["apkSha256"]):
+            if current != self.offer or not self._matches(current):
                 self.ready, self.offer = False, None
                 self.result = {"status":"changed", "message":"版本已变更或文件失效，请重新检查。"}
-                self._save(next=0, offer=None)
+                self._save(next=0, offer=None, downloaded=None)
                 return None
             return {key:current[key] for key in ("versionCode","versionName","apkSha256","apkBytes")}
         except NETWORK_ERRORS:

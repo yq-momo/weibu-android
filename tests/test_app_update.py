@@ -145,6 +145,39 @@ class UpdateTests(unittest.TestCase):
         self.assertFalse(self.client.state()["ready"])
         self.assertFalse(self.create().path.exists())
 
+    def test_android_kill_on_install_permission_recovers_only_verified_downloads(self):
+        code = self.run_action("resume")["versionCode"]
+        self.assertTrue(self.run_action("download", code=code)["ready"])
+        urls = list(self.calls)
+        self.client = self.create()
+        cached = self.run_action("resume")
+        self.assertTrue(cached["ready"])
+        self.assertEqual(cached["received"], len(DATA))
+        self.assertEqual(self.calls, urls)
+        self.assertEqual(self.client.install_info()["versionCode"], code)
+        self.assertEqual(self.calls, urls + [up.FEED])
+        self.client = self.create()
+        self.record = {"schemaVersion":2, "applicationId":up.PACKAGE, "paused":True}
+        self.assertIsNone(self.client.install_info())
+        self.assertFalse(self.create().state()["ready"])
+        self.assertFalse(self.client.path.exists())
+        self.record = offer()
+        self.run_action("check")
+        for content in (None, DATA[:-1], DATA[:-1]+b"X"):
+            self.run_action("download", code=code)
+            if content is None:
+                self.client.path.unlink()
+            else:
+                self.client.path.write_bytes(content)
+            self.client = self.create()
+            self.assertFalse(self.client.state()["ready"])
+            self.assertIsNone(self.client.install_info())
+            self.assertFalse(self.client.path.exists())
+        self.run_action("download", code=code)
+        updated = up.Updates(up.FEED, code, PIN, 30, self.root, self.root, fetch=self.fetch)
+        self.assertFalse(updated.state()["ready"])
+        self.assertFalse(updated.path.exists())
+
     def test_cancellation_concurrent_download_and_storage_failure(self):
         code = self.run_action("check")["versionCode"]
         started, resume = threading.Event(), threading.Event()

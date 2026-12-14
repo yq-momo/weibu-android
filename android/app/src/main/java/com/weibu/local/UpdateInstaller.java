@@ -127,7 +127,7 @@ public final class UpdateInstaller {
     AlertDialog dialog = new AlertDialog.Builder(activity)
         .setTitle("更新微步至 " + version)
         .setMessage(needsPermission
-            ? "Android 需要你允许微步安装此来源的应用。授权后，请回到这里再次点安装。"
+            ? "请先保存正在编辑的内容。允许微步安装此来源的应用时，系统可能重启微步。授权后请回到微步，查看更新并再次确认安装。"
             : "版本和签名已核对。请先保存正在编辑的内容。更新后会保留本机记录，安装仍需你在系统中确认。")
         .setNegativeButton("稍后", null)
         .setPositiveButton(needsPermission ? "前往设置" : "继续安装", (d, which) -> {

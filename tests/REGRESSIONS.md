@@ -39,6 +39,7 @@
 | WB-UPDATE-003 | v0.10 旧库保留行动、聊天、权限、反馈和重复提交回执。连续升级保留最近的副本，重启不覆盖它。WAL、空间不足、错误改写和中断均须保留原库 | `test_upgrade_guard.py`、`test_mind_upgrade.py` |
 | WB-UPDATE-004 | 发布包使用已核对的提交、包名、版本、证书、大小和摘要。签名后内容变动不能生成交付目录 | `test_app_update.py`、`test_release.py` |
 | WB-UPDATE-005 | 长中文说明在重启后仍可显示。即使总条数不变也要发现重复记录变少或空表丢列，拒绝写回 | `test_app_update.py`、`test_upgrade_guard.py` |
+| WB-UPDATE-006 | Android 11 更改安装来源授权时可终止应用进程。重启后只复用已完整核验的缓存包，不自动安装；撤回、文件损坏和版本已更新时不得交给系统 | `test_app_update.py`、`browser_app_update.py` |
 
 ## 新增缺陷模板（复制后填充）
 - ID / 问题标题：

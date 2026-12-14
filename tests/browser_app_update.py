@@ -95,6 +95,14 @@ def exercise(browser, width, height, home):
         expect(page.locator("#getUpdate")).to_have_text("确认安装")
         assert updates.path.read_bytes() == source and page.evaluate("window.handOffs") == 0
         snap("ready")
+        # Android 11 may kill the activity and the server while granting install permission.
+        before = list(urls)
+        server.updates = Updates(FEED, VERSION_CODE, "b" * 64, 35, home, home, fetch=fetch)
+        page.reload()
+        version()
+        expect(page.locator("#getUpdate")).to_have_text("确认安装")
+        assert urls == before and page.evaluate("window.handOffs") == 0
+        snap("after-permission")
         page.locator("#getUpdate").click()
         assert page.evaluate("window.handOffs") == 1
         expect(page.locator("#checkUpdate")).to_be_enabled()
