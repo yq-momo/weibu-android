@@ -4,6 +4,7 @@ import json
 import os
 import tempfile
 import threading
+import time
 from contextlib import closing
 from pathlib import Path
 
@@ -137,8 +138,14 @@ def crossed_responses(browser, db):
             # Hold the next history read. The existing active job should
             # become an approval while the independent reply remains queued.
             net.delayed = '/api/chat-history'
-            with page.expect_request('**/api/chat-history'):
-                pass
+            # A poll can emit 'request' just before the route is paused.
+            # The next poll depends on this response, so wait for the
+            # actual intercepted request instead of a later network event.
+            deadline = time.monotonic() + 8
+            while net.on_hold is None and time.monotonic() < deadline:
+                page.wait_for_timeout(10)
+            assert net.on_hold and net.on_hold.request.url == net.origin + '/api/chat-history'
+            assert net.on_hold.request.method == 'GET'
             written.set()
             assert processing.wait(8)
             page.evaluate('window.weibuQueueApprovals()')

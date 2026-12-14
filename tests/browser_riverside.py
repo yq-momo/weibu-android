@@ -200,7 +200,7 @@ def pull(page, start, finish, *, body=False, cancel=False, jitter=False, overrun
         devtools.detach()
 
 
-def delayed_contact(page, mode):
+def delayed_contact(page, mode, previous_end=0):
     """An Android WebView may receive down and the first large move in one batch."""
     units = page.locator('.plan-unit')
     units.nth(1).evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
@@ -210,8 +210,24 @@ def delayed_contact(page, mode):
     y, target = [r['y'] + r['height'] / 2 for r in (a, b)]
     assert 0 < y < target < page.viewport_size['height'] - 61
     cdp = page.context.new_cdp_session(page)
+    # Observe the actual browser input, including a native cancellation.
+    # Keep only coarse timing, the test row and the scroll offset.
+    trace = page.evaluate_handle("""() => {
+        const events = [], monitor = new AbortController();
+        for (const name of ['pointerdown','pointermove','pointercancel','pointerup']) {
+            addEventListener(name, e => events.push([name, Math.round(e.timeStamp),
+                Math.round(e.clientY), e.target.closest?.('[data-slot]')?.dataset.slot,
+                document.querySelector('main').scrollTop]), {capture:true, signal:monitor.signal});
+        }
+        return {events, stop:() => monitor.abort()};
+    }""")
     # The input carries the original contact times. Do not wait for the
     # page's 300 ms timer or trigger the drag handler from the test.
+    # Do not backdate a press into the previous gesture when running
+    # several independent batches on the same touch device.
+    remaining = previous_end - (time.time() - .95)
+    if remaining > 0:
+        page.wait_for_timeout(remaining * 1000 + 1)
     start = time.time() - .95
 
     def send(phase, delay, position=None):
@@ -234,14 +250,34 @@ def delayed_contact(page, mode):
         else:
             expect(page.locator('.order-notice')).to_have_text('移到第 3 位')
             expect(page.locator('#toast.on[data-origin="order-interrupted"]')).to_have_count(0)
-        if mode == 'cancel':
+        if mode == 'scroll':
+            # End with the finger at rest. Otherwise the next contact can
+            # be consumed by Chromium to stop the inertial scroll.
+            page.wait_for_timeout(180)
+            send('End', .260)
+            page.wait_for_timeout(240)
+        elif mode == 'cancel':
             send('Cancel', .751)
             expect(page.locator('#toast')).to_contain_text('拖动中断')
         else:
-            send('End', .089 if mode == 'scroll' else .751)
+            send('End', .751)
         expect(page.locator('.lifted,.order-notice')).to_have_count(0)
+        events = trace.evaluate('t => t.events')
+        assert events and events[0][0] == 'pointerdown' and events[0][3] == '1', events
+        moves = [e for e in events if e[0] == 'pointermove' and abs(e[2] - y) > 11]
+        assert moves, events
+        held = moves[0][1] - events[0][1]
+        assert (held < 100 if mode == 'scroll' else held >= 500), events
+    except Exception:
+        print('Delayed contact', page.viewport_size, mode, trace.evaluate('t => t.events'), flush=True)
+        raise
     finally:
+        trace.evaluate('t => t.stop()')
+        trace.dispose()
         cdp.detach()
+    # Offered to the page in a batch, but the next physical press must
+    # still start after this release in the input timestamp sequence.
+    return start + (.260 if mode == 'scroll' else .751)
 
 
 def order(page, net, db):
@@ -303,14 +339,14 @@ def order(page, net, db):
     assert len(net.writes) == 4
     # Delivery time and contact time differ. A scroll and an interrupted
     # drag never write. A real hold, even with slight drift, writes once.
-    delayed_contact(page, 'scroll')
-    delayed_contact(page, 'cancel')
+    last = delayed_contact(page, 'scroll')
+    last = delayed_contact(page, 'cancel', last)
     assert len(net.writes) == 4
     expect(units.nth(1)).to_have_attribute('data-unit', original[1])
     for mode, wanted in [('hold', moved), ('drift', original)]:
         count = len(net.writes)
         with page.expect_response('**/api/command') as got:
-            delayed_contact(page, mode)
+            last = delayed_contact(page, mode, last)
         assert got.value.ok and len(net.writes) == count + 1
         write = net.writes[-1]
         assert write['type'] == 'reorderPlan' and write['unitIds'] == wanted and write['baselineCount'] == 3
