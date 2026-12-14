@@ -1,239 +1,239 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-12T20:14:53.298Z",
+  "generatedAt": "2026-12-13T11:45:33.000Z",
   "title": "Design System: 微步",
   "extensions": {
     "colorMeta": {
       "pine": {
         "role": "primary",
-        "displayName": "瓷釉松绿",
-        "canonical": "#146657",
+        "displayName": "松青",
+        "canonical": "#086360",
         "tonalRamp": [
-          "oklch(15% 0.047 177)",
-          "oklch(26% 0.079 177)",
-          "oklch(37% 0.079 177)",
-          "oklch(48% 0.079 177)",
-          "oklch(59% 0.079 177)",
-          "oklch(70% 0.079 177)",
-          "oklch(81% 0.079 177)",
-          "oklch(95% 0.033 177)"
+          "oklch(15% 0.033 191)",
+          "oklch(26% 0.048 191)",
+          "oklch(37% 0.063 191)",
+          "oklch(48% 0.073 191)",
+          "oklch(59% 0.076 191)",
+          "oklch(70% 0.072 191)",
+          "oklch(81% 0.048 191)",
+          "oklch(95% 0.020 191)"
         ]
       },
       "deep": {
         "role": "primary",
-        "displayName": "深松绿",
-        "canonical": "#114e45",
+        "displayName": "深青",
+        "canonical": "#10484f",
         "tonalRamp": [
-          "oklch(15% 0.037 181)",
-          "oklch(26% 0.062 181)",
-          "oklch(37% 0.062 181)",
-          "oklch(48% 0.062 181)",
-          "oklch(59% 0.062 181)",
-          "oklch(70% 0.062 181)",
-          "oklch(81% 0.062 181)",
-          "oklch(95% 0.026 181)"
+          "oklch(15% 0.024 207)",
+          "oklch(26% 0.036 207)",
+          "oklch(37% 0.047 207)",
+          "oklch(48% 0.054 207)",
+          "oklch(59% 0.057 207)",
+          "oklch(70% 0.054 207)",
+          "oklch(81% 0.036 207)",
+          "oklch(95% 0.015 207)"
         ]
       },
       "water": {
         "role": "secondary",
-        "displayName": "湖青",
-        "canonical": "#356177",
+        "displayName": "水蓝",
+        "canonical": "#315e72",
         "tonalRamp": [
-          "oklch(15% 0.036 232)",
-          "oklch(26% 0.060 232)",
-          "oklch(37% 0.060 232)",
-          "oklch(48% 0.060 232)",
-          "oklch(59% 0.060 232)",
-          "oklch(70% 0.060 232)",
-          "oklch(81% 0.060 232)",
-          "oklch(95% 0.025 232)"
+          "oklch(15% 0.025 229)",
+          "oklch(26% 0.038 229)",
+          "oklch(37% 0.049 229)",
+          "oklch(48% 0.057 229)",
+          "oklch(59% 0.059 229)",
+          "oklch(70% 0.056 229)",
+          "oklch(81% 0.037 229)",
+          "oklch(95% 0.015 229)"
         ]
       },
       "clay": {
         "role": "tertiary",
-        "displayName": "陶土赭",
-        "canonical": "#a04529",
+        "displayName": "陶赭",
+        "canonical": "#a34221",
         "tonalRamp": [
-          "oklch(15% 0.077 38)",
-          "oklch(26% 0.128 38)",
-          "oklch(37% 0.128 38)",
-          "oklch(48% 0.128 38)",
-          "oklch(59% 0.128 38)",
-          "oklch(70% 0.128 38)",
-          "oklch(81% 0.128 38)",
-          "oklch(95% 0.053 38)"
+          "oklch(15% 0.059 38)",
+          "oklch(26% 0.087 38)",
+          "oklch(37% 0.113 38)",
+          "oklch(48% 0.131 38)",
+          "oklch(59% 0.137 38)",
+          "oklch(70% 0.130 38)",
+          "oklch(81% 0.086 38)",
+          "oklch(95% 0.036 38)"
         ]
       },
       "sun": {
         "role": "tertiary",
-        "displayName": "暖橙",
-        "canonical": "#df7749",
+        "displayName": "日光橙",
+        "canonical": "#e4652e",
         "tonalRamp": [
-          "oklch(15% 0.086 44)",
-          "oklch(26% 0.143 44)",
-          "oklch(37% 0.143 44)",
-          "oklch(48% 0.143 44)",
-          "oklch(59% 0.143 44)",
-          "oklch(70% 0.143 44)",
-          "oklch(81% 0.143 44)",
-          "oklch(95% 0.060 44)"
+          "oklch(15% 0.074 42)",
+          "oklch(26% 0.110 42)",
+          "oklch(37% 0.143 42)",
+          "oklch(48% 0.165 42)",
+          "oklch(59% 0.172 42)",
+          "oklch(70% 0.163 42)",
+          "oklch(81% 0.108 42)",
+          "oklch(95% 0.045 42)"
         ]
       },
       "danger": {
         "role": "tertiary",
         "displayName": "状态红",
-        "canonical": "#a03532",
+        "canonical": "#9f342c",
         "tonalRamp": [
-          "oklch(15% 0.086 26)",
-          "oklch(26% 0.143 26)",
-          "oklch(37% 0.143 26)",
-          "oklch(48% 0.143 26)",
-          "oklch(59% 0.143 26)",
-          "oklch(70% 0.143 26)",
-          "oklch(81% 0.143 26)",
-          "oklch(95% 0.059 26)"
+          "oklch(15% 0.062 28)",
+          "oklch(26% 0.092 28)",
+          "oklch(37% 0.119 28)",
+          "oklch(48% 0.138 28)",
+          "oklch(59% 0.143 28)",
+          "oklch(70% 0.136 28)",
+          "oklch(81% 0.090 28)",
+          "oklch(95% 0.037 28)"
         ]
       },
       "paper": {
         "role": "neutral",
-        "displayName": "暖纸白",
-        "canonical": "#faf9f4",
+        "displayName": "暖纸",
+        "canonical": "#fbf8f0",
         "tonalRamp": [
-          "oklch(15% 0.004 97)",
-          "oklch(26% 0.007 97)",
-          "oklch(37% 0.007 97)",
-          "oklch(48% 0.007 97)",
-          "oklch(59% 0.007 97)",
-          "oklch(70% 0.007 97)",
-          "oklch(81% 0.007 97)",
-          "oklch(95% 0.003 97)"
+          "oklch(15% 0.005 90)",
+          "oklch(26% 0.007 90)",
+          "oklch(37% 0.009 90)",
+          "oklch(48% 0.011 90)",
+          "oklch(59% 0.011 90)",
+          "oklch(70% 0.010 90)",
+          "oklch(81% 0.007 90)",
+          "oklch(95% 0.003 90)"
         ]
       },
       "surface": {
         "role": "neutral",
-        "displayName": "瓷白",
-        "canonical": "#fffefa",
+        "displayName": "笺白",
+        "canonical": "#fffdf7",
         "tonalRamp": [
-          "oklch(15% 0.003 95)",
-          "oklch(26% 0.005 95)",
-          "oklch(37% 0.005 95)",
-          "oklch(48% 0.005 95)",
-          "oklch(59% 0.005 95)",
-          "oklch(70% 0.005 95)",
-          "oklch(81% 0.005 95)",
-          "oklch(95% 0.002 95)"
+          "oklch(15% 0.004 91)",
+          "oklch(26% 0.005 91)",
+          "oklch(37% 0.007 91)",
+          "oklch(48% 0.008 91)",
+          "oklch(59% 0.008 91)",
+          "oklch(70% 0.008 91)",
+          "oklch(81% 0.005 91)",
+          "oklch(95% 0.002 91)"
         ]
       },
       "ink": {
         "role": "neutral",
-        "displayName": "松墨",
-        "canonical": "#1d332f",
+        "displayName": "墨蓝",
+        "canonical": "#143342",
         "tonalRamp": [
-          "oklch(15% 0.017 181)",
-          "oklch(26% 0.029 181)",
-          "oklch(37% 0.029 181)",
-          "oklch(48% 0.029 181)",
-          "oklch(59% 0.029 181)",
-          "oklch(70% 0.029 181)",
-          "oklch(81% 0.029 181)",
-          "oklch(95% 0.012 181)"
+          "oklch(15% 0.020 232)",
+          "oklch(26% 0.029 232)",
+          "oklch(37% 0.038 232)",
+          "oklch(48% 0.044 232)",
+          "oklch(59% 0.045 232)",
+          "oklch(70% 0.043 232)",
+          "oklch(81% 0.029 232)",
+          "oklch(95% 0.012 232)"
         ]
       },
       "muted": {
         "role": "neutral",
-        "displayName": "灰绿",
-        "canonical": "#586b67",
+        "displayName": "灰蓝",
+        "canonical": "#51666c",
         "tonalRamp": [
-          "oklch(15% 0.014 181)",
-          "oklch(26% 0.024 181)",
-          "oklch(37% 0.024 181)",
-          "oklch(48% 0.024 181)",
-          "oklch(59% 0.024 181)",
-          "oklch(70% 0.024 181)",
-          "oklch(81% 0.024 181)",
-          "oklch(95% 0.010 181)"
+          "oklch(15% 0.012 217)",
+          "oklch(26% 0.017 217)",
+          "oklch(37% 0.022 217)",
+          "oklch(48% 0.026 217)",
+          "oklch(59% 0.027 217)",
+          "oklch(70% 0.026 217)",
+          "oklch(81% 0.017 217)",
+          "oklch(95% 0.007 217)"
         ]
       },
       "mist": {
         "role": "neutral",
-        "displayName": "浅瓷青",
-        "canonical": "#e3efe9",
+        "displayName": "薄荷绿",
+        "canonical": "#d9ede3",
         "tonalRamp": [
-          "oklch(15% 0.009 165)",
-          "oklch(26% 0.015 165)",
-          "oklch(37% 0.015 165)",
-          "oklch(48% 0.015 165)",
-          "oklch(59% 0.015 165)",
-          "oklch(70% 0.015 165)",
-          "oklch(81% 0.015 165)",
-          "oklch(95% 0.006 165)"
+          "oklch(15% 0.011 164)",
+          "oklch(26% 0.016 164)",
+          "oklch(37% 0.021 164)",
+          "oklch(48% 0.024 164)",
+          "oklch(59% 0.025 164)",
+          "oklch(70% 0.024 164)",
+          "oklch(81% 0.016 164)",
+          "oklch(95% 0.007 164)"
         ]
       },
       "air": {
         "role": "neutral",
-        "displayName": "浅雾绿",
-        "canonical": "#edf4ef",
+        "displayName": "淡雾",
+        "canonical": "#edf2e9",
         "tonalRamp": [
-          "oklch(15% 0.006 155)",
-          "oklch(26% 0.010 155)",
-          "oklch(37% 0.010 155)",
-          "oklch(48% 0.010 155)",
-          "oklch(59% 0.010 155)",
-          "oklch(70% 0.010 155)",
-          "oklch(81% 0.010 155)",
-          "oklch(95% 0.004 155)"
+          "oklch(15% 0.006 131)",
+          "oklch(26% 0.008 131)",
+          "oklch(37% 0.011 131)",
+          "oklch(48% 0.013 131)",
+          "oklch(59% 0.013 131)",
+          "oklch(70% 0.012 131)",
+          "oklch(81% 0.008 131)",
+          "oklch(95% 0.003 131)"
         ]
       },
       "wash": {
         "role": "neutral",
-        "displayName": "浅湖雾",
-        "canonical": "#e9f1f4",
+        "displayName": "水色",
+        "canonical": "#e5eef1",
         "tonalRamp": [
-          "oklch(15% 0.006 222)",
-          "oklch(26% 0.009 222)",
-          "oklch(37% 0.009 222)",
-          "oklch(48% 0.009 222)",
-          "oklch(59% 0.009 222)",
-          "oklch(70% 0.009 222)",
-          "oklch(81% 0.009 222)",
-          "oklch(95% 0.004 222)"
+          "oklch(15% 0.004 220)",
+          "oklch(26% 0.007 220)",
+          "oklch(37% 0.009 220)",
+          "oklch(48% 0.010 220)",
+          "oklch(59% 0.010 220)",
+          "oklch(70% 0.010 220)",
+          "oklch(81% 0.007 220)",
+          "oklch(95% 0.003 220)"
         ]
       },
       "line": {
         "role": "neutral",
         "displayName": "纸边灰",
-        "canonical": "#dce2db",
+        "canonical": "#daded2",
         "tonalRamp": [
-          "oklch(15% 0.007 141)",
-          "oklch(26% 0.011 141)",
-          "oklch(37% 0.011 141)",
-          "oklch(48% 0.011 141)",
-          "oklch(59% 0.011 141)",
-          "oklch(70% 0.011 141)",
-          "oklch(81% 0.011 141)",
-          "oklch(95% 0.005 141)"
+          "oklch(15% 0.007 122)",
+          "oklch(26% 0.011 122)",
+          "oklch(37% 0.014 122)",
+          "oklch(48% 0.016 122)",
+          "oklch(59% 0.017 122)",
+          "oklch(70% 0.016 122)",
+          "oklch(81% 0.011 122)",
+          "oklch(95% 0.004 122)"
         ]
       },
       "rim": {
         "role": "neutral",
-        "displayName": "青灰描边",
-        "canonical": "#bdccc4",
+        "displayName": "青灰",
+        "canonical": "#aec3b9",
         "tonalRamp": [
-          "oklch(15% 0.012 163)",
-          "oklch(26% 0.020 163)",
-          "oklch(37% 0.020 163)",
-          "oklch(48% 0.020 163)",
-          "oklch(59% 0.020 163)",
-          "oklch(70% 0.020 163)",
-          "oklch(81% 0.020 163)",
-          "oklch(95% 0.008 163)"
+          "oklch(15% 0.012 165)",
+          "oklch(26% 0.017 165)",
+          "oklch(37% 0.022 165)",
+          "oklch(48% 0.026 165)",
+          "oklch(59% 0.027 165)",
+          "oklch(70% 0.025 165)",
+          "oklch(81% 0.017 165)",
+          "oklch(95% 0.007 165)"
         ]
       }
     },
     "typographyMeta": {
       "display": {
-        "displayName": "页面问候",
-        "purpose": "今日页随时间变化的问候标题。"
+        "displayName": "空白页标题",
+        "purpose": "无行动时在开阔水面下方显示的标题。"
       },
       "headline": {
         "displayName": "规划主标题",
@@ -259,14 +259,14 @@
         "purpose": "底部抽屉与背景分层。"
       },
       {
-        "name": "chat-float",
-        "value": "0 5px 14px rgb(13 83 70 / 21%)",
-        "purpose": "突出右下悬浮交流入口。"
+        "name": "lift",
+        "value": "0 8px 26px rgb(13 50 64 / 14%)",
+        "purpose": "拿起行动时从周围文字中浮起。"
       },
       {
-        "name": "achievement-toast",
-        "value": "0 10px 35px rgb(20 54 44 / 20%)",
-        "purpose": "一次性成就反馈从页面浮起。"
+        "name": "composer",
+        "value": "0 3px 10px -3px rgb(13 50 64 / 10%)",
+        "purpose": "输入区与聊天记录分层。"
       },
       {
         "name": "app-frame",
@@ -275,7 +275,7 @@
       },
       {
         "name": "pinned-section",
-        "value": "0 8px 10px -10px rgb(19 57 49 / 22%)",
+        "value": "0 8px 10px -10px rgb(19 57 49 / 23%)",
         "purpose": "今日分区标题吸顶时轻轻分层。"
       }
     ],
@@ -291,14 +291,24 @@
         "purpose": "触控与鼠标控件的状态变化。"
       },
       {
-        "name": "page-swap",
-        "value": "210ms opacity and 12px horizontal shift",
-        "purpose": "主页面和规划子视图切换。"
+        "name": "check",
+        "value": "450ms",
+        "purpose": "收到完成回执后落笔。"
       },
       {
-        "name": "leaf-unfurl",
-        "value": "430ms",
-        "purpose": "完成行动单元后叶片出现。"
+        "name": "boat",
+        "value": "515–965ms",
+        "purpose": "按路程计算纸船飞入水面的时间。"
+      },
+      {
+        "name": "displace",
+        "value": "255ms",
+        "purpose": "调整一组时周围的行动让位。"
+      },
+      {
+        "name": "medal-turn",
+        "value": "640ms",
+        "purpose": "纪念物翻到获得日期。"
       },
       {
         "name": "reduced-motion",
@@ -318,6 +328,10 @@
       {
         "name": "wide-sheet-min",
         "value": "760px"
+      },
+      {
+        "name": "landscape-max-height",
+        "value": "510px"
       }
     ]
   },
@@ -339,97 +353,120 @@
       "css": ".ds-button-quiet{min-height:44px;padding:0 12px;border:0;background:transparent;color:var(--pine);font:600 .875rem var(--sans);transition:background-color .15s,color .15s,transform .16s var(--ease)}.ds-button-quiet:hover{background:var(--air);color:var(--deep)}.ds-button-quiet:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-button-quiet:active{transform:scale(.97)}"
     },
     {
-      "name": "Active Bottom Navigation Tab",
+      "name": "今日导航",
       "kind": "nav",
       "refersTo": "navigation-active",
-      "description": "固定三项主导航中的当前页面。",
-      "html": "<button class=\"ds-nav-tab\" aria-current=\"page\"><span class=\"ds-nav-glyph\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3.2 6.2 6 9l4.2-5.1M13.5 6.5H21M13.5 17H21\"/><circle cx=\"6.4\" cy=\"17\" r=\"3\"/></svg></span><span>今日</span></button>",
-      "css": ".ds-nav-tab{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 8px;border:0;background:transparent;color:var(--muted);font:500 .75rem/1.4 var(--sans);letter-spacing:.04em;transition:background-color .17s,color .15s,transform .16s var(--ease)}.ds-nav-tab:hover{color:var(--deep);background:var(--air)}.ds-nav-tab:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-nav-tab:active{transform:scale(.97)}.ds-nav-tab[aria-current=page]{color:var(--pine);font-weight:700}.ds-nav-glyph{width:44px;height:28px;display:grid;place-items:center;border-radius:18px}.ds-nav-tab[aria-current=page] .ds-nav-glyph{background:var(--mist)}.ds-nav-tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}"
+      "description": "当前项有太阳、标签和较高字重。",
+      "html": "<button class=\"ds-nav\" aria-current=\"page\"><svg viewBox=\"0 0 30 24\" width=\"26\" height=\"24\" aria-hidden=\"true\"><path fill=\"var(--sun)\" d=\"M6 13a9 9 0 0 1 18 0\"/><path d=\"M3 13h24M7 17h16M12 21h6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg>今日</button>",
+      "css": ".ds-nav{min-width:72px;min-height:56px;display:grid;place-items:center;gap:2px;color:var(--pine);border:0;border-radius:12px;background:none;font:700 .75rem var(--sans)}"
     },
     {
-      "name": "Reference Chip",
+      "name": "引用的行动",
       "kind": "chip",
       "refersTo": "chip-reference",
-      "description": "显示已选中的日程或行动引用，并提供移除操作。",
-      "html": "<span class=\"ds-chip-reference\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M8 7l2-2a3 3 0 0 1 4 4l-2 2M12 13l-2 2a3 3 0 0 1-4-4l2-2m0 3 4-4\"/></svg><span class=\"ds-chip-label\">选中的行动</span><button class=\"ds-chip-remove\" aria-label=\"移除引用\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"m6 6 8 8M14 6l-8 8\"/></svg></button></span>",
-      "css": ".ds-chip-reference{min-height:42px;max-width:100%;display:flex;align-items:center;gap:5px;padding-left:12px;border-radius:12px;background:var(--wash);color:var(--water);font:400 .875rem/1.4 var(--sans)}.ds-chip-reference>svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}.ds-chip-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-chip-remove{width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:inherit}.ds-chip-remove:hover{background:var(--mist)}.ds-chip-remove:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-chip-remove svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}"
+      "description": "点名称查看全称，旁边可以独立移除。",
+      "html": "<span class=\"ds-ref\"><button aria-expanded=\"false\"><small>行动</small>选出老街的 6 张照片</button><button aria-label=\"移除引用\">×</button></span>",
+      "css": ".ds-ref{background:#e8f0ec;border-left:3px solid #5e9489;display:inline-flex;border-radius:3px 12px 12px 3px}.ds-ref small{margin-right:10px;font-size:.78rem;color:var(--pine)}.ds-ref button{border:none;background:transparent;min-height:44px;min-width:44px;font:.9rem var(--sans);padding:0 10px;color:var(--ink)}"
     },
     {
-      "name": "Quick Action Chip",
+      "name": "常用表达",
       "kind": "chip",
       "refersTo": "chip-action",
-      "description": "对话面板中的常用表达入口。",
-      "html": "<button class=\"ds-chip-action\" type=\"button\">帮我整理今天</button>",
-      "css": ".ds-chip-action{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:6px 10px;border:0;border-radius:12px;background:var(--mist);color:var(--deep);font:500 .875rem/1.4 var(--sans);transition:background-color .15s,color .15s,transform .16s var(--ease)}.ds-chip-action:hover{background:var(--air);color:var(--deep)}.ds-chip-action:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-chip-action:active{transform:scale(.97)}"
+      "description": "聊天输入区上方的文字动作。",
+      "html": "<button class=\"ds-fast\">调整计划</button>",
+      "css": ".ds-fast{font:500 .8125rem var(--sans);min-height:44px;border-radius:12px;color:var(--water);padding:6px 5px;border:none;background:none}.ds-fast:hover{background:var(--air)}"
     },
     {
-      "name": "Chat Composer",
+      "name": "聊天输入框",
       "kind": "input",
       "refersTo": "input-composer",
-      "description": "输入普通交流或携带已选对象的消息。",
-      "html": "<div class=\"ds-composer\"><textarea rows=\"1\" aria-label=\"发送消息\" placeholder=\"写下想法\"></textarea><button class=\"ds-send\" aria-label=\"发送\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 20V5M5 12l7-7 7 7\"/></svg></button></div>",
-      "css": ".ds-composer{display:flex;align-items:flex-end;gap:5px;margin:0 14px;padding:6px 6px 6px 13px;border:1px solid var(--rim);border-radius:22px;background:var(--surface);transition:border-color .15s}.ds-composer:focus-within{border-color:var(--pine)}.ds-composer textarea{min-width:0;flex:1;max-height:146px;margin:3px 0;padding:7px 0;border:0;outline:0;background:transparent;color:var(--ink);font:400 1rem/1.55 var(--sans);resize:none}.ds-composer textarea::placeholder{color:#63736e;opacity:1}.ds-composer textarea:focus-visible{outline:0}.ds-send{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--pine);color:#fff;transition:background-color .15s,color .15s,transform .16s var(--ease)}.ds-send:hover{background:var(--deep);color:#fff}.ds-send:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-send:active{transform:scale(.97)}.ds-send svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}"
+      "description": "文字区和发送按钮在同一条边界内。",
+      "html": "<div class=\"ds-entry\"><input placeholder=\"想和微步说些什么？\"/><button aria-label=\"发送\">↑</button></div>",
+      "css": ".ds-entry{display:flex;align-items:center;background:var(--surface);padding:5px 5px 5px 15px;border-radius:27px;border:1px solid #adbdaf;box-shadow:0 3px 10px -3px rgb(13 50 64 / 10%)}.ds-entry:focus-within{border-color:var(--pine)}.ds-entry input{border:none;min-width:0;flex:1;font:1rem var(--sans);color:var(--ink);background:transparent}.ds-entry button{border:0;border-radius:50%;width:44px;height:44px;font-size:22px;background:var(--pine);color:white}"
     },
     {
-      "name": "Today Action Row",
+      "name": "下一项行动",
       "kind": "custom",
       "refersTo": "task-row",
-      "description": "可直接完成、撤销并查看时长的开放式待办行。",
-      "html": "<div class=\"ds-task-row\"><button class=\"ds-task-check\" aria-pressed=\"false\" aria-label=\"完成行动\"><span class=\"ds-task-mark\"></span></button><div class=\"ds-task-copy\"><div class=\"ds-task-title\">选出老街的 6 张照片</div><div class=\"ds-task-meta\">25 分钟</div></div></div>",
-      "css": ".ds-task-row{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:flex-start;padding:15px 0;color:var(--ink);font:400 1rem/1.55 var(--sans)}.ds-task-row+.ds-task-row::before{content:\"\";position:absolute;left:36px;top:0;right:0;height:1px;background:var(--line)}.ds-task-check{width:44px;height:44px;margin:-9px 0 -9px -10px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent}.ds-task-check:hover{background:var(--air)}.ds-task-check:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-task-mark{width:22px;height:22px;display:grid;place-items:center;border:1.6px solid #74928a;border-radius:50%;background:var(--surface);color:#fff}.ds-task-check[aria-pressed=true] .ds-task-mark{border-color:var(--pine);background:var(--pine)}.ds-task-mark svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.ds-task-title{font:600 1.03rem/1.55 var(--sans);overflow-wrap:anywhere}.ds-task-meta{margin-top:5px;color:var(--water);font:500 .8125rem/1.5 var(--sans)}.ds-task-row[data-done=true] .ds-task-title{color:var(--muted);font-weight:500;text-decoration:line-through}"
+      "description": "推荐顺序、时长和完成标准同屏可读。",
+      "html": "<div class=\"ds-row\"><button aria-label=\"完成选片\"></button><div><b>选出老街的 6 张照片</b><small>按拍摄顺序排好，保留原片</small></div><time>25 分钟</time></div>",
+      "css": ".ds-row{display:grid;grid-template-columns:39px 1fr auto;text-align:left;padding:13.5px 0 14.5px;font:1rem/1.55 var(--sans);color:var(--ink)}.ds-row button{width:29px;height:29px;border-radius:50%;background:radial-gradient(var(--sun) 20%,var(--mist) 21%,var(--mist) 53%,var(--paper) 54%);border:1px solid var(--pine)}.ds-row b{font-size:1.125rem;color:var(--deep)}.ds-row small,.ds-row time{display:block;font-size:.825rem;color:var(--water);margin-top:4px}"
     },
     {
-      "name": "Seven Day Growth Garden",
-      "kind": "card",
-      "refersTo": "growth-garden",
-      "description": "把真实完成记录呈现为一周叶片生长。",
-      "html": "<section class=\"ds-growth-garden\"><div class=\"ds-garden-title\"><h3>最近七天</h3><time>12月7日 — 12月13日</time></div><svg class=\"ds-garden-plot\" viewBox=\"0 0 350 120\" role=\"img\" aria-label=\"七日行动叶片图\"><path d=\"M2 100Q44 98 88 100T175 100T263 100T348 100\"/><path class=\"ds-garden-leaf\" d=\"M48 98Q42 75 59 64Q68 84 48 98Z\"/><path class=\"ds-garden-leaf\" d=\"M142 98Q134 69 153 55Q164 78 142 98Z\"/><path class=\"ds-garden-leaf\" d=\"M244 98Q233 61 254 43Q269 72 244 98Z\"/></svg><p class=\"ds-garden-note\">每完成一个行动单元，长出一片叶子。</p></section>",
-      "css": ".ds-growth-garden{margin:1px -4px 20px;padding:18px 14px 15px;border-radius:22px;background:#e8f1e9;color:var(--deep);font-family:var(--sans)}.ds-garden-title{display:flex;align-items:baseline;justify-content:space-between;gap:9px;padding-left:4px;padding-right:4px;flex-wrap:wrap}.ds-garden-title h3{font:600 1.125rem/1.35 var(--song);letter-spacing:.02em}.ds-garden-title time{color:var(--muted);font:500 .8125rem/1.4 var(--sans);font-variant-numeric:tabular-nums}.ds-garden-plot{display:block;width:100%;margin:12px auto 6px;max-height:215px;overflow:visible}.ds-garden-plot path{fill:none;stroke:#88a79d}.ds-garden-leaf{fill:#278069;stroke:none}.ds-garden-note{text-align:center;font:400 .8125rem/1.4 var(--sans);color:#51675d;padding:6px 0 2px}"
+      "name": "七日水面上的日期",
+      "kind": "custom",
+      "refersTo": "growth-water",
+      "description": "一列一天。高亮所选日期，圆点表示基本目标达成。",
+      "html": "<div class=\"ds-days\"><button aria-pressed=\"false\">7</button><button aria-pressed=\"false\">8</button><button aria-pressed=\"false\">9</button><button aria-pressed=\"false\">10</button><button aria-pressed=\"false\">11</button><button aria-pressed=\"true\">12</button><button aria-pressed=\"false\">今</button></div>",
+      "css": ".ds-days{display:grid;grid-template-columns:repeat(7,1fr);padding:22px 0;background:#042f4e}.ds-days button{border:none;background:transparent;min-height:44px;color:#fffae8;font:600 .94rem var(--sans);position:relative}.ds-days [aria-pressed=true]{background:radial-gradient(circle at center,#fff5d5 0 16px,transparent 17px);color:var(--ink)}.ds-days button:nth-child(2):after,.ds-days button:nth-child(6):after{content:\"\";position:absolute;left:50%;bottom:0;width:4px;height:4px;border-radius:50%;background:#e9a555}"
     },
     {
-      "name": "Floating Chat Entry",
+      "name": "微步入口",
       "kind": "button",
-      "refersTo": "chat-fab",
-      "description": "从任一主区域进入交流，或长按开始选择对象。",
-      "html": "<button class=\"ds-chat-fab\" aria-label=\"与微步聊聊\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 11c0-4.6 4-7.7 9-7.7s9 3.1 9 7.7-4 7.5-9 7.5c-1.5 0-3-.3-4.2-.8L4 20l1.2-4.2A6.8 6.8 0 0 1 3 11Z\"/><circle cx=\"8\" cy=\"11\" r=\"1\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"11\" r=\"1\" fill=\"currentColor\"/><circle cx=\"16\" cy=\"11\" r=\"1\" fill=\"currentColor\"/></svg></button>",
-      "css": ".ds-chat-fab{width:clamp(50px,14vw,56px);height:clamp(50px,14vw,56px);display:grid;place-items:center;border:0;border-radius:50%;background:var(--pine);color:#fff;box-shadow:0 5px 14px rgb(13 83 70 / 21%);transition:background-color .15s,color .15s,transform .16s var(--ease)}.ds-chat-fab:hover{background:var(--deep);color:#fff}.ds-chat-fab:focus-visible{outline:2px solid var(--water);outline-offset:2px}.ds-chat-fab:active{transform:scale(.97)}.ds-chat-fab svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}"
+      "refersTo": "chat-entry",
+      "description": "燕子衔信。轻点进入聊天，长按可跨页选择引用。",
+      "html": "<button class=\"ds-weibu\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" aria-hidden=\"true\"><path stroke=\"currentColor\" stroke-width=\"1.8\" fill=\"none\" d=\"M6 19l-3 2 1.5-5A9 8 0 1 1 6 19Z\"/><path d=\"M8 11h.1m4 0h.1m4 0h.1\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>微步</button>",
+      "css": ".ds-weibu{display:flex;align-items:center;justify-content:center;gap:6px;background:#e1f0e7;color:var(--deep);min-height:46px;width:90px;border-radius:28px;border:none;font:600 .92rem var(--sans)}"
+    },
+    {
+      "name": "达成印记",
+      "kind": "custom",
+      "refersTo": "goal-seal",
+      "description": "全部基本行动单元完成时即可见。",
+      "html": "<span class=\"ds-seal\">达成</span>",
+      "css": ".ds-seal{display:inline-block;font:600 .8125rem/1.3 var(--song);color:#a3391c;transform:rotate(-5deg);padding:.13em .34em .2em .4em;border:1.5px solid currentColor;border-radius:4px 3px}"
+    },
+    {
+      "name": "一日笺页眉",
+      "kind": "card",
+      "refersTo": "letter",
+      "description": "页眉与下方图文共用纸面。",
+      "html": "<div class=\"ds-leaf\"><small>一日笺</small>12月12日</div>",
+      "css": ".ds-leaf{background:#fcf7e9;padding:15px 17px;display:flex;align-items:center;gap:14px;font:600 1.42rem var(--song);color:var(--ink);border-radius:2px}.ds-leaf small{writing-mode:vertical-rl;letter-spacing:.12em;background:#a64222;color:#fff5d9;padding:6px 3px;font:600 .75rem var(--song)}"
+    },
+    {
+      "name": "从真实行动进入复盘",
+      "kind": "card",
+      "refersTo": "review",
+      "description": "按所选日期和真实行动发起只读交流。",
+      "html": "<section class=\"ds-retro\"><h3>回看与反思</h3><small>12月13日 · 你完成了</small><p>把借来的书还到图书馆</p><button>和微步聊聊这一步 ↗</button></section>",
+      "css": ".ds-retro{padding:24px 20px 16px;text-align:left;background:linear-gradient(165deg,#edf2e7 20%,#e4eee5 88%);color:var(--ink);font:1rem/1.65 var(--sans)}.ds-retro h3{font:600 1.39rem var(--song);margin:0 0 18px}.ds-retro small{color:var(--muted)}.ds-retro p{margin:5px 0 0}.ds-retro button{min-height:44px;padding:0;background:none;border:none;color:var(--pine);font:600 .9rem var(--sans)}"
     }
   ],
   "narrative": {
-    "northStar": "日常行动的青瓷生活刊物",
-    "overview": "产品既定方向是轻松、清晰、文艺，并兼顾人文刊物的阅读感、自然生活气息与日常操作效率。微步保留今日、规划、生长三个主区域及其核心业务，设计系统描述界面的视觉表达。\n\n本版设计选择以暖纸色底、瓷釉松绿、湖青时刻信息和少量暖橙事件标记呈现这一方向。宋体用于问候与分区标题，系统无衬线用于行动文字、日程和控件。海岸插画与叶片图联系生活气息和真实页面状态，列表留有呼吸感，并通过细线、浅色面和渐进展开承载结构。",
+    "northStar": "把一段真实的时间交还给人。",
+    "overview": "把一段真实的时间交还给人。\n\n微步受托安排日常，人可以顺着今天的路走，也能随时改主意。下面记录这版候选的设计判断。[产品规则](design/product/README.md) 单独维护。",
     "keyCharacteristics": [
-      "暖纸色留白，松绿突出当前行动，湖青承接时间和辅助事实。",
-      "宋体标题带来阅读感，系统无衬线让操作信息清楚易读。",
-      "待办保持开放列表，叶片呈现行动记录，导航、行动和交流入口始终清楚。"
+      "第一次看见开阔的江面。等有了安排，问候、日期和短日程写在岸边，水色逐渐退入纸面。",
+      "一组行动完成，水上多一条船。基本目标达成，印记和小笺就出现。继续走，留下另外的收获。",
+      "翻看七天时，能从水面、收藏或一句话里，认出做过的事。回看由人发起，哪里理解得不准，可以直接指出来。"
     ],
     "rules": [
       {
-        "name": "The Role Color Rule",
-        "body": "松绿用于当前行动与完成状态。湖青标记时间和补充事实，暖橙用于日程标记、提醒和成长细节。",
+        "name": "颜色的职责",
+        "body": "遮住画里的光，进度仍然读得出。",
         "section": "colors"
       },
       {
-        "name": "The Type Roles Rule",
-        "body": "用宋体展示问候和分区标题。行动名、正文、时间与控件使用无衬线，让阅读感与辨认效率保持平衡。",
+        "name": "文字的职责",
+        "body": "固定标题用宋体，正文和操作用系统无衬线，相邻时刻使用等宽数字。",
         "section": "typography"
       },
       {
-        "name": "The Soft Lift Rule",
-        "body": "优先用纸面、浅色层次和细分隔建立深度。柔和阴影只提升底部面板、悬浮交流入口和短暂反馈。",
+        "name": "纸面的深度",
+        "body": "常驻内容靠对齐、留白和细线。暂时举起的物件投下阴影。",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do 用松绿标出当前导航和主要行动，用湖青承载时间及辅助事实，用暖橙点出日程和成长提示。",
-      "Do 让标题使用衬线、操作文字使用系统无衬线，并保留真实成长记录对应的叶片视觉。",
-      "Do 用开放行、细分隔和浅色分组维持阅读节奏，圆角面板留给花园、引用和对话等需要成组的内容。",
-      "Do 为触控动作保留清楚的焦点状态，并尊重减少动态效果偏好。"
+      "用真实的单元与日期联系今日、水面和一日笺。",
+      "让人看见提案前后的变化，再作决定。",
+      "在大字号、横屏和键盘打开时检查可达性。"
     ],
     "donts": [
-      "Don't 把每条日程和每项待办都包成独立描边卡片。这会压缩页面呼吸感。",
-      "Don't 让装饰叶片或插画替代真实完成记录，也不要让插画抢过行动文字。",
-      "Don't 将暖橙扩展成大面积底色，或用它代替当前项的松绿识别。"
+      "不能通过拆小行动增加船数。",
+      "不能把未知时间补成精确的时刻。",
+      "不要把消息接收当成已经执行。"
     ]
   }
 }

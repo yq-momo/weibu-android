@@ -8,8 +8,8 @@ function actionContext(a, items, stages) {
         String(x.itemId ?? x.item_id) === String(item?.id),
     );
   return {
-    groupTitle: item?.title ?? '',
-    itemDue: item?.due_at ?? item?.dueAt ?? null,
+    groupTitle: a.standalone ? '' : item?.title ?? '',
+    itemDue: a.standalone ? null : item?.due_at ?? item?.dueAt ?? null,
     stageTitle: stage?.title ?? stage?.outcome ?? '',
     stageDue: stage?.dueAt ?? null,
     stageTarget: stage?.target_date ?? stage?.targetDate ?? null,
@@ -47,13 +47,13 @@ function projectBusiness(payload) {
     }).format(new Date());
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw Error('业务日期无效');
   const aid = (a) => String(a.id ?? a.actionId ?? a.action_id ?? ''),
-    tid = (a) => String(a.taskId ?? a.task_id ?? a.itemId ?? a.item_id ?? ''),
+    tid = (a) => a.standalone ? '' : String(a.taskId ?? a.task_id ?? a.itemId ?? a.item_id ?? ''),
     title = (a) => String(a.title ?? a.text ?? a.name ?? '未命名事项'),
     dateOf = (p) => p.date ?? p.day ?? p.planDate ?? p.plan_date,
     done = (a) => ['done', 'completed'].includes(String(a.status).toLowerCase()),
     groupMap = new Map(items.map((t) => [String(t.id), { id: String(t.id), title: title(t) }])),
     all = new Map(actions.map((a) => [aid(a), a]));
-  const byDay = {},
+  const byDay = {}, orders = {},
     seen = new Set();
   let baselineCount = 0;
   const add = (date, n) => {
@@ -73,6 +73,7 @@ function projectBusiness(payload) {
     readOnly: a.status != null && a.status !== 'pending',
     unit: unit ?? a.unitId ?? a.unit_id ?? null,
     groupId: tid(a),
+    standalone: a.standalone === true,
     note: String(a.note ?? a.notes ?? ''),
     ...actionContext(a, items, Array.isArray(raw.stages) ? raw.stages : []),
   });
@@ -99,16 +100,16 @@ function projectBusiness(payload) {
       if (!list.some((t) => t.id === id)) list.push(convert(a, unitMap.get(id)));
       if (d >= day) seen.add(id);
     }
-    if (d === day) {
-      const baseline = p.baseline_action_ids ?? p.baselineActionIds ?? [];
-      if (baseline.length && baseline.every((id, i) => String(id) === byDay[d]?.[i]?.id))
-        baselineCount = baseline.length;
+    const baseline = p.baseline_action_ids ?? p.baselineActionIds;
+    const rows = byDay[d] || [];
+    if (Array.isArray(baseline) && baseline.every((id, i) => String(id) === rows[i]?.id)) {
+      if (d === day) baselineCount = baseline.length;
+      // Only offer a write for a complete server order. Never infer protection
+      // or derive the baseline boundary from an edited list of rows.
+      const order = projectOrder(us, rows, baseline.length);
+      if (order) orders[d] = order;
     }
   }
-  const horizon = Array.from({ length: 3 }, (_, i) => add(day, i)),
-    groupIds = new Set(horizon.flatMap((d) => (byDay[d] || []).map((t) => t.groupId)));
-  const groups = [...groupIds].filter((id) => groupMap.has(id)).map((id) => groupMap.get(id));
-  for (const id of groupIds) if (!groupMap.has(id)) groups.push({ id, title: '未归类事项' });
   const future = {};
   for (const [d, ts] of Object.entries(byDay)) {
     let offset = Math.round((new Date(d + 'T12:00:00Z') - new Date(day + 'T12:00:00Z')) / 86400000);
@@ -135,30 +136,49 @@ function projectBusiness(payload) {
     if (a && !pool.some((t) => t.id === String(o.id)))
       pool.push({ ...convert(a), overdueDay: o.originalDay, refType: 'action' });
   }
-  for (const n of raw.nextDecisions?.items ?? []) {
-    if (!pool.some((t) => t.id === String(n.id)))
-      pool.push({
-        id: String(n.id),
-        title: n.title,
-        refType: 'group',
-        pendingItem: true,
-        decisionState: n.status,
-        question: n.question,
-      });
+  // Keep a path back to work that predates the current plan. Dates only
+  // come from verified membership. Undated completed actions stay undated.
+  const completedBySubject = new Map();
+  for (const a of actions) if (done(a) && tid(a) && groupMap.has(tid(a))) {
+    const id = tid(a);
+    if (!completedBySubject.has(id)) completedBySubject.set(id,[]);
+    completedBySubject.get(id).push({
+      id:aid(a), title:title(a), groupId:id, groupTitle:groupMap.get(id).title, done:true,
+    });
   }
-  for (const t of items.filter((t) => t.status === 'suspended'))
-    pool.push({ id: String(t.id), title: title(t), refType: 'group', pendingItem: true });
+  const pendingSubject = (item,decision) => ({
+    id:String(item.id), title:title(item), refType:'group', pendingItem:true,
+    outcome:item.outcome || '', itemDue:item.dueAt ?? item.due_at,
+    holdReason:item.hold_reason ?? item.holdReason ?? '', paused:!decision,
+    decisionState:decision?.status, question:decision?.question,
+    completedCount:completedBySubject.get(String(item.id))?.length || 0,
+  });
+  for (const n of raw.nextDecisions?.items ?? []) {
+    if (!pool.some(t => t.id === String(n.id))) pool.push(pendingSubject(n,n));
+  }
+  for (const t of items.filter(t => t.status === 'suspended')) pool.push(pendingSubject(t));
   const directions = dirs
     .filter((x) => {
       const d = x.date ?? x.day ?? x.directionDate ?? x.direction_date;
-      return d >= add(day, 3) && d <= add(day, 6);
+      // A rough date can enter the next three days overnight. It is still
+      // the same direction until the business layer explicitly replaces it.
+      return d >= day && d <= add(day, 6);
     })
     .map((x) => ({
       date: x.date ?? x.day ?? x.directionDate ?? x.direction_date,
+      groupId: String(x.itemId ?? x.item_id ?? ''),
       groupTitle: groupMap.get(String(x.itemId ?? x.item_id ?? ''))?.title ?? '',
       text: String(x.text ?? x.direction ?? x.title ?? x.summary ?? ''),
     }))
     .filter((x) => x.text);
+  const horizon = Array.from({ length: 7 }, (_, i) => add(day, i)),
+    groupIds = new Set(horizon.flatMap((d) => (byDay[d] || []).map((t) => t.groupId)));
+  for (const d of directions) groupIds.add(d.groupId);
+  const groups = [...groupIds].filter((id) => groupMap.has(id)).map((id) => groupMap.get(id));
+  // The last column collects independent actions. It is a layout lane,
+  // never an item ID, timeline, write target or selectable reference.
+  for (const id of groupIds) if (!groupMap.has(id))
+    groups.push({id, title: id ? '关联信息缺失' : '独立行动', independent: !id, unresolved: !!id});
   const schedules = {};
   for (const x of raw.schedules ?? raw.commitments ?? []) {
     const d = x.date ?? x.day;
@@ -200,20 +220,34 @@ function projectBusiness(payload) {
       timeZone: x.timeZone ?? raw.timeZone ?? null,
     });
   }
+  const validMark = v => typeof v === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '';
+  // Older windows resolve against this snapshot's visible titles, using
+  // the same filter as the recent seven days.
+  function resolveDay(x) {
+    return {
+      p: Number.isInteger(x.plannedUnits) && x.plannedUnits >= 0 ? x.plannedUnits : null,
+      a: x.completedUnits,
+      goal: x.goalMet === true,
+      goalAt: x.goalMet ? validMark(x.goalAt) : '',
+      all: x.allMet === true,
+      settled: x.settled === true,
+      // Titles only resolve against visible actions in this same revision.
+      // Missing membership never turns into a guessed action or a new credit.
+      completed: (Array.isArray(x.completedPlan) ? x.completedPlan : [])
+        .slice(0, x.completedUnits).filter(u => u && u.id && Array.isArray(u.actionIds))
+        .map(u => ({
+          id: String(u.id), baseline: u.baseline === true,
+          markedAt: validMark(u.markedAt),
+          actions: u.actionIds.map(id => all.get(String(id))).filter(a => a && done(a)).map(a => ({
+            id: aid(a), title: title(a), groupId: tid(a), groupTitle: groupMap.get(tid(a))?.title || '',
+          })),
+        })),
+    };
+  }
   const growth = {};
   for (const x of raw.growthDays ?? raw.growth_days ?? []) {
-    if (
-      /^\d{4}-\d{2}-\d{2}$/.test(x.date) &&
-      Number.isInteger(x.completedUnits) &&
-      x.completedUnits >= 0
-    )
-      growth[x.date] = {
-        p: Number.isInteger(x.plannedUnits) && x.plannedUnits >= 0 ? x.plannedUnits : null,
-        a: x.completedUnits,
-        goal: x.goalMet === true,
-        all: x.allMet === true,
-        settled: x.settled === true,
-      };
+    if (/^\d{4}-\d{2}-\d{2}$/.test(x.date) && Number.isInteger(x.completedUnits) && x.completedUnits >= 0)
+      growth[x.date] = resolveDay(x);
   }
   const todayTasks = byDay[day] ?? [];
   if (!growth[day] && todayTasks.length && todayTasks.every((t) => t.unit)) {
@@ -230,14 +264,16 @@ function projectBusiness(payload) {
     planningIntensity: Object.keys(intensityLabels).includes(raw.planningSettings?.intensity)
       ? raw.planningSettings.intensity
       : null,
-    groups: groups.length ? groups : [{ id: '', title: '事项' }],
+    groups,
+    completedBySubject,
     tasks: todayTasks,
     future,
     pool,
     directions,
     schedules,
-    growth,
+    growth, resolveDay,
     baselineCount,
+    orders,
     preferences: (Array.isArray(raw.preferences) ? raw.preferences : [])
       .filter(
         (x) =>
@@ -250,6 +286,9 @@ function projectBusiness(payload) {
         id: String(x.id),
         title: title(x),
         source: typeof x.source === 'string' ? x.source : '',
+        confirmed: x.confirmed === 1 || x.confirmed === true,
+        changedAt: typeof x.changedAt === 'string' ? x.changedAt : '',
+        scope: typeof x.scope === 'string' ? x.scope : '',
         evidence: typeof x.evidence === 'string' ? x.evidence : '',
         strategy: typeof x.strategy === 'string' ? x.strategy : '',
       })),

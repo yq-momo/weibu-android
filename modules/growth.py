@@ -77,7 +77,7 @@ def evaluate(records, today):
     return sorted(awards.values(), key=lambda x:x['id'])
 
 
-def project_growth(c, today, timezone, limit=100000):
+def project_growth(c, today, timezone, limit=100000, *, detail_end=None):
     """Called within the same read snapshot as the UI projection.
 
     Reconstruct the historical unit set before local midnight from the append-only
@@ -88,6 +88,12 @@ def project_growth(c, today, timezone, limit=100000):
     """
     zone = ZoneInfo(timezone)
     today_date = dt.date.fromisoformat(today)
+    end_date = dt.date.fromisoformat(detail_end) if detail_end is not None else today_date
+    if end_date > today_date or end_date.isoformat() != (today if detail_end is None else detail_end):
+        raise ValueError('invalid history range')
+    first = max(dt.date.min.toordinal(), end_date.toordinal() - 6)
+    first_visible = dt.date.fromordinal(first).isoformat()
+    last_visible = end_date.isoformat()
     cutoffs = {}
     def cutoff(day):
         if day not in cutoffs:
@@ -100,7 +106,7 @@ def project_growth(c, today, timezone, limit=100000):
         return t.astimezone(dt.timezone.utc)
     def rows(q, args=()):
         return [dict(x) for x in c.execute(q, args)]
-    units = rows('SELECT id,day,status,is_baseline FROM plan_units WHERE day<=? ORDER BY day,id LIMIT ?', (today,limit+1))
+    units = rows('SELECT id,day,status,is_baseline FROM plan_units WHERE day<=? ORDER BY day,position,id LIMIT ?', (today,limit+1))
     plan_days = rows('SELECT day FROM day_plans WHERE day<=? ORDER BY day LIMIT ?', (today,limit+1))
     if len(units)>limit or len(plan_days)>limit:
         return [], [], {'complete':False,'reason':'growth_scan_limit'}
@@ -109,6 +115,12 @@ def project_growth(c, today, timezone, limit=100000):
     if len(tracked)>limit:
         return [], [], {'complete':False,'reason':'growth_scan_limit'}
     history = {}
+    # When a real goal is reduced, finishing the remaining actions earlier
+    # did not by itself earn the seal. A change in the set of required units
+    # can be the last fact needed. Position changes and extras never count.
+    goal_changes = {}
+    def required(state):
+        return state.get('is_baseline') == 1 and state.get('status') in ('scheduled','completed')
     memberships = defaultdict(set)
     created_days = set()
     unknown = set()
@@ -125,18 +137,20 @@ def project_growth(c, today, timezone, limit=100000):
         else:
             unit_id = ident
         unit = unit_by_id.get(unit_id)
-        if unit is None or unit['day']==today:
+        if unit is None:
             continue
         day = unit['day']
         if timestamp(ch['occurred_at']) >= cutoff(day):
             continue
         if kind=='membership':
             memberships[unit_id].add(action_id)
-        elif ch['mutation']=='insert':
-            history[unit_id] = json.loads(ch['delta_json'])['after']
-        elif unit_id in history:
-            history[unit_id].update(json.loads(ch['delta_json'])['after'])
-        else:
+        elif ch['mutation']=='insert' or unit_id in history:
+            state = history.setdefault(unit_id,{})
+            before = required(state)
+            state.update(json.loads(ch['delta_json'])['after'])
+            if before != required(state):
+                goal_changes[day] = timestamp(ch['occurred_at'])
+        elif day < today:
             unknown.add(day)
     # Existing rows with no tracked creation are not proof of a past plan.
     for u in units:
@@ -145,9 +159,12 @@ def project_growth(c, today, timezone, limit=100000):
             created = c.execute('SELECT created_at FROM plan_units WHERE id=?',(u['id'],)).fetchone()[0]
             if timestamp(created)<cutoff(u['day']):
                 unknown.add(u['day'])
-    members_now = defaultdict(set)
-    for m in rows('SELECT m.unit_id,m.action_id FROM plan_unit_actions m JOIN plan_units u ON u.id=m.unit_id WHERE u.day<=? LIMIT ?', (today,limit+1)):
-        members_now[m['unit_id']].add(m['action_id'])
+    # Keep display order alongside the membership proof. A group contributes
+    # precisely once, regardless of how many individual actions it contains.
+    members_now = defaultdict(list)
+    for m in rows('SELECT m.unit_id,m.action_id FROM plan_unit_actions m JOIN plan_units u ON u.id=m.unit_id '
+                  'WHERE u.day<=? ORDER BY m.unit_id,m.member_position IS NULL,m.member_position,m.action_id LIMIT ?', (today,limit+1)):
+        members_now[m['unit_id']].append(m['action_id'])
     if sum(map(len,members_now.values()))>limit:
         return [], [], {'complete':False,'reason':'growth_scan_limit'}
     events = rows("SELECT e.action_id,e.occurred_at FROM execution_events e WHERE e.kind='completed' AND NOT EXISTS(SELECT 1 FROM execution_events r WHERE r.reverses_event_id=e.id) LIMIT ?", (limit+1,))
@@ -157,17 +174,32 @@ def project_growth(c, today, timezone, limit=100000):
     for e in events:
         completed_at[e['action_id']].append(timestamp(e['occurred_at']))
     days = defaultdict(list)
+    recent = defaultdict(list)
+    proved = defaultdict(list)
     for u in units:
         ident, day = u['id'],u['day']
         state = u if day==today else history.get(ident)
         if not state or state['status'] not in ('scheduled','completed'):
             continue
         members = members_now[ident] if day==today else memberships[ident]
-        if not members or (day<today and members!=members_now[ident]):
+        if not members or (day<today and members!=set(members_now[ident])):
             unknown.add(day)
             continue
         done = state['status']=='completed' and all(any(t<cutoff(day) for t in completed_at[a]) for a in members)
         days[day].append((done,state.get('is_baseline')))
+        if done and first_visible <= day <= last_visible:
+            entry = {'id': ident, 'actionIds': members_now[ident],
+                     'baseline': state.get('is_baseline') == 1}
+            # Marking a group complete is the last member's live receipt. Only
+            # show a minute on its own local date, never a guessed time of work.
+            times = [[t for t in completed_at[a] if t < cutoff(day)] for a in members]
+            if all(len(ts) == 1 for ts in times):
+                last = max(ts[0] for ts in times).astimezone(zone)
+                if last.date().isoformat() == day:
+                    entry['markedAt'] = last.strftime('%H:%M')
+                    if entry['baseline'] and required(history.get(ident,{})):
+                        proved[day].append(last.astimezone(dt.timezone.utc))
+            recent[day].append(entry)
     result = []
     for d in plan_days:
         day=d['day']
@@ -178,5 +210,32 @@ def project_growth(c, today, timezone, limit=100000):
         p=len(values);a=sum(done for done,_ in values)
         baseline=[done for done,flag in values if flag==1]
         result.append(dict(date=day,plannedUnits=p,completedUnits=a,goalMet=bool(baseline) and all(baseline),allMet=p>0 and a==p,settled=day<today))
+        # Resolve labels against the same visible action snapshot.
+        # A retracted, unverified or deleted action must not reappear by title.
+        if first_visible <= day <= last_visible:
+            result[-1]['completedPlan'] = recent[day]
+            if result[-1]['goalMet'] and len(proved[day]) == len(baseline) and day in goal_changes:
+                stamp = max(max(proved[day]),goal_changes[day]).astimezone(zone)
+                if stamp.date().isoformat() == day:
+                    result[-1]['goalAt'] = stamp.strftime('%H:%M')
     # The UI must not merge an unverifiable day into a streak as zero activity.
     return result,evaluate(result,today),{'complete':not unknown,'unknownDates':sorted(unknown),'ruleVersion':RULE_VERSION,'basis':'effective_plan_at_local_midnight_with_reversal_corrections'}
+
+def recorded_week(business, end):
+    """Read just one seven-day detail window at a consistent revision.
+
+    Titles stay in the caller's visible action projection. The revision and
+    business day must both match before it can pair those titles with IDs.
+    """
+    c = business.c
+    c.execute('BEGIN')
+    try:
+        app = c.execute('SELECT revision,timezone FROM app_state WHERE id=1').fetchone()
+        zone = app['timezone'] or 'Asia/Shanghai'
+        today = dt.datetime.now(ZoneInfo(zone)).date().isoformat()
+        days, _, coverage = project_growth(c, today, zone, detail_end=end)
+        return dict(today=today, revision=app['revision'], end=end,
+                    days=[d for d in days if 'completedPlan' in d],
+                    reason=coverage.get('reason'))
+    finally:
+        c.execute('ROLLBACK')

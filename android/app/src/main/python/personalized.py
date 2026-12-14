@@ -1,14 +1,15 @@
 """v0.9 actions inherited by the active v0.10 TrackedBusiness adapter.
 No model or automatic worker in this module. Historical units are never deleted.
 """
+from single_actions import PARENT, check_parent, create_single, public_actions, sync_owner
 from business import Business, DIRECT, check_fields, date_value, minutes
 from service import Conflict, now, uid, dump, required_text
 import datetime as dt, json, hashlib
 from zoneinfo import ZoneInfo
 
 MAX_DECOMPOSE_ACTIONS = 16
-NEW={'decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setMethod','setItemScope','recordFeedback','deleteAction','replaceActions','deleteItem'}
-AI_ALLOWED=NEW-{'setMethod','recordFeedback'}
+NEW={'createSingleAction','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setMethod','setItemScope','recordFeedback','deleteAction','replaceActions','deleteItem'}
+AI_ALLOWED=NEW-{'setMethod','recordFeedback','createSingleAction'}
 COMMANDS=sorted(DIRECT|NEW|{'capture'})
 
 def day(v):
@@ -93,6 +94,16 @@ class ActionBusiness(Business):
         self.c.executemany("UPDATE actions SET status='deleted',updated_at=? WHERE id=?",[(t,i) for i in ids])
         return actions,returned
     def _direct(self,k,p,t,base):
+        if k=='createSingleAction':
+            check_fields(p,['title'],['minutes','completionCriterion','note','dueAt'])
+            estimate = None if p.get('minutes') is None else minutes(p['minutes'])
+            return create_single(self,p,t,base,estimate,date_value(p.get('dueAt')))
+        if isinstance(p,dict) and 'itemId' in p:
+            check_parent(self.c,p['itemId'])
+        if k=='editAction' and isinstance(p,dict) and 'title' in p:
+            result=super()._direct(k,p,t,base)
+            sync_owner(self.c,result['actionId'],t)
+            return result
         if k in ('deleteAction','replaceActions','deleteItem'):
             if k=='deleteAction':
                 check_fields(p,['actionId']);ids=[p['actionId']];item_id=self.one('actions',ids[0])['item_id']
@@ -110,6 +121,10 @@ class ActionBusiness(Business):
             old,returned=self.remove_pending(ids,t) if ids else ([],[])
             refs=[{'type':'item','id':item_id}]+[{'type':'action','id':a['id']} for a in old]+[{'type':'unit','id':u} for u in returned]
             out={'itemId':item_id,'deletedActionIds':ids,'returnedUnitIds':returned}
+            if k=='deleteAction' and self.c.execute(f"SELECT 1 FROM items WHERE id=? AND NOT ({PARENT})",(item_id,)).fetchone():
+                sync_owner(self.c,ids[0],t)
+                out.pop('itemId')
+                refs=[r for r in refs if r['type']!='item']
             if k=='deleteItem':
                 self.c.execute("UPDATE day_directions SET status='superseded',updated_at=? WHERE item_id=? AND status='active'",(t,item_id))
                 self.c.execute("UPDATE items SET status='deleted',updated_at=? WHERE id=?",(t,item_id));out['deletedItemId']=item_id
@@ -176,11 +191,19 @@ class ActionBusiness(Business):
             check_fields(p,['day','unitIds','baselineCount']);d=day(p['day']);live=self.live(d);order=p['unitIds'];n=p['baselineCount']
             if d<self.today() or not isinstance(order,list) or len(order)!=len(set(order)) or set(order)!={x['id'] for x in live} or type(n)is not int or not 0<=n<=len(order):raise ValueError('invalid complete day order')
             by={x['id']:x for x in live}
+            # The active slots may have gaps after returning an earlier unit.
+            # Keep their identities. Compaction would move locked work too.
+            slots = [unit['position'] for unit in live]
             for j,i in enumerate(order,1):
                 u=by[i];locked=u['status']=='completed' or any(x['status']=='completed' for x in self.unit(i)['members']) or (self.actor=='ai' and u['protection']=='core')
-                if locked and (u['position']!=j or u['is_baseline']!=int(j<=n)):raise ValueError('cannot reorder completed/partial/protected unit')
+                if locked and (u['position']!=slots[j-1] or u['is_baseline']!=int(j<=n)):raise ValueError('cannot reorder completed/partial/protected unit')
             offset=max([x['position'] for x in live],default=0)+len(order)+1
-            self.c.execute("UPDATE plan_units SET position=position+? WHERE day=? AND status IN('scheduled','completed')",(offset,d));self.c.executemany('UPDATE plan_units SET position=?,is_baseline=? WHERE id=?',[(j,int(j<=n),i) for j,i in enumerate(order,1)]);self.touch(d,t);self.audit(k,t,base,[{'type':'day','id':d}]+[{'type':'unit','id':i} for i in order],live,self.live(d));return {}
+            self.c.execute("UPDATE plan_units SET position=position+? WHERE day=? AND status IN('scheduled','completed')",(offset,d))
+            self.c.executemany('UPDATE plan_units SET position=?,is_baseline=? WHERE id=?',
+                               [(slots[j-1],int(j<=n),i) for j,i in enumerate(order,1)])
+            self.touch(d,t)
+            self.audit(k,t,base,[{'type':'day','id':d}]+[{'type':'unit','id':i} for i in order],live,self.live(d))
+            return {}
         if k=='setKnowledge' and p.get('knowledgeId') and self.one('personal_knowledge',p['knowledgeId'])['method_key'] is not None:raise ValueError('use setMethod for personal method')
         return super()._direct(k,p,t,base)
     def planning_candidates(self,as_of=None,limit=100):
@@ -189,11 +212,12 @@ class ActionBusiness(Business):
         own=not self.c.in_transaction
         if own:self.c.execute('BEGIN')
         try:
-            specs={'active':("SELECT id,title,due_at,outcome,method_scope FROM items WHERE status='active' ORDER BY due_at IS NULL,due_at,id",()),'ready':('SELECT * FROM ready_action_pool ORDER BY due_at IS NULL,due_at,item_id,id',())}
+            specs={'active':(f"SELECT id,title,due_at,outcome,method_scope FROM items WHERE status='active' AND {PARENT} ORDER BY due_at IS NULL,due_at,id",()),'ready':('SELECT * FROM ready_action_pool ORDER BY due_at IS NULL,due_at,item_id,id',())}
             specs['overdueUnits']=("SELECT id,day,position,protection FROM plan_units WHERE status='scheduled' AND day<? ORDER BY day,position",(d,))
             out={'revision':self.rev(),'asOf':d,'truncated':{}}
             for k,(q,args) in specs.items():
                 rows=self.rows(q+' LIMIT ?',(*args,limit+1));out[k]=rows[:limit];out['truncated'][k]=len(rows)>limit
+            public_actions(self,out['ready'])
             return out
         finally:
             if own:self.c.execute('ROLLBACK')

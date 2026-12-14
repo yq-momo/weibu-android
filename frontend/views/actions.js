@@ -37,11 +37,46 @@ function deadlineText(v) {
 function deadlineNear(v) {
   return validDeadline(v) && (Date.parse(v.slice(0, 10)) - Date.parse(dateKey(0))) / 86400000 <= 2;
 }
-function taskInfo(t, { edit = false, compact = false, showTime = true, showDetails = true } = {}) {
+// Fields are links to the value, not extra commands in a row of tools.
+// Missing fields cost nothing in a collapsed action.
+function actionField(t, key, label, value) {
+  if (!editableAction(t)) return `<p><span>${label}</span>${esc(value)}</p>`;
+  return `<button class="action-field" data-field="${key}" data-owner="${esc(t.id)}"
+    aria-label="修改${label}，${esc(value)}"><span>${label}</span><span>${esc(value)}</span></button>`;
+}
+
+function actionLinks(t, connected) {
+  const editable = editableAction(t);
+  const edit = editable ? `<button type="button" class="task-edit-detail" data-detail-edit="${esc(t.id)}"
+    aria-label="编辑待办">${icon('edit', 16)}编辑</button>` : '';
+  const relation = connected && t.groupId && t.groupTitle && !t.standalone;
+  // A column or a similar title is not evidence of work to show. Inspect
+  // the exact same history, current plan and pool as the progress view.
+  const hasTrail = relation && itemThread(t.groupId).groups.some(g =>
+    g.tone === 'direction' || g.listed.some(other => other.id !== t.id));
+  const subject = hasTrail ? `<button type="button" class="action-thread" data-trail="${esc(t.groupId)}"
+    data-from-action="${esc(t.id)}" aria-label="查看${esc(t.groupTitle)}的进展">
+      <span>${esc(t.groupTitle)}</span><span>进展</span></button>` :
+    relation && !String(t.title).includes(t.groupTitle)
+      ? `<span class="action-parent">${esc(t.groupTitle)}</span>` : '';
+  const missing = editable ? [
+    [!String(t.criterion || '').trim(), 'Criterion', '标准', '完成标准'],
+    [t.min == null, 'Min', '用时', '预计用时'],
+    [!t.note, 'Note', '备注', '备注'],
+  ].filter(([absent]) => absent).map(([,key,text,label]) =>
+    `<button data-field="${key}" data-owner="${esc(t.id)}" class="empty-field" aria-label="补充${label}">
+      ${icon('add',14)}${text}</button>`).join('') : '';
+  if (!subject && !edit) return '';
+  return `<div class="detail-actions">${subject}${missing}${edit}</div>`;
+}
+
+function taskInfo(t, { edit = false, showTime = true, showDetails = true,
+                       todayRow = false, connected = false, orderedRow = false, footer = '' } = {}) {
+  const inlineTime = todayRow || orderedRow;
   const title = String(t.title ?? ''),
     criterion = String(t.criterion ?? '').trim(),
-    shortTitle = taskShort(title, compact ? 24 : 32),
-    shortCriterion = taskShort(criterion, compact ? 26 : 35),
+    shortTitle = taskShort(title, 32),
+    shortCriterion = taskShort(criterion, 35),
     hasCriterion = criterion && !title.includes(criterion),
     longTitle = title !== shortTitle;
   const meta = [],
@@ -78,29 +113,35 @@ function taskInfo(t, { edit = false, compact = false, showTime = true, showDetai
       `<span class="task-fact fact-condition">另有 ${(t.essential || []).length - 2} 项必要条件</span>`,
     );
   if (t.priority) meta.push(`<span class="fact-parent">${esc(t.priority)}</span>`);
-  if (showTime && t.min != null)
-    meta.push(`<span class="fact-time">${icon('duration',14)}${esc(taskDuration(t))}</span>`);
-  if (t.groupTitle) details.push(`<p><span>所属事项</span>${esc(t.groupTitle)}</p>`);
-  if (t.stageTitle) details.push(`<p><span>所属阶段</span>${esc(t.stageTitle)}</p>`);
-  if (t.prerequisites) details.push(`<p><span>前置条件</span>${esc(t.prerequisites)}</p>`);
-  if (t.note) details.push(`<p><span>备注</span>${esc(t.note)}</p>`);
-  if (hasCriterion) details.unshift(`<p><span>完成标准</span>${esc(criterion)}</p>`);
-  if (longTitle) details.unshift(`<p><span>完整名称</span>${esc(title)}</p>`);
   const canEdit = editableAction(t);
+  if (showTime && t.min != null) {
+    const minutes = esc(taskDuration(t));
+    meta.push(canEdit ? `<button class="fact-time" data-field="Min" data-owner="${esc(t.id)}"
+      aria-label="修改预计用时，${minutes}">${minutes}</button>` :
+      `<span class="fact-time" aria-label="预计 ${minutes}">${minutes}</span>`);
+  }
+  const metadata = meta.length ? `<span class="plan-card-meta">${meta.join(' · ')}</span>` : '';
+  if (t.stageTitle && !validDeadline(t.stageDue) && !validDeadline(t.stageTarget))
+    details.push(`<p><span>所属阶段</span>${esc(t.stageTitle)}</p>`);
+  if (t.prerequisites) details.push(`<p><span>前置条件</span>${esc(t.prerequisites)}</p>`);
+  if (t.note) details.push(actionField(t, 'Note', '备注', t.note));
+  if (hasCriterion) details.unshift(actionField(t, 'Criterion', '完成标准', criterion));
+  const full = longTitle ? ` data-short="${esc(shortTitle)}" data-full="${esc(title)}"` : '';
   const heading = edit && canEdit
-    ? `<button class="task-name plan-card-title" data-edit="${esc(t.id)}" aria-label="双击编辑 ${esc(taskLabel(t))}">${esc(shortTitle)}</button>`
-    : `<div class="plan-card-title">${esc(shortTitle)}</div>`;
-  const editLink = canEdit
-    ? `<button type="button" class="task-edit-detail" data-detail-edit="${esc(t.id)}">${icon('edit', 16)}编辑待办</button>` : '';
-  const hasDetails = showDetails && (details.length > 0 || canEdit);
-  return `<div class="task-info${compact ? ' task-info-compact' : ''}${hasDetails ? ' has-details' : ''}">
-    ${heading}
-    ${hasCriterion && !compact ? `<div class="plan-card-criterion">${esc(shortCriterion)}</div>` : ''}
+    ? `<button class="task-name plan-card-title" data-edit="${esc(t.id)}"${full}
+        aria-label="查看详情，双击编辑 ${esc(taskLabel(t))}">${esc(shortTitle)}</button>`
+    : `<div class="plan-card-title"${full}>${esc(shortTitle)}</div>`;
+  const links = showDetails ? actionLinks(t, todayRow || connected) : '';
+  const hasDetails = showDetails && (details.length > 0 || links || longTitle);
+  return `<div class="task-info${hasDetails ? ' has-details' : ''}">
+    ${inlineTime ? `<div class="action-name"${orderedRow ? planEditAttrs(t) : ''}>${heading}${metadata}</div>` : heading}
+    ${hasCriterion ? `<div class="plan-card-criterion">${esc(shortCriterion)}</div>` : ''}
     ${important.length ? `<div class="task-important">${important.join('')}</div>` : ''}
-    ${meta.length ? `<div class="plan-card-meta">${meta.join(' · ')}</div>` : ''}
+    ${inlineTime ? '' : metadata}
+    ${footer}
     ${hasDetails ? `<details class="plan-card-extra">
       <summary aria-label="展开或收起详情 ${esc(shortTitle)}">${icon('down', 17)}</summary>
-      <div class="task-detail-body">${details.join('')}${editLink}</div>
+      <div class="task-detail-body">${details.join('')}${links}</div>
     </details>` : ''}
   </div>`;
 }
@@ -113,17 +154,6 @@ function eventInfo(event) {
       ${event.note ? `<details class="event-detail"><summary>详情</summary><p>${esc(event.note)}</p></details>` : ''}
     </div>
   </div>`;
-}
-
-function scheduleSection(day, className) {
-  const events = dayEvents(day);
-  const rows = events.map(event => `<div class="event" ${ref(event.id, event.title, 'event', day)}>
-      ${eventInfo(event)}</div>`).join('');
-  const inRange = day >= 0 && day < 7;
-  return `<section class="${className}">
-    <h2 class="subhead">现实日程</h2>
-    ${rows || `<p class="empty">${inRange ? '暂无日程' : '仅显示从今天起七天内的现实日程'}</p>`}
-  </section>`;
 }
 
 function editableAction(t) {

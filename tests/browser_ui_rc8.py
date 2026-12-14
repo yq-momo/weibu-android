@@ -25,7 +25,52 @@ with tempfile.TemporaryDirectory() as td:
    def forward(path,method,body):
     c=http.client.HTTPConnection('127.0.0.1',server.server_port,timeout=15);c.request(method,path,body=body.encode('utf-8') if body else None,headers={'Content-Type':'application/json','X-Weibu-Session':server.token});r=c.getresponse();out={'status':r.status,'body':r.read().decode()};c.close();return out
    page.expose_function('testHttp',forward)
-   page.goto(f'http://127.0.0.1:{server.server_port}/?session={server.token}',wait_until='load');page.locator('[data-edit="'+a+'"]').wait_for();assert page.locator('.task-info').filter(has_text='完成结构化学第三章作业').locator('.plan-card-criterion').inner_text()=='逐题弄懂，标记疑难知识点';page.screenshot(path=str(screenshots/'today-390.png'),animations='disabled');print('PASS today renders distinct title, completion criterion and duration');page.locator('[data-nav="plan"]').click() if page.locator('[data-nav="plan"]').count() else page.get_by_text('规划',exact=True).last.click();page.locator('#page [data-view="day"]').click();page.locator('.pager-stage').wait_for(state='detached');assert page.locator('.ordered .plan-card-title').filter(has_text='完成结构化学第三章作业').count()==1;page.screenshot(path=str(screenshots/'day-390.png'),animations='disabled');page.locator('#page [data-view="matrix"]').click();page.locator('.pager-stage').wait_for(state='detached');assert page.locator('.matrix-action .plan-card-title').filter(has_text='完成结构化学第三章作业').count()==1;page.locator('.matrix-action').filter(has_text='完成结构化学第三章作业').locator('summary').click();assert '逐题弄懂' in page.locator('.matrix-action').filter(has_text='完成结构化学第三章作业').inner_text();page.locator('.matrix-action').filter(has_text='完成结构化学第三章作业').locator('summary').click();page.screenshot(path=str(screenshots/'matrix-390.png'),animations='disabled');print('PASS day and matrix share task semantics; full criterion recoverable');page.locator('#page [data-view="pool"]').click();page.locator('.pager-stage').wait_for(state='detached');card=page.locator('#page .pool').filter(has_text='Me-Task-');card.wait_for();assert card.locator('.plan-card-title').inner_text().endswith('…');assert card.locator('.plan-card-extra').get_attribute('open') is None;assert card.locator('.plan-card-meta').inner_text()=='45 分钟';page.screenshot(path=str(screenshots/'pool-390.png'),animations='disabled');card.locator('summary').click();assert long_title in card.inner_text() and long_criterion in card.inner_text();card.locator('summary').click();print('PASS compact pool retains exact full title, completion criterion and duration')
+   page.goto(f'http://127.0.0.1:{server.server_port}/?session={server.token}',wait_until='load')
+   page.locator('[data-edit="'+a+'"]').wait_for()
+   assert page.locator('.task-info').filter(has_text='完成结构化学第三章作业').locator('.plan-card-criterion').inner_text()=='逐题弄懂，标记疑难知识点'
+   page.screenshot(path=str(screenshots/'today-390.png'),animations='disabled')
+   print('PASS today renders distinct title, completion criterion and duration')
+   page.locator('[data-nav="plan"]').click() if page.locator('[data-nav="plan"]').count() else page.get_by_text('规划',exact=True).last.click()
+   page.locator('#page [data-view="day"]').click()
+   page.locator('.pager-stage').wait_for(state='detached')
+   assert page.locator('.ordered .plan-card-title').filter(has_text='完成结构化学第三章作业').count()==1
+   page.screenshot(path=str(screenshots/'day-390.png'),animations='disabled')
+   page.locator('#page [data-view="matrix"]').click()
+   page.locator('.pager-stage').wait_for(state='detached')
+   note=page.locator('.matrix-action').filter(has_text='完成结构化学第三章作业')
+   assert note.locator('.matrix-title').count()==1
+   note.click()
+   reader=page.locator('#matrix-reader')
+   assert reader.is_visible() and '逐题弄懂，标记疑难知识点' in reader.inner_text()
+   assert '完成结构化学第三章作业' in reader.inner_text()
+   reader.locator('[data-fold]').click()
+   assert reader.is_hidden() and note.get_attribute('aria-expanded')=='false'
+   page.screenshot(path=str(screenshots/'matrix-390.png'),animations='disabled')
+   print('PASS day and matrix share task semantics; full criterion recoverable')
+   page.locator('#page [data-view="pool"]').click()
+   page.locator('.pager-stage').wait_for(state='detached');card=page.locator('#page .pool').filter(has_text='Me-Task-');card.wait_for()
+   assert card.locator('.plan-card-title').inner_text().endswith('…')
+   assert card.locator('.plan-card-extra').get_attribute('open') is None
+   assert card.locator('.plan-card-meta').inner_text()=='45 分钟'
+   page.screenshot(path=str(screenshots/'pool-390.png'),animations='disabled')
+   # Sample before the browser can paint or measure a half-expanded card.
+   # Waiting for the later native toggle event would hide a one-frame jump.
+   card.evaluate("""el => {
+     const details = el.querySelector('.plan-card-extra');
+     el.frames = [];
+     new MutationObserver(() => queueMicrotask(() => {
+       el.frames.push([details.open, el.querySelector('.plan-card-title').innerText,
+         el.querySelector('.task-info').classList.contains('revealed')]);
+     })).observe(details, {attributes:true, attributeFilter:['open']});
+   }""")
+   short_title=card.locator('.plan-card-title').inner_text()
+   card.locator('summary').click()
+   assert long_title in card.inner_text() and long_criterion in card.inner_text()
+   assert card.evaluate('el => el.frames') == [[True, long_title, True]]
+   card.locator('summary').click()
+   assert card.evaluate('el => el.frames') == [[True, long_title, True], [False, short_title, False]]
+   assert card.locator('.plan-card-title').inner_text()==short_title
+   print('PASS compact pool retains exact full title, completion criterion and duration')
    page.get_by_text('生长',exact=True).last.click();page.locator('#settings').click();assert page.locator('.growth-title h1').count()==0;page.locator('[data-set="connection"]').click();page.locator('#modelStatus').wait_for();assert page.locator('label[for="modelEndpoint"]').inner_text()=='接口地址';assert page.locator('#modelEndpointHelp').is_hidden();assert page.locator('#modelNameHelp').is_hidden();assert page.locator('#modelKeyHelp').is_hidden();page.screenshot(path=str(screenshots/'api-390.png'),animations='disabled');page.locator('[aria-controls="modelEndpointHelp"]').click();assert page.locator('#modelEndpointHelp').is_visible();page.screenshot(path=str(screenshots/'api-help-390.png'),animations='disabled');page.locator('[aria-controls="modelNameHelp"]').click();assert page.locator('#modelEndpointHelp').is_hidden() and page.locator('#modelNameHelp').is_visible();page.locator('[aria-controls="modelNameHelp"]').click();assert page.locator('#modelNameHelp').is_hidden();page.locator('.model-config summary').click();assert 'Bearer' in page.locator('.model-config').inner_text();page.locator('#close').click();print('PASS growth settings remains tappable; API help and exact labels available')
    # Seed only ephemeral UI history, then test dialog entry, no scroll from history, and resize.
    page.locator('#fab').click();page.locator('[data-queue-reply]').last.wait_for();page.wait_for_function("(()=>{const m=document.querySelector('#messages');return m.scrollHeight-m.scrollTop-m.clientHeight<3})()");assert page.evaluate("document.querySelector('#messages').scrollTop>1000");page.screenshot(path=str(screenshots/'chat-390.png'),animations='disabled');print('PASS entering chat lands at latest messages immediately')

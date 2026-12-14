@@ -1,6 +1,8 @@
 """Deterministic command routing. No model dependency. Single writer transaction."""
 from service import Service, Conflict, now, uid, dump, required_text
 from week_reads import read_week
+from single_actions import expose_actions
+from reference_context import current_preferences
 import datetime as dt, hashlib, json
 from zoneinfo import ZoneInfo
 
@@ -119,15 +121,29 @@ class Business(Service):
             app=dict(self.c.execute('SELECT * FROM app_state WHERE id=1').fetchone());tz=ZoneInfo(app['timezone'] or 'Asia/Shanghai');today=dt.datetime.now(tz).date();start=today.isoformat()
             version=self.c.execute('PRAGMA user_version').fetchone()[0];v8=version>=8
             tasks=self.rows("SELECT id,title,status,due_at,outcome"+(',review_after,hold_reason,hold_kind' if version==8 else ',hold_reason,hold_kind,method_scope' if version>=9 else '')+" FROM items WHERE status!='deleted' ORDER BY id")
-            actions=self.rows("SELECT id,item_id AS itemId,title,status,estimated_minutes AS minutes,note,completion_criterion AS completionCriterion FROM actions WHERE status!='deleted' ORDER BY id")
+            actions=self.rows("SELECT id,item_id AS itemId,title,status,estimated_minutes AS minutes,note,completion_criterion AS completionCriterion,prerequisites,stage_id AS stageId FROM actions WHERE status!='deleted' ORDER BY id")
+            stages=[]
+            if version==10:
+                owners=self.rows("""SELECT id,due_at,json_extract(details_json,'$.singleActionId') AS singleActionId
+                                    FROM items WHERE status!='deleted' AND json_extract(details_json,'$.singleActionId') IS NOT NULL""")
+                if owners:
+                    singles={i['id']:i for i in owners}
+                    tasks=[item for item in tasks if item['id'] not in singles]
+                    expose_actions(actions,'itemId',singles)
+                stages=self.rows("SELECT id,item_id AS itemId,outcome,target_date AS targetDate,status FROM stages WHERE status!='deleted' ORDER BY id")
             plans,schedules,directions=read_week(self.rows,today,tz,extended=True)
-            stamp=now();preferences=self.rows("SELECT id,content AS title,certainty AS source FROM personal_knowledge WHERE status='active' AND (valid_from IS NULL OR julianday(valid_from)<=julianday(?)) AND (valid_until IS NULL OR julianday(valid_until)>julianday(?)) ORDER BY id",(stamp,stamp))
+            stamp=now()
+            active="k.status='active' AND (k.valid_from IS NULL OR julianday(k.valid_from)<=julianday(?)) AND (k.valid_until IS NULL OR julianday(k.valid_until)>julianday(?))"
+            if version == 10 and include_history:
+                preferences=current_preferences(self.rows,stamp)
+            else:
+                preferences=self.rows(f"SELECT k.id,k.content AS title,k.certainty AS source FROM personal_knowledge k WHERE {active} ORDER BY k.id",(stamp,stamp))
             growth,awards,coverage=[],[],{}
             if version==10 and include_history:
                 from growth import project_growth
                 try:growth,awards,coverage=project_growth(self.c,start,str(tz))
                 except (ValueError,TypeError,KeyError):coverage={'complete':False,'reason':'invalid_history'}
             overdue=self.rows("SELECT DISTINCT a.id,u.day AS originalDay,u.id AS unitId FROM plan_units u JOIN plan_unit_actions m ON m.unit_id=u.id JOIN actions a ON a.id=m.action_id WHERE u.day<? AND u.status='scheduled' AND a.status='pending' AND EXISTS(SELECT 1 FROM items i WHERE i.id=a.item_id AND i.status='active') ORDER BY u.day,a.id",(start,))
-            return {'revision':app['revision'],'today':start,'targetIntensity':app['target_intensity'] or 'balanced','tasks':tasks,'actions':actions,'plans':plans,'directions':directions,'schedules':schedules,'preferences':preferences,'growthDays':growth,'achievements':awards,'growthCoverage':coverage,'overdueActions':overdue,**({'readyActionIds':[r['id'] for r in self.rows('SELECT id FROM ready_action_pool')]} if v8 else {})}
+            return {'revision':app['revision'],'today':start,'targetIntensity':app['target_intensity'] or 'balanced','tasks':tasks,'actions':actions,'stages':stages,'plans':plans,'directions':directions,'schedules':schedules,'preferences':preferences,'growthDays':growth,'achievements':awards,'growthCoverage':coverage,'overdueActions':overdue,**({'readyActionIds':[r['id'] for r in self.rows('SELECT id FROM ready_action_pool')]} if v8 else {})}
         finally:
             if own:self.c.execute('ROLLBACK')

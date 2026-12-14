@@ -31,8 +31,33 @@ with tempfile.TemporaryDirectory() as td:
    page.expose_function('testHttp',forward)
    html=render_source(ROOT).decode('utf-8').replace('__WEIBU_SESSION__',server.token).replace('<head>','<head><script>window.fetch=async(input,opts={})=>{const path=typeof input==="string"?input:input.pathname;const r=await window.testHttp(path,opts.method||"GET",opts.body||null);return new Response(r.body,{status:r.status,headers:{"Content-Type":"application/json"}})};</script>',1).replace('new URL(typeof input===\'string\'?input:input.url??String(input),location.href)','new URL(typeof input===\'string\'?input:input.url??String(input),"http://127.0.0.1")').replace("new URL(endpoint,location.href)","new URL(endpoint,'http://127.0.0.1')").replace('fetch(url,{method:', 'fetch(url.pathname,{method:')
    def load():page.goto('about:blank');page.set_content(html,wait_until='load');page.locator('[data-edit="'+today_action+'"]').wait_for()
-   load();page.get_by_text('规划',exact=True).last.click();page.locator('[data-view="pool"]').first.click();page.locator('#page .pool-list').wait_for();pool=page.locator('#page .pool-list');assert '原安排 '+yesterday in pool.inner_text();assert '旧行动' in pool.inner_text();assert '需继续事项' in pool.inner_text();assert '待判断下一步' in pool.inner_text();assert '等反馈事项' in pool.inner_text();assert '等待反馈：哪些题不会？' in pool.inner_text();print('PASS overdue and unresolved/waiting items visible in the existing pool')
-   page.get_by_text('生长',exact=True).last.click();page.locator('#page .growth-r25').wait_for();assert '初次破土' in page.locator('#page .growth-r25').inner_text();print('PASS server-computed actual achievement visible in growth page')
-   load();page.get_by_text('生长',exact=True).last.click();assert '初次破土' in page.locator('#page .growth-r25').inner_text();print('PASS award survives actual reload without duplicate award IDs')
+   load()
+   page.locator('[data-nav=plan]').tap()
+   page.locator('[data-view=pool]').first.tap()
+   pool=page.locator('#page .pool-list')
+   pool.wait_for()
+   overdue=pool.locator('.pool').filter(has_text='旧行动')
+   assert '原安排 '+yesterday in overdue.inner_text() and overdue.get_by_role('button',name='商量改期：旧行动').is_visible()
+   resume=pool.locator('.pool-matter').filter(has_text='需继续事项')
+   assert '上一步已完成' in resume.inner_text() and resume.get_by_role('button',name='继续，需继续事项').is_visible()
+   wait=pool.locator('.pool-matter').filter(has_text='等反馈事项')
+   assert wait.locator('.pool-cue.question').inner_text()=='哪些题不会？'
+   assert wait.get_by_role('button',name='回应，等反馈事项').is_visible()
+   print('PASS overdue and unresolved/waiting items visible in the existing pool')
+   def growth():
+    page.locator('[data-nav=growth]').tap()
+    page.locator('#page .growth-r25').wait_for()
+    result=page.evaluate('growthAwards().map(x=>x.id)')
+    assert len(result)==len(set(result))>0
+    title=page.locator('.open-piece h3')
+    if title.inner_text()!='初次破土':
+     page.locator('.collection-item[aria-label^="初次破土，"]').tap()
+    assert title.inner_text()=='初次破土'
+    return result
+   saved=growth()
+   print('PASS server-computed actual achievement visible in growth page')
+   load()
+   assert growth()==saved
+   print('PASS award survives actual reload without duplicate award IDs')
    browser.close()
  finally:server.shutdown();server.server_close()

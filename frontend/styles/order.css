@@ -1,0 +1,132 @@
+.order-band { display: flow-root; position: relative }
+.order-band + .order-band { margin-top: 12px }
+.order-band + .order-band .subhead { color: var(--water); font-size: 1rem }
+.band-heading { display: flex; align-items: center; flex-wrap: wrap; min-height: 44px; gap: 0 10px }
+.band-heading h2.subhead { margin: 0 }
+.band-heading::after { content: ''; order: 1; height: 1px; background: var(--rim); flex: 1 1 12px }
+.band-heading button {
+  display: inline-flex; align-items: center; gap: 3px; margin-left: auto; order: 2;
+  min-height: 44px; font-size: .82rem; color: var(--pine); font-weight: 535; letter-spacing: .015em;
+}
+.no-flex-gap .band-heading::after { margin: 0 8px }
+.plan-unit {
+  position: relative; display: grid; grid-template-columns: 42px minmax(0,1fr); align-items: start;
+  background: var(--paper); color: var(--ink); transition: transform 255ms cubic-bezier(.2,.79,.24,1.06),
+    box-shadow 190ms var(--ease), background-color 210ms var(--ease);
+}
+.plan-unit + .plan-unit::before {
+  content: ''; height: 1px; position: absolute; top: 0; right: 0; left: 42px; background: #e3e4d9;
+}
+.members { min-width: 0 }
+.members .joint { margin: -5px 0 14px; font-size: .8rem }
+.members .ordered + .ordered { padding-top: 3px }
+.members .ordered + .ordered::before { display: none }
+.order-grip, .order-static {
+  color: var(--water); display: flex; flex-direction: column; align-items: center;
+  width: 44px; margin-left: -9px; margin-top: 7px; padding-top: 7px;
+  min-height: 49px; font-size: min(.78rem,18px); font-weight: 600; border-radius: 10px;
+}
+.order-grip {
+  color: var(--pine); touch-action: none; cursor: grab;
+  position: relative; isolation: isolate; transition: color .20s var(--ease);
+}
+.order-grip svg { margin-top: -2px; stroke-width: 2 }
+.order-grip[aria-expanded=true] { background: var(--mist) }
+.order-grip::before {
+  content: ''; position: absolute; z-index: -1; top: 2px; bottom: 2px; left: 4px; right: 4px;
+  border-radius: 13px 10px 14px 11px; transition: background-color .20s var(--ease);
+}
+.order-grip.landed { color: var(--paper) }
+.order-grip.landed::before { background-color: var(--pine) }
+/* The new number is the visual receipt. Keep the shared spoken status
+   without covering the row, even when it lands against the bottom bar. */
+.toast[data-origin="order-placed"] { clip-path: inset(50%) }
+.order-static { color: var(--muted) }
+.order-static svg { margin-top: 3px; stroke-width: 2.2; color: var(--pine) }
+.adjustable { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+.adjustable .plan-card-title { cursor: grab }
+.adjustable details { user-select: text; -webkit-user-select: text }
+.plan-unit.lifted {
+  box-shadow: 0 0 0 6px #e2f0e7,0 7px 14px -7px #07303b33,0 18px 38px -6px #14334238;
+  background: #e2f0e7; z-index: 2; border-radius: 8px;
+  transition: background-color 140ms, box-shadow 185ms, border-radius 180ms;
+}
+.plan-unit.settling { z-index: 2; border-radius: 8px; background: #e2f0e7 }
+.lifted .order-grip { cursor: grabbing }
+.lifted .order-grip svg { color: var(--clay) }
+.lifted.plan-unit::before { display: none }
+.order-tools { display: flex; flex-wrap: wrap; align-items: center; margin: -5px 0 9px }
+.order-tools button {
+  color: var(--pine); font-size: .875rem; font-weight: 600; padding: 0 10px; border-radius: 10px;
+  display: flex; align-items: center; gap: 4px; min-height: 44px;
+}
+.order-tools button:last-child { margin-left: auto; color: var(--muted) }
+.order-notice {
+  position: absolute; padding: 8px 14px; max-width: 90%;
+  left: 50%; transform: translateX(-50%); bottom: calc(var(--inset) + 84px);
+  width: max-content; background: var(--ink); color: var(--surface); border-radius: 12px;
+  font-size: .84375rem; z-index: 7; pointer-events: none;
+}
+.order-notice.higher { top: var(--under-head); bottom: auto }
+.selecting-mode .order-grip { visibility: hidden }
+.action-block[aria-busy] .order-grip { pointer-events: none; opacity: .6 }
+.order-band.moving { overflow-anchor: none }
+.order-band.moving::before {
+  content: ''; position: absolute; top: var(--opening); left: 0; right: 0; height: var(--space);
+  border-radius: 8px; box-sizing: border-box; background: #edf2e7;
+  border: 1px dashed var(--rim); pointer-events: none;
+}
+
+/* Keep the contact shadow still as a finger moves the paper. */
+@media (pointer: coarse) {
+  .plan-unit { transition-property: transform }
+  .plan-unit.lifted {
+    will-change: transform;
+    box-shadow: 0 0 0 4px #e2f0e7, 0 5px 0 1px #153f3717;
+    transition: none;
+  }
+  .order-band.moving::before {
+    border: none; box-shadow: inset 0 0 0 1px #cddbcf;
+  }
+}
+
+/* The boundary preview is a separate decision from picking up a row. */
+.goal-editor { padding-top: 6px; padding-bottom: 12px }
+.goal-editor p { margin: 6px 0 13px }
+.goal-options button {
+  display: grid; grid-template-columns: 30px minmax(0,1fr) 24px; gap: 7px; align-items: center;
+  width: 100%; min-height: 52px; padding: 10px 7px; text-align: left; line-height: 1.55; color: var(--muted);
+}
+.goal-options button.included { color: var(--deep); background: #eaf1e7 }
+.goal-options button[aria-pressed=true] {
+  color: var(--deep); font-weight: 600; background: var(--mist); box-shadow: inset 0 -2px var(--pine);
+}
+.goal-options button:disabled { opacity: 1; color: var(--muted) }
+.edge-number { text-align: center; font-size: .81rem; color: var(--water); font-weight: 550 }
+.edge-names { font-size: .966rem; overflow-wrap: anywhere }
+.edge-names > span { display: block }
+.edge-names small { display: block; font-size: .81rem; color: var(--muted); font-weight: 450; margin-top: 3px }
+.edge-mark {
+  display: grid; place-items: center; width: 19px; height: 19px; margin: auto;
+  border: 1px solid #72918f; border-radius: 50%; color: transparent;
+}
+.goal-options button:disabled .edge-mark { border-color: transparent }
+.goal-options [aria-pressed=true] .edge-mark { border-color: var(--pine); color: white; background: var(--pine) }
+.boundary-preview {
+  flex: none; border-top: 1px solid var(--line); padding: 12px var(--gutter) 0;
+  line-height: 1.6; max-height: 25vh; overflow-y: auto;
+}
+#edge-count { display: block; font-size: .97rem; font-weight: 600; color: var(--deep) }
+#edge-impact { font-size: .86rem; color: var(--muted); margin-top: 3px }
+#edge-impact.caution { color: var(--danger); font-weight: 550 }
+.panel-actions.goal-actions { border-top: none; padding-top: 12px }
+.goal-actions #setGoal { flex: 1.45 }
+.goal-actions #keepGoal, .goal-actions #setGoal { border-radius: 25px }
+@media (max-height: 440px) {
+  .boundary-preview { padding-top: 5px; max-height: 22vh }
+  .panel-actions.goal-actions { padding-top: 5px }
+}
+@media (max-width:359px) {
+  .plan-unit { grid-template-columns: 36px minmax(0,1fr) }
+  .order-grip, .order-static { margin-left: -10px }
+}

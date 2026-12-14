@@ -29,6 +29,19 @@ with tempfile.TemporaryDirectory() as d:
   result={'case':'A12-process-kill-while-AI-running','status':'PASS' if count==1 and job['retryable'] and code_cancel==200 and not row[1] and integrity=='ok' else 'FAIL','raw_count':count,'integrity':integrity,'job':job,'cancel_http':code_cancel,'cancel':cancel,'retry_http':code_retry,'retry':retry,'lease_remaining_seconds':round(remain,1),'note':'Real OS process killed after model starts; model stub never produces result before kill.'};print(json.dumps(result,ensure_ascii=False,indent=2));(out/'crash.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
  finally:
   for proc in (p,p2):
-   if proc and proc.poll() is None:proc.kill();proc.wait()
+   if not proc:continue
+   if proc.poll() is None:proc.kill()
+   proc.communicate(timeout=10)
+  # Windows can signal process exit just before the last mapped handle
+  # disappears. Only retry disposal of our own temporary lock, after both
+  # processes exited. Never retry the kill, the commands or their checks.
+  if os.name=='nt':
+   lock=db.with_name(db.name+'.server.lock')
+   end=time.monotonic()+2
+   while True:
+    try:lock.unlink(missing_ok=True);break
+    except PermissionError as e:
+     if e.winerror!=32 or time.monotonic()>=end:raise
+     time.sleep(.04)
 
 sys.exit(0 if result["status"]=="PASS" else 1)

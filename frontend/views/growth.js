@@ -1,13 +1,6 @@
 let growthEnter = false,
   growthOpen = new Set(),
   growthSelected = null;
-function growthData() {
-  return Array.from({length: 7}, (_, i) => {
-    const day = dateKey(i - 6);
-    const facts = businessSnapshot?.growth[day] || { p: null, a: null };
-    return { ...facts, date: day };
-  });
-}
 
 // The service awards milestones. The client supplies their names and illustrations only.
 const achievementSeries = [
@@ -59,7 +52,7 @@ const achievementSeries = [
 ];
 const achievementWords = {
   action: '每一步，都让自己的道路更清晰。',
-  bloom: '把计划里的事情，变成真实的结果。',
+  bloom: '记下这些恰好做完了的日子。',
   baseline: '重要的事情，正在一点点扎实推进。',
   restart: '重新开始之后，你也在慢慢找回自己的节奏。',
 };
@@ -77,26 +70,15 @@ function growthAwards() {
       (x) =>
         x.ruleVersion === 'r30.1' &&
         known.has(x.id) &&
-        typeof x.date === 'string' &&
+        typeof x.date === 'string' && /^\d{4}-\d\d-\d\d$/.test(x.date) &&
         x.date <= dateKey(0) &&
         Array.isArray(x.evidenceDates) &&
         typeof x.evidence === 'string',
     )
     .map((x) => ({ ...x, ...known.get(x.id), words: achievementWords[known.get(x.id).kind] }));
   return [...new Map(saved.map((x) => [x.id, x])).values()].sort(
-    (a, b) => b.date.localeCompare(a.date) || b.level - a.level || a.id.localeCompare(b.id),
-  );
-}
-// Only earned records appear in the collection. The empty header uses a neutral sprout.
-function growthCollection(awards) {
-  return (
-    achievementSeries
-      .map((s) => {
-        const entries = awards.filter((x) => x.kind === s.id).sort((a, b) => a.level - b.level);
-        if (!entries.length) return '';
-        return `<section class="collection-series"><h4>${s.name}<small>${entries.length} 枚</small></h4><div class="collection-shelf">${entries.map((x) => `<details class="collection-item"><summary aria-label="${esc(x.name)}，查看获得依据">${growthMedal(x.kind, x.level)}<span>${esc(x.name)}</span></summary><div class="collection-fact"><time>${esc(x.date)}</time><p>${esc(x.evidence)}</p><p>${esc(x.words)}</p></div></details>`).join('')}</div></section>`;
-      })
-      .join('') || '<p class="growth-empty">值得纪念的时刻，将慢慢收藏在这里。</p>'
+    (a, b) => b.date.localeCompare(a.date) ||
+      (a.kind === 'bloom') - (b.kind === 'bloom') || b.level - a.level || a.id.localeCompare(b.id),
   );
 }
 // Global feedback observes confirmed snapshots; no initial backfill, no duplicate animation in a session.
@@ -136,59 +118,6 @@ function syncAchievementFeedback() {
   clearTimeout(achievementTimer);
   achievementTimer = setTimeout(() => el.remove(), 5200);
 }
-// Botanical SVG uses asymmetric blades, vein branching, petioles, seeded variation and shared unit semantics.
-// R27 botanical grammar: stable date-seeded silhouettes, one leaf per completed unit.
-function growthPlant(x, i) {
-  const X = 25 + 50 * i,
-    base = 139,
-    a = x.a,
-    n = Number.isInteger(a) && a > 0 ? Math.min(a, 8) : 0,
-    delay = i * 42;
-  // Ornament, not botanical simulation: equal-area leaves, alternating visual rhythm.
-  const seed = Array.from(x.date || String(i)).reduce(
-      (v, c) => (v * 31 + c.charCodeAt(0)) >>> 0,
-      17,
-    ),
-    r = (k) => (((seed >>> ((k % 5) * 5)) + k * 67) % 101) / 100;
-  const h = 18 + n * 12.2,
-    bend = (i % 2 ? 1 : -1) * (2 + r(2) * 4),
-    side0 = seed % 2 ? 1 : -1,
-    offsets = [0, 0.18, -0.09, 0.12, -0.15, 0.07, -0.08, 0.11],
-    positions = Array.from({ length: n }, (_, k) => (k + 1 + offsets[(k + i) % 8]) / (n + 1));
-  const stemX = (t) => X + 4 * bend * t * (1 - t),
-    stemY = (t) => base - h * t;
-  let shape = '';
-  if (n) {
-    const tEnd = x.all === true ? 1 : positions[n - 1];
-    const top = stemY(tEnd),
-      endX = stemX(tEnd);
-    shape = `<path class="grow-stem" style="--delay:${delay}ms" pathLength="1" d="M${X} ${base} Q${X + 2 * bend * tEnd} ${(base + top) / 2} ${endX} ${top}" stroke="#557d64" stroke-width="1.55" fill="none" stroke-linecap="round"/>`;
-    const blades = [
-      'M0 0C2-7 10-13 19-12C16-4 8 2 0 0Z',
-      'M0 0C4-9 12-11 19-9C16-1 6 3 0 0Z',
-      'M0 0C1-8 9-12 18-14C18-5 9 3 0 0Z',
-    ];
-    for (let k = 0; k < n; k++) {
-      const t = positions[k],
-        xx = stemX(t),
-        yy = stemY(t),
-        side = side0 * (k % 2 ? -1 : 1),
-        angle = [-14, 7, -5, 15, -9, 3, 12, -11][(k + i * 2) % 8] + (x.goal ? 4 : 0),
-        scale = [0.94, 1.04, 0.98, 1.02][(k + i) % 4];
-      shape += `<g transform="translate(${xx.toFixed(2)} ${yy.toFixed(2)}) scale(${side * scale} ${scale}) rotate(${angle})"><g class="grow-leaf" data-action-leaf="${k}" style="--delay:${delay + 155 + k * 67}ms"><path d="${blades[(k + i) % 3]}" fill="${['#278069', '#82ad79', '#367665'][(k + i * 2) % 3]}"/></g></g>`;
-    }
-    if (x.all === true) {
-      shape += `<g transform="translate(${endX} ${top}) rotate(${i % 2 ? 12 : -8})"><g class="grow-leaf" style="--delay:${delay + 270 + n * 67}ms">${Array.from({ length: 5 }, (_, j) => `<path d="M0 0Q-7 -3 -5 -9Q-1 -12 3 -10Q8 -5 0 0Z" transform="rotate(${j * 72})" fill="${j % 2 ? '#f0a561' : '#dd7645'}"/>`).join('')}<circle r="2.6" fill="#f8f3df"/></g></g>`;
-    }
-  } else
-    shape =
-      a === 0
-        ? `<ellipse class="grow-leaf" style="--delay:${delay}ms" cx="${X}" cy="${base - 1}" rx="3.1" ry="1.6" fill="#b5a07b"/>`
-        : `<path d="M${X - 3} ${base - 1}h6" stroke="#b4b7ab" stroke-dasharray="1 2" stroke-linecap="round"/>`;
-  const d = date(i - 6),
-    monthChange = i > 0 && d.getDate() === 1;
-  return `<g class="plant-day${growthSelected === x.date ? ' active' : ''}" aria-pressed="${growthSelected === x.date}" data-grow-day="${i}" tabindex="0" role="button" aria-label="${dateLabel(i - 6)} ${a === null ? '无记录' : `实际完成 ${a} 个行动单元`}"><rect x="${X - 25}" y="0" width="50" height="166" fill="transparent"/><ellipse class="plant-select" cx="${X}" cy="${base + 1}" rx="17" ry="3.6" fill="#d8e2ce"/>${shape}<text x="${X}" y="158" font-size="${monthChange ? 10 : 12}" fill="${i === 6 ? '#115b4c' : '#4e635e'}" text-anchor="middle">${monthChange ? d.getMonth() + 1 + '月' : ''}${d.getDate()}日</text></g>`;
-}
 const reviewChoices = [
   ['period', '一段时间的行动与进展', '我想复盘最近一段时间的行动与进展。'],
   ['task', '一件事情的处理过程', '我想复盘一件事情的处理过程。'],
@@ -198,54 +127,83 @@ const reviewChoices = [
 function growthChat(refs, prompt, entry = null) {
   openChat(refs, prompt, entry);
 }
-function dayRecord(facts, index) {
-  const label = dateLabel(index - 6);
-  if (facts.a === null) return label + ' · 暂无行动记录';
-  const plan = facts.p === null ? '计划数未知' : '计划 ' + facts.p + ' 个';
-  return `${label} · 完成 ${facts.a} 个行动单元 · ${plan}`;
-}
-function selectGrowthDay(index) {
-  const facts = growthData()[index];
-  growthSelected = growthSelected === facts.date ? null : facts.date;
-  document.querySelectorAll('[data-grow-day]').forEach(el => {
-    const active = growthSelected !== null && +el.dataset.growDay === index;
-    el.classList.toggle('active', active);
-    el.setAttribute('aria-pressed', String(active));
-  });
-  const detail = $('#daydetail');
-  detail.hidden = growthSelected === null;
-  detail.textContent = detail.hidden ? '' : dayRecord(facts, index);
-}
-function garden(days) {
-  const index = days.findIndex(d => d.date === growthSelected);
-  const tallest = Math.min(8, Math.max(...days.map(d => d.a || 0)));
-  const top = Math.max(0, Math.min(57, 103 - tallest * 13));
-  const hasRecords = days.some(d => d.a > 0);
-  const animate = growthEnter;
-  growthEnter = false;
-  return `<section class="garden growth-garden${animate ? ' grow-enter' : ''}">
-    <div class="garden-title"><h2>最近七天</h2><time>${dateRange(-6,0)}</time></div>
-    <svg viewBox="0 ${top} 350 ${169 - top}" role="group" aria-label="最近七天的真实行动叶片">
-      <path d="M2 139Q44 137 88 139T175 139T263 139T348 139" fill="none" stroke="#88a79d"/>
-      ${days.map(growthPlant).join('')}
-    </svg>
-    <p id="daydetail" class="growth-detail" role="status"${index < 0 ? ' hidden' : ''}>${index < 0 ? '' : dayRecord(days[index], index)}</p>
-    <p class="garden-note">${hasRecords ? '每完成一个行动单元，长出一片叶子。' : '有了完成记录，这里就会长出叶子。'}</p>
-  </section>`;
-}
 
-function growthPanel(id, art, title, detail, content) {
-  return `<details class="disclosure growth-${id}" data-growth-panel="${id}"${growthOpen.has(id) ? ' open' : ''}>
-    <summary>
-      ${art}
-      <div class="summary-body"><h3>${esc(title)}</h3>${detail ? `<p>${esc(detail)}</p>` : ''}</div>
-      <span class="chev">${icon('down',18)}</span>
-    </summary>
+function moreGrowth(id, label, content, suffix = '') {
+  return `<details class="growth-more growth-${id}" data-growth-panel="${id}"${growthOpen.has(id) ? ' open' : ''}>
+    <summary>${esc(label)}${suffix}${icon('down',16)}</summary>
     <div class="growth-expanded">${content}</div>
   </details>`;
 }
 
+function collectionChapter(awards) {
+  const picked = awards.find(x=>x.id===currentPiece) || awards[0];
+  const shelf = awards.length < 2 ? '' :
+    `<div class="collection-rail" role="group" aria-label="已收藏的纪念">
+      ${awards.map(x=>keepsake(x,x.id===picked.id)).join('')}
+    </div>`;
+  return `<section class="anthology">
+    <h2>值得纪念</h2>
+    ${frontispiece(picked)}${shelf}
+  </section>`;
+}
+
+// A deliberate date selection also selects the subject of the invitation.
+// Never substitute a different date for an unrecorded or quiet day.
+function reviewStartingPoint() {
+  const days = growthData(growthReach).reverse();
+  const chosen = days.find(d => d.date === growthSelected);
+  for (const facts of (chosen ? [chosen] : days)) {
+    const unit = letterEntries(facts).reverse().find(u => u.actions.length && u.actions.length <= 30);
+    if (unit) return { date:facts.date, unit };
+  }
+  return null;
+}
+function lastStep(point) {
+  if (!point) {
+    const index = growthData(growthReach).findIndex(d => d.date === growthSelected);
+    return `<button class="begin-review" ${index >= 0 ? `data-revisit="${index}"` : 'data-revisit-week'}>
+      <span>${index >= 0 ? dateLabel(growthReach+index-6)+'，' : '这一周，'}有什么想和微步聊聊的？</span>
+      <strong>${icon('ai',19)}${index >= 0 ? '回看这一天' : '回看这一周'}</strong></button>`;
+  }
+  const label = point.unit.actions.map(a => a.title).join('、');
+  const when = dateLabel(offsetOf(point.date));
+  return `<button class="begin-review" data-review-last>
+     <small>${when} · 你完成了</small>
+    <span>${esc(label)}</span>
+    <em>这一步，有什么做法想留给下一次？</em>
+    <strong>${icon('ai',19)}回看这一步</strong>
+  </button>`;
+}
+function reedWash() {
+  return '<div class="river-reeds" aria-hidden="true"></div>';
+}
+function reflectionChapter() {
+  const labels = ['一段时间','一件事','身心状态','随心聊'];
+  const choices = reviewChoices.map(([key,label],i) =>
+    `<button class="growth-choice" data-review-kind="${key}" aria-label="复盘${label}">${labels[i]}</button>`).join('');
+  return `<section class="reflection-page">
+    ${reedWash()}${carrier()}
+    <h2>回看与反思</h2>
+    <div class="revisit-point">${lastStep(reviewStartingPoint())}</div>
+    <div class="review-choices" role="group" aria-label="其他复盘方式">${choices}</div>
+  </section>`;
+}
+function reviewStep(e) {
+  if (selection) return;
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.hasAttribute('data-revisit')) return reviewDate(dateKey(growthReach + +b.dataset.revisit - 6));
+  if (b.hasAttribute('data-revisit-week'))
+    return growthChat([], '我想回看'+weekLabel(growthReach)+'的行动。', {type:'review',kind:'period',
+      suggestedRange:{startDate:dateKey(growthReach-6),endDate:dateKey(growthReach)}});
+  const point = reviewStartingPoint();
+  if (!point || !b.hasAttribute('data-review-last')) return;
+  const refs = point.unit.actions.map(a => ({type:'action',id:a.id,label:a.title,
+    date:point.date,revision:businessSnapshot.revision}));
+  growthChat(refs,'我想复盘这一步，看看有哪些做法可以留到下一次。',{type:'review',kind:'task'});
+}
 function preferenceSource(pref) {
+  if (pref.confirmed && pref.source !== 'inferred') return '你已确认';
   switch (pref.source) {
     case 'user_stated': return '你说过';
     case 'user_confirmed': return '你已确认';
@@ -253,37 +211,60 @@ function preferenceSource(pref) {
     default: return '来源待核实';
   }
 }
+function knowledgeDate(value) {
+  const stamp = new Date(value);
+  if (!Number.isFinite(stamp.getTime())) return '';
+  try {
+    return new Intl.DateTimeFormat('zh-CN', {year:'numeric',month:'long',day:'numeric',
+      timeZone:businessSnapshot.raw.timeZone || 'Asia/Shanghai'}).format(stamp) + ' 更新';
+  } catch { return ''; }
+}
 function preferenceCard(pref) {
   const label = pref.title || pref.text || '';
-  return `<div class="growth-pref" ${ref(pref.id, label, 'preference')}>
-    <div class="preference-origin${pref.source === 'inferred' ? ' inference' : ''}">${preferenceSource(pref)}</div>
-    <h4>${esc(label)}</h4>
-    ${pref.evidence ? `<p>${esc(pref.evidence)}</p>` : ''}
-    ${pref.strategy ? `<small>个性化规划</small><p>${esc(pref.strategy)}</p>` : ''}
-    <button class="growth-pref-action" data-correct-pref="${esc(pref.id)}">纠正理解 ${icon('arrow', 15)}</button>
-  </div>`;
+  const manual = ['用户直接修改','用户直接编辑'].includes(pref.evidence);
+  const reason = pref.evidence && !manual ?
+    `<p class="preference-evidence"><span>这样理解的依据</span>${esc(pref.evidence)}</p>` : '';
+  return `<article class="growth-pref" ${ref(pref.id, label, 'preference')}>
+    <div class="pref-source">
+      <span class="preference-origin${pref.source === 'inferred' ? ' inference' : ''}">${preferenceSource(pref)}</span>
+    </div>
+    <h3>${esc(label)}</h3>
+    ${reason}
+    ${pref.strategy ? `<p class="preference-evidence"><span>规划时，微步会这样做</span>${esc(pref.strategy)}</p>` : ''}
+    <div class="knowledge-end">
+      ${pref.changedAt ? `<time>${esc(knowledgeDate(pref.changedAt))}</time>` : ''}
+      <button class="growth-pref-action" data-correct-pref="${esc(pref.id)}">${icon('edit',16)}纠正这条理解</button>
+    </div>
+  </article>`;
+}
+
+function knowledgeChapter(prefs) {
+  const leading = prefs.length ? preferenceCard(prefs[0]) :
+    '<p class="growth-empty">你可以告诉微步，哪些习惯对你很重要。以后，也可以随时改口。</p>';
+  const more = prefs.length > 1 ? moreGrowth('understand',`还有 ${prefs.length-1} 条理解`,
+    prefs.slice(1).map(preferenceCard).join('')) : '';
+  return `<section class="read-together"><h2>渐渐懂你</h2>
+    ${leading}${more}
+    <div class="growth-understand-actions">
+      <button class="growth-choice" id="growthDefine">${icon('add',16)}补充理解</button>
+      <button class="growth-choice" id="collaborationReflection">${icon('crossing',20)}微步自省</button>
+    </div>
+  </section>`;
 }
 
 function growth() {
-  const awards = growthAwards();
-  const top = awards[0];
-  const prefs = businessSnapshot.preferences;
-  const review = reviewChoices.map(([key, label]) => `
-    <button class="growth-choice" data-review-kind="${key}">${label}${icon('arrow', 16)}</button>`).join('');
-  const knowledge = `${prefs.map(preferenceCard).join('') || '<p class="growth-empty">暂无个人认知记录。</p>'}
-    <div class="growth-understand-actions">
-      <button type="button" class="growth-choice growth-define" id="growthDefine"><span>补充与纠正</span></button>
-      <button type="button" class="growth-choice growth-define" id="collaborationReflection"><span>微步自省</span></button>
-    </div>`;
+  if (!validReach(growthReach)) {
+    growthReach = 0;
+    growthSelected = null;
+  }
   return `<div class="growth-r25">
-    <header class="page-head growth-head">
-      <h1>生长</h1>
-      <button id="settings" class="settings-control" aria-label="设置">${icon('settings',23)}</button>
-    </header>
-    ${garden(growthData())}
-    ${growthPanel('award', growthMedal(top?.kind || 'default', top?.level || 1), '值得纪念',
-        top ? top.name + ' · ' + top.evidence : '成就会收藏在这里。', growthCollection(awards))}
-    ${growthPanel('review', icon('book',26), '回看与反思', '', review)}
-    ${growthPanel('understand', icon('growth',26), '渐渐懂你', prefs.length ? preferenceSource(prefs[0]) + ' · ' + prefs[0].title : '等我们慢慢了解彼此。', knowledge)}
+    <h1 class="sr-only">生长</h1>
+    <div class="river-cover">
+      ${garden(growthData(growthReach))}
+      <button id="settings" class="settings-control" aria-label="设置">${icon('settings',21)}</button>
+    </div>
+    ${collectionChapter(growthAwards())}
+    ${reflectionChapter()}
+    ${knowledgeChapter(businessSnapshot.preferences)}
   </div>`;
 }

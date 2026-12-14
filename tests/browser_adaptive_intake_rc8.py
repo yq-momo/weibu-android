@@ -30,7 +30,16 @@ def main():
      else:
       page.wait_for_function('(n)=>document.querySelectorAll("#messages .msg.assistant").length>=n',arg=index+1);page.locator('#send.is-processing').wait_for(state='detached')
      page.locator('#send.is-processing').wait_for(state='detached')
-    page.locator('#closeChat').click();page.evaluate('refreshBusiness()');page.locator('.task-info').filter(has_text='读喜欢的书').wait_for();page.locator('.task-info').filter(has_text='提交教育心理学作业').wait_for();assert '事项截止 今天 23:59' in page.locator('.task-info').filter(has_text='提交教育心理学作业').inner_text();assert page.locator('.today-events').filter(has_text='化学教学技能培训').count()==1
+    page.locator('#closeChat').click();page.evaluate('refreshBusiness()');page.locator('.task-info').filter(has_text='读喜欢的书').wait_for();page.locator('.task-info').filter(has_text='提交教育心理学作业').wait_for();assert '事项截止 今天 23:59' in page.locator('.task-info').filter(has_text='提交教育心理学作业').inner_text()
+    assert page.locator('.today-events,.event-info').count()==0
+    page.locator('[data-nav="plan"]').click()
+    # A view transition commits in its update callback. Verify the active
+    # destination and the visible event before checking cardinality and storage.
+    page.locator('[data-nav="plan"][aria-current="page"]').wait_for()
+    training=page.locator('.calendar-times .event').filter(has_text='化学教学技能培训')
+    training.wait_for(state='visible')
+    assert training.count()==1 and training.locator('time').inner_text()=='14:30–16:00'
+    assert page.locator('.calendar-times').filter(has_text='化学教学技能培训').count()==1
     b=GatewayBusiness(db);assert len(b.rows('SELECT * FROM actions'))==2;assert len(b.rows('SELECT * FROM calendar_events'))==1;b.c.close();assert len(calls)==3 and not errors,errors;print('PASS 3 scripted natural-language inputs -> actual chat transport, commands, SQLite, UI; calendar explicitly confirmed');browser.close()
   finally:server.shutdown();server.server_close()
 if __name__=='__main__':main()

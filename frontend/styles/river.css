@@ -1,0 +1,45 @@
+.river-scene { position: relative; overflow: hidden; isolation: isolate; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none }
+.paper-boat { position: absolute; transform: translate(-50%, -50%); pointer-events: none }
+.sail, .fold { display: block; pointer-events: none }
+.sail { position: relative }
+.sail::before {
+  content: ''; position: absolute; top: -2%; right: -21%; bottom: -6%; left: -21%;
+  background: radial-gradient(ellipse, rgb(255 199 83 / 52%), rgb(255 154 37 / 11%) 45%, transparent 68%);
+}
+.fold {
+  position: relative; padding-top: 100%;
+  background-image: url('@asset(folds.webp)'); background-size: 200% 200%; background-repeat: no-repeat;
+}
+.paper-boat.launched { z-index: 4 }
+.eddy {
+  position: absolute; z-index: 0; pointer-events: none;
+  width: 200px; height: 43px; margin: -21px 0 0 -100px; border-radius: 50%;
+  border: 1px solid #fff0b5;
+}
+.eddy::after {
+  content: ''; position: absolute; top: 19%; right: 12%; bottom: 19%; left: 12%;
+  border-radius: 50%; border-bottom: 1px solid #f4d89b; border-top: 1px solid #fff5cb;
+}
+
+.river-print, .river-air {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  pointer-events: none; user-select: none;
+}
+.landing .river-scene.painted, .garden .river-scene.painted { background-image: none }
+.river-air { z-index: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  .landing .river-scene.painted .paper-boat > .sail > .fold {
+    animation: river-drift 7.8s ease-in-out infinite alternate;
+  }
+  .landing .river-scene.painted .paper-boat:nth-child(2n) > .sail > .fold {
+    animation-delay: -3.4s; animation-duration: 6.3s;
+  }
+  .landing .river-scene.painted .paper-boat:nth-child(3n) > .sail > .fold { animation-delay: -6.1s }
+  .landing .river-scene.painted:not(.river-playing) .paper-boat > .sail > .fold {
+    animation-play-state: paused;
+  }
+}
+@keyframes river-drift {
+  from { transform: translateY(1px) rotate(.7deg) }
+  to { transform: translateY(-1.5px) rotate(-1.1deg) }
+}

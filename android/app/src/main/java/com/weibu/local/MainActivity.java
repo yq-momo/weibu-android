@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
   private WebView web;
   private FrameLayout root;
   private WebBackNavigation navigation;
+  private ChatDocuments chatDocuments;
   private ObjectAnimator startupMotion;
   private ImageView startupLeaf;
 
@@ -164,6 +165,8 @@ public class MainActivity extends Activity {
     web.addJavascriptInterface(navigation, "WeibuNavigation");
     web.addJavascriptInterface(feedbackFiles, "WeibuFiles");
     web.addJavascriptInterface(new PendingChat(getApplicationContext()), "WeibuPendingChat");
+    chatDocuments = new ChatDocuments(this, web, origin);
+    web.setWebChromeClient(chatDocuments);
     web.setWebViewClient(
         new WebViewClient() {
           @Override
@@ -249,6 +252,8 @@ public class MainActivity extends Activity {
   @Override
   protected void onActivityResult(int requestCode, int resultCode, Intent data) {
     super.onActivityResult(requestCode, resultCode, data);
+    if (requestCode == ChatDocuments.REQUEST && chatDocuments != null)
+      chatDocuments.onResult(resultCode, data);
     if (requestCode == FeedbackFiles.REQUEST) feedbackFiles.onResult(resultCode, data);
   }
 
@@ -258,6 +263,10 @@ public class MainActivity extends Activity {
   }
 
   private void destroyWeb() {
+    if (chatDocuments != null) {
+      chatDocuments.close();
+      chatDocuments = null;
+    }
     if (navigation != null) {
       navigation.detach();
       navigation = null;

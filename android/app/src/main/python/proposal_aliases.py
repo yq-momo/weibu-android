@@ -1,4 +1,4 @@
-"""Batch-local names for createItem/decompose. Validate inside the write transaction."""
+"""Batch-local names for a new item, a single action or a decomposition. Validate inside the write transaction."""
 
 from personalized import MAX_DECOMPOSE_ACTIONS
 
@@ -22,7 +22,7 @@ def check_aliases(connection, commands):
             if not isinstance(actions, list) or not 1 <= len(actions) <= MAX_DECOMPOSE_ACTIONS:
                 raise AliasError('invalid action list for alias')
             names.extend(action_slot(alias, i) for i in range(len(actions)))
-        elif command['type'] != 'createItem':
+        elif command['type'] not in ('createItem','createSingleAction'):
             raise AliasError('unsupported alias binding')
         for name in names:
             if name in keys:
@@ -49,6 +49,8 @@ def bind_result(aliases, command, result):
     alias = command['as']
     if command['type'] == 'createItem':
         aliases[alias] = result['itemId']
+    elif command['type'] == 'createSingleAction':
+        aliases[alias] = result['actionId']
     else:  # check_aliases restricts the other producer to decompose.
         aliases[alias] = None
         for index, action_id in enumerate(result['actionIds']):

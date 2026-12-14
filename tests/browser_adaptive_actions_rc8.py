@@ -31,7 +31,15 @@ def main():
     def card(id):return page.locator('.task').filter(has=page.locator('[data-edit="'+id+'"]'))
     assert card(ordinary).locator('.task-important').count()==0;assert card(ordinary).locator('.plan-card-meta').inner_text()=='45 分钟';card(ordinary).locator('summary').click();assert far in card(ordinary).inner_text();assert '事项截止' in card(ordinary).inner_text() and '行动截止' not in card(ordinary).inner_text();card(ordinary).locator('summary').click();print('PASS real DB: remote parent deadline hidden in list, preserved in detail')
     assert '事项截止 今天 23:59' in card(submit).locator('.task-important').inner_text();assert '行动截止' not in card(submit).inner_text();assert card(submit).locator('.plan-card-meta').count()==0;print('PASS real DB: hard item deadline labeled at correct scope; missing duration not invented')
-    assert page.locator('.today-events .event-info').filter(has_text='化学教学技能培训').locator('time').inner_text()=='14:30–16:00';assert page.locator('.today-events [data-check]').count()==0;assert page.locator('.task').count()==6;print('PASS real DB: fixed calendar event separate from six action checkmarks')
+    assert page.locator('.today-events, .event-info').count() == 0
+    assert page.locator('.task [data-check]').count() == 6
+    page.locator('[data-nav="plan"]').click()
+    assert page.locator('.calendar-times .event-info').filter(has_text='化学教学技能培训').locator('time').inner_text() == '14:30–16:00'
+    assert page.locator('.calendar-times [data-check]').count() == 0
+    page.locator('[data-nav="today"]').click()
+    page.locator('[data-nav="today"][aria-current="page"]').wait_for()
+    card(ordinary).wait_for(state='visible')
+    print('PASS real DB: fixed calendar event separate from six action checkmarks')
     assert card(read).locator('.task-important').count()==0;assert card(read).locator('.plan-card-criterion').count()==0;assert card(legacy).locator('.plan-card-title').inner_text().endswith('…');card(legacy).locator('summary').click();assert '原始标准不丢失。'*8 in card(legacy).inner_text();card(legacy).locator('summary').click();print('PASS real DB: optional fields and legacy long text')
     page.evaluate('document.querySelector("main").scrollTop=0');page.screenshot(path=str(out/'real-today-390.png'),animations='disabled')
     card(ordinary).locator('summary').click();card(ordinary).locator('[data-detail-edit]').click();page.locator('#editTitle').wait_for();page.locator('#editTitle').fill('完成第三章作业并订正');page.locator('#saveEdit').click();page.wait_for_function("document.querySelector('[data-edit=\"'+id+'\"]')?.textContent.includes('并订正')".replace("'+id+'",ordinary));check=GatewayBusiness(db);assert check.one('actions',ordinary)['title']=='完成第三章作业并订正';check.c.close();print('PASS real DB: expanded detail edit writes through existing business command')
@@ -47,7 +55,13 @@ def main():
     page.evaluate('(data)=>{applyBusiness(data);render()}',fixture);page.locator('[data-edit="'+stage+'"]').wait_for()
     assert '第三章复习 · 阶段截止 明天' in card(stage).locator('.task-important').inner_text();assert '行动截止' not in card(stage).inner_text();assert card(ordinary).locator('.task-important').count()==0
     assert '行动截止 今天 22:30' in card(submit).locator('.task-important').inner_text() and '事项截止 今天 23:59' in card(submit).locator('.task-important').inner_text();assert '紧急' in card(submit).locator('.plan-card-meta').inner_text();print('PASS fixture: distinct action/phase/item dates, near/far display, priority')
-    assert '地点 · 学院教务办公室' in card(collect).locator('.task-important').inner_text();assert '携带身份证' in card(collect).locator('.task-important').inner_text();assert '第三项必要条件' not in card(collect).locator('.task-important').inner_text();assert '另有 1 项必要条件' in card(collect).locator('.task-important').inner_text();assert '化学化工学院 302 室' in page.locator('.today-events').inner_text();print('PASS fixture: location and essential conditions are visible when relevant; fixed event location')
+    assert '地点 · 学院教务办公室' in card(collect).locator('.task-important').inner_text();assert '携带身份证' in card(collect).locator('.task-important').inner_text();assert '第三项必要条件' not in card(collect).locator('.task-important').inner_text();assert '另有 1 项必要条件' in card(collect).locator('.task-important').inner_text()
+    page.locator('[data-nav="plan"]').click()
+    assert '化学化工学院 302 室' in page.locator('.calendar-times').inner_text()
+    page.locator('[data-nav="today"]').click()
+    page.locator('[data-nav="today"][aria-current="page"]').wait_for()
+    card(ordinary).wait_for(state='visible')
+    print('PASS fixture: location and essential conditions are visible when relevant; fixed event location')
     page.wait_for_function("!document.querySelector('#toast').classList.contains('on')");page.evaluate('document.querySelector("main").scrollTop=0');page.screenshot(path=str(out/'contract-top-390.png'),animations='disabled');page.evaluate('document.querySelector("main").scrollTop=155');page.screenshot(path=str(out/'contract-today-390.png'),animations='disabled');card(collect).locator('summary').click();assert '第三项必要条件仅在详情展示' in card(collect).inner_text();card(collect).scroll_into_view_if_needed();page.wait_for_function("Math.abs(Number(document.querySelector('.vine-svg').getAttribute('viewBox').split(' ')[3])-document.querySelector('.todo-list').getBoundingClientRect().height)<2");page.screenshot(path=str(out/'contract-expanded-390.png'),animations='disabled');card(collect).locator('summary').click();page.set_viewport_size({'width':320,'height':640});page.evaluate('document.querySelector("main").scrollTop=0');assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.screenshot(path=str(out/'contract-320.png'),animations='disabled');print('PASS fixture: full context recoverable, 320px no horizontal page overflow');assert not errors,errors
     check=GatewayBusiness(db);assert check.one('actions',submit).get('actionDueAt') is None;assert check.one('actions',collect).get('location') is None;check.c.close();print('PASS fixture isolation: unsupported fields never written to real database');browser.close()
   finally:server.shutdown();server.server_close()

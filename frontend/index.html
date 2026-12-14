@@ -3,15 +3,20 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-    <meta name="theme-color" content="#faf9f4">
+    <meta name="theme-color" content="#fbf8f0">
     <title>微步</title>
     <style>
       <!-- include: styles/base.css -->
+      <!-- include: styles/river.css -->
       <!-- include: styles/actions.css -->
       <!-- include: styles/planning.css -->
+    <!-- include: styles/matrix.css -->
+      <!-- include: styles/order.css -->
       <!-- include: styles/growth.css -->
       <!-- include: styles/sheets.css -->
+      <!-- include: styles/letter.css -->
       <!-- include: styles/chat.css -->
+    <!-- include: styles/letters.css -->
     </style>
   </head>
   <body>
@@ -21,10 +26,13 @@
           <p>页面未能打开。请重新加载，或更新 Android 系统 WebView 或浏览器后再试。</p>
           <button class="text-button" onclick="location.reload()">重新加载</button>
         </div>
-      </div></main>
+      </div>
+      <section id="journey" class="page-root item-thread" aria-labelledby="journey-title" hidden></section>
+      </main>
       <div id="hint" class="selection-hint" hidden>
         <span role="status" id="selection-count"></span>
-        <button id="cancel-selection">取消选择</button>
+        <div id="picked" role="group" aria-label="已选引用"></div>
+        <button id="cancel-selection" aria-label="取消选择">取消</button>
       </div>
       <nav class="nav" id="nav" aria-label="主导航"></nav>
       <button id="fab" class="fab" aria-label="与微步聊聊，长按选择对象"></button>
@@ -47,12 +55,28 @@
       <!-- include: core/projection.js -->
       <!-- include: core/business.js -->
       <!-- include: views/actions.js -->
+      <!-- include: views/river.js -->
+      <!-- include: river/light.js -->
+      <!-- include: river/shore.js -->
+      <!-- include: river/current.js -->
+      <!-- include: river/sky.js -->
+      <!-- include: views/print.js -->
+      <!-- include: views/letter.js -->
       <!-- include: views/today.js -->
       <!-- include: views/planning.js -->
+      <!-- include: views/matrix.js -->
+      <!-- include: river/archive.js -->
+      <!-- include: river/week.js -->
+      <!-- include: river/marsh.js -->
       <!-- include: views/growth.js -->
       <!-- include: views/medals.js -->
       <!-- include: ui/navigation.js -->
+      <!-- include: ui/references.js -->
       <!-- include: ui/selection.js -->
+      <!-- include: ui/order.js -->
+      <!-- include: ui/goal.js -->
+      <!-- include: ui/trail.js -->
+      <!-- include: ui/matrix.js -->
       <!-- include: ui/page-events.js -->
       <!-- include: ui/sheets.js -->
       <!-- include: ui/editor.js -->
@@ -61,8 +85,12 @@
       <!-- include: views/model-settings.js -->
       <!-- include: views/settings.js -->
       <!-- include: chat/transport.js -->
+      <!-- include: chat/comparison.js -->
       <!-- include: chat/approvals.js -->
       <!-- include: chat/history.js -->
+      <!-- include: chat/threads.js -->
+      <!-- include: chat/files.js -->
+      <!-- include: chat/outbox.js -->
       <!-- include: chat/dialog.js -->
       <!-- include: boot.js -->
     </script>

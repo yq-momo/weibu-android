@@ -3,6 +3,8 @@
   if (!window.weibuData) return; // An unsupported browser leaves the startup notice in place.
   const MAX_MESSAGE_CODEPOINTS = 16000;
   const prefix = 'weibu-pending-chat-v1:';
+  state.conversationId = lastConversation();
+  let catalog = [], blockedConversation = null, requested = false;
   let history = [],
     pending = [],
     flushing = false,
@@ -53,11 +55,11 @@
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
     } catch {}
   }
-  async function json(path, p) {
+  async function json(path, p, headers) {
     const r = await fetch(
       path,
       p === undefined
-        ? {}
+        ? {headers}
         : {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -95,20 +97,76 @@
   function deliveryLabel(m, waitingForSetup) {
     if (m.local) return '已存本机，等待提交';
     if (m.status === 'running') return '正在处理';
-    if (m.error && m.errorCode !== 'unconfigured') return m.error;
-    if (chatReadOnly) return '已保存 · 离线体验不会回复';
+    if (m.attachments && ['request_rejected','response_format'].includes(m.errorCode))
+      return '已保存，未能处理。请核对模型与接口是否支持此附件，或取消后重发。';
+    if (m.error && m.errorCode !== 'unconfigured')
+      return m.errorCode === 'stale' ? m.error :
+        (m.status === 'retry' ? '已保存，等待重试' : '消息已保存') + ' · ' + m.error;
+    if (chatReadOnly) return '已保存消息 · 离线体验不会处理';
     if (waitingForSetup) return '已保存，等待配置 AI';
     return m.status === 'retry' ? '已保存，等待重试' : '已保存，等待处理';
   }
+  function receiptLabel(m) {
+    if (m.local || m.status !== 'succeeded' || !Array.isArray(m.appliedKinds)) return '';
+    const kinds = new Set(m.appliedKinds);
+    const labels = [
+      ['事项','item','stage'], ['行动','action'], ['规划','day','unit','membership','direction'],
+      ['日程','calendar'], ['个人认知','knowledge'], ['规则','rule'], ['设置','setting'],
+    ].filter(([, ...keys]) => keys.some(key => kinds.has(key))).map(([name]) => name);
+    return labels.length ? '已写入 · ' + labels.join('、') : '';
+  }
+  function printReceipt(label) {
+    const note = document.createElement('div');
+    note.dataset.queueMessage = '1';
+    note.className = 'business-receipt';
+    note.setAttribute('role','status');
+    note.innerHTML = icon('check',16);
+    note.append(document.createTextNode(label));
+    return note;
+  }
+  function waitingBoat() {
+    const toy = document.createElement('button');
+    toy.type = 'button';
+    toy.className = 'queue-wave';
+    toy.setAttribute('aria-label','拨动纸船');
+    toy.innerHTML = '<svg viewBox="0 0 42 28" aria-hidden="true"><g><path d="m8 10 8 2 5-7 5 7 8-2-5 10H13Z"/><path d="m14 12 7 2 7-2M13 20l8-6 8 6"/></g><path d="M4 22h34m-29 3h9m9 0h6"/></svg>';
+    toy.onclick = () => {
+      if (reducedMotion() || !toy.animate) return;
+      toy.getAnimations?.().forEach(a => a.cancel());
+      toy.animate([{transform:'none'}, {transform:'translateY(-9px) rotate(17deg)',offset:.29},
+        {transform:'translateY(1px) rotate(-6deg)',offset:.68}, {transform:'none'}],
+        {duration:680,easing:'ease-out'});
+      const wake = toy.querySelector('svg > path');
+      wake?.getAnimations?.().forEach(a => a.cancel());
+      wake?.animate?.([{transform:'scaleX(1)'}, {transform:'scaleX(1.7)',opacity:.2,offset:.45},
+        {transform:'scaleX(1)',opacity:1}], {duration:870,easing:'ease-out'});
+    };
+    return toy;
+  }
+  let dayFormat, dayZone;
+  function dayDivider(at, zone) {
+    const date = new Date(at);
+    if (!Number.isFinite(date.getTime())) return '';
+    try {
+      if (!dayFormat || dayZone !== zone) {
+        dayFormat = new Intl.DateTimeFormat('zh-CN', {
+          year:'numeric', month:'long', day:'numeric', timeZone:zone,
+        });
+        dayZone = zone;
+      }
+      return dayFormat.format(date);
+    } catch { return ''; }
+  }
   const viewing = new Set();
   function markVisible() {
+    const room = state.conversationId;
     const host = $('#messages');
-    if (!host || activeDialog !== 'chat' || document.hidden) return;
+    if (!host || activeDialog !== 'chat' || document.hidden || $('#sheet').dataset.panel) return;
     const bounds = host.getBoundingClientRect();
     const entries = [];
     const replies = new Map([...host.querySelectorAll('[data-queue-reply]')].map(node => [node.dataset.queueReply, node]));
     for (const m of history) {
-      if (!m.unread || viewing.has(m.jobId)) continue;
+      if (!sameConversation(m) || !m.unread || viewing.has(m.jobId)) continue;
       const node = replies.get(m.jobId);
       if (node) {
         const b = node.getBoundingClientRect();
@@ -124,6 +182,9 @@
             const m = history.find((y) => y.jobId === x.jobId && y.replyVersion === x.replyVersion);
             if (m) m.unread = false;
           }
+          if (state.conversationId !== room) return;
+          const current = catalog.find(t=>t.id===room);
+          if (current) current.unread=history.filter(m=>m.unread && sameConversation(m)).length;
           updateFab();
         })
         .catch(() => {})
@@ -132,13 +193,19 @@
   }
   function updateFab() {
     const fab = $('#fab');
-    if (fab)
-      fab.classList.toggle('wb-unread', activeDialog !== 'chat' && history.some((m) => m.unread));
+    if (fab) {
+      fab.classList.toggle('wb-unread', activeDialog !== 'chat' && (history.some((m) => m.unread) || catalog.some(t=>t.unread)));
+      if (!selection) fab.setAttribute('aria-label',chatButtonLabel(fab));
+    }
+  }
+  function shelf() {
+    drawConversations(catalog,pending,blockedConversation);
   }
   function draw(force = false) {
     updateFab();
     const host = $('#messages');
     if (!host || activeDialog !== 'chat') return;
+    shelf();
     const notice = $('#historyNotice');
     if (notice) {
       notice.hidden = !historyOffline && !outboxBlocked;
@@ -147,12 +214,14 @@
     }
     const confirmed = new Set(history.map((x) => x.requestId));
     const all = [
-      ...history,
+      ...history.filter(sameConversation),
       ...pending
-        .filter((x) => !confirmed.has(x.requestId) && !x.cancelled)
+        .filter((x) => sameConversation(x) && !confirmed.has(x.requestId) && !x.cancelled)
         .map((x) => ({ ...x, status: 'queued', local: true })),
     ];
-    const signature = JSON.stringify([businessSnapshot?.revision, chatReadOnly, all.map(({ unread, ...m }) => m)]);
+    const configure = $('#connectFromChat');
+    const canConfigure = !!configure && !configure.hidden && !chatReadOnly;
+    const signature = JSON.stringify([state.conversationId, businessSnapshot?.revision, chatReadOnly, canConfigure, catalog.some(t=>t.setup), all.map(({ unread, ...m }) => m)]);
     if (!force && signature === lastSignature && host.querySelector('[data-queue-message]')) {
       markVisible();
       return;
@@ -164,8 +233,19 @@
     const anchor = $('#approvalList');
     // The worker marks only the head of this FIFO as unconfigured. Later
     // rows in server history already have durable receipts, too.
-    const waitingForSetup = history.some(m => m.errorCode === 'unconfigured' && !m.hasReply);
+    const waitingForSetup = catalog.some(t=>t.setup) || history.some(m => m.errorCode === 'unconfigured' && !m.hasReply);
+    let prevDate = '';
     for (const m of all) {
+      const at = m.recordedAt || m.createdAt;
+      const date = at && dayDivider(at, businessSnapshot?.raw.timeZone || 'Asia/Shanghai');
+      if (date && date !== prevDate) {
+        const day = document.createElement('time');
+        day.className = 'chat-date';
+        day.dataset.queueMessage = '1';
+        day.textContent = date;
+        host.insertBefore(day,anchor);
+        prevDate = date;
+      }
       const user = document.createElement('div');
       user.className = 'msg user';
       user.dataset.queueMessage = '1';
@@ -178,15 +258,30 @@
         quote.title = labels.join(' · ');
         user.prepend(quote);
       }
+      if (m.attachments?.length) user.prepend(receivedFiles(m.attachments));
       host.insertBefore(user, anchor);
       if (['queued', 'retry', 'running'].includes(m.status) && !m.approval) {
         const status = document.createElement('div');
         status.dataset.queueMessage = '1';
+        if (m.jobId) status.dataset.waitingJob = m.jobId;
         status.className = 'queue-status' + (m.status === 'running' ? ' processing' : '');
+        status.dataset.phase = m.local ? 'local' : m.status;
+        if (m.error && !['unconfigured','stale'].includes(m.errorCode)) status.classList.add('interrupted');
         const label = deliveryLabel(m, waitingForSetup);
         status.setAttribute('aria-label', label);
-        status.innerHTML = glyph(m.status === 'running' ? 'run' : 'wait');
-        status.append(document.createTextNode(label));
+        if (m.status === 'running') status.append(waitingBoat());
+        else status.innerHTML = glyph('wait');
+        if (canConfigure && waitingForSetup && !m.local && m.status !== 'running' &&
+            (!m.error || m.errorCode === 'unconfigured')) {
+          const connect = document.createElement('button');
+          connect.type = 'button';
+          connect.className = 'queue-connect';
+          connect.setAttribute('aria-label', label + '，打开连接设置');
+          connect.textContent = label;
+          connect.insertAdjacentHTML('beforeend',icon('arrow',15));
+          connect.onclick = () => configure.click();
+          status.append(connect);
+        } else status.append(document.createTextNode(label));
         if (m.status !== 'running') {
           const cancel = document.createElement('button');
           cancel.type = 'button';
@@ -222,12 +317,28 @@
         reply.dataset.queueMessage = '1';
         reply.dataset.queueReply = m.jobId;
         reply.className = 'msg assistant';
-        reply.setAttribute('aria-label', 'AI 回复');
+        const notice = m.approval || m.status === 'cancelled';
+        reply.setAttribute('aria-label', notice ? '提案状态' : 'AI 回复');
+        reply.classList.toggle('proposal-notice',Boolean(notice));
         reply.textContent = m.reply;
+        // Keep the gateway's no-op suffix in its message, visually distinct
+        // from the applied-kinds receipt that only the change log can earn.
+        const suffix = '（系统回执：本次未修改业务数据。）';
+        if (!notice && m.status === 'succeeded' && !m.appliedKinds?.length &&
+            m.reply.endsWith('\n'+suffix)) {
+          reply.textContent = m.reply.slice(0,-suffix.length-1);
+          const aside = document.createElement('small');
+          aside.className = 'no-change';
+          aside.textContent = suffix;
+          reply.append(aside);
+        }
         host.insertBefore(reply, anchor);
       }
+      const receipt = receiptLabel(m);
+      if (receipt) host.insertBefore(printReceipt(receipt),anchor);
     }
-    if (force || near) host.scrollTop = host.scrollHeight;
+    reconcileDelivery(host);
+    if (force || near) showChatEnd(host);
     else host.scrollTop = oldTop;
     host.onscroll = markVisible;
     requestAnimationFrame(markVisible);
@@ -242,18 +353,18 @@
         const m = pending[0];
         localBusy = m.requestId;
         try {
-          const r = await json(m.cancelled ? '/api/chat-cancel-outbox' : '/api/chat-submit', {
-            text: m.text,
-            requestId: m.requestId,
-            refs: m.refs,
-            context: m.context,
-          });
+          const payload = outboxRequest(m);
+          const route = payload.attachments
+            ? (m.cancelled ? '/api/chat-parcel-cancel' : '/api/chat-parcel')
+            : (m.cancelled ? '/api/chat-cancel-outbox' : '/api/chat-submit');
+          const r = await json(route,payload);
           if (!r.persisted) { outboxBlocked = true; break; }
           if (!m.cancelled && !r.configured && !r.productFeedback) {
             lastToast.set(r.jobId, 'unconfigured');
-            if (!chatReadOnly) toast('尚未配置 AI');
+            if (!chatReadOnly && activeDialog !== 'chat') toast('尚未配置 AI');
           }
           if (!remove(m.requestId)) break;
+          if (m.parts) discardFileParts(m.requestId);
           load();
         } catch {
           outboxBlocked = true;
@@ -267,14 +378,28 @@
     }
   }
   function poll(force = false) {
-    if (polling) return polling;
-    polling = refreshQueue(force).finally(() => { polling = null; });
+    if (polling) {
+      if (force) requested = true;
+      return polling;
+    }
+    polling = (async () => {
+      do {
+        requested = false;
+        await refreshQueue(force);
+        force = true;
+      } while (requested);
+    })().finally(() => { polling = null; });
     return polling;
   }
   async function refreshQueue(force) {
     try {
       await flush();
-      const data = await json('/api/chat-history');
+      const room = state.conversationId;
+      const data = await json('/api/chat-history',undefined,
+        {'X-Weibu-Conversation':encodeURIComponent(room)});
+      if (state.conversationId !== room) { requested=true; return; }
+      catalog=data.threads || [];
+      blockedConversation=data.blockingThread || null;
       historyOffline = false;
       history = data.messages;
       for (const m of history) {
@@ -298,7 +423,8 @@
   window.WeibuQueueUI = {
     draw,
     poll,
-    send(m) {
+    shelf,
+    send(m,files = []) {
       const count = Array.from(m.text).length,
         error = $('#chatError');
       if (count > MAX_MESSAGE_CODEPOINTS) {
@@ -312,6 +438,15 @@
         error.hidden = true;
         error.textContent = '';
       }
+      if (files.length) {
+        if (/^\s*(?:关于微步[，,]\s*我想反馈|关于微步[，,]\s*反馈|微步使用建议|微步产品反馈)/.test(m.text) ||
+            m.context.entry?.type==='product_feedback') {
+          error.textContent='使用建议只保存文字，请先移除附件。';
+          error.hidden=false;
+          return false;
+        }
+        m.attachments=files.map(({name,type,size})=>({name,type,size}));
+      }
       m.createdAt = Date.now();
       m.context.sentAt = new Date(m.createdAt).toISOString();
       if (new TextEncoder().encode(JSON.stringify(m)).length > 200000) {
@@ -321,15 +456,19 @@
         }
         return false;
       }
-      if (!store(m)) {
-        toast('本机保存失败');
+      if (!storeFileParts(m,files) || !store(m)) {
+        if (files.length) discardFileParts(m.requestId);
+        if (files.length && error) {
+          error.textContent = '本机空间不足或无法保存附件。消息尚未发送，草稿仍在。';
+          error.hidden = false;
+        } else toast('本机保存失败');
         return false;
       }
       load();
       draw(true);
-      const known = history.find((x) => x.error && x.errorCode !== 'stale');
-      if (known && !(chatReadOnly && known.errorCode === 'unconfigured')) toast(known.error);
-      flush().then(() => poll());
+      const known = history.find((x) => sameConversation(x) && x.error && x.errorCode !== 'stale');
+      if (known && known.errorCode !== 'unconfigured') toast(known.error);
+      flush().then(() => poll(true));
       return true;
     },
   };
