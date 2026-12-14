@@ -30,6 +30,15 @@
 | WB-CORE-001 | 手动和 AI 指令混淆、追踪触发器缺失 → 单独检查接口集合与模型说明，验证事项创建前、创建后、挂起后三个版本 | `tests/test_engineering_contracts.py` |
 | WB-PREVIEW-006 | 整合分支不能被选择 → 仅接受合法分支及其精确 SHA 对应的最近成功 push 运行 | `tests/test_preview_sync.py` |
 
+## 正式版更新与记录保护
+
+| ID | 可复现操作和预期 | 自动执行入口 |
+|---|---|---|
+| WB-UPDATE-001 | 前台复查限频。重开记住自动检查开关和跳过的版本。下一版单独提醒。关闭自动检查后手动检查仍可用 | `test_app_update.py`、`browser_app_update.py` |
+| WB-UPDATE-002 | 发布被撤回、签名不符、下载中断或 APK 被改动时，不交给安装器。只使用固定仓库的版本文件 | `test_app_update.py`、`browser_app_update.py` |
+| WB-UPDATE-003 | v0.10 旧库保留行动、聊天、权限、反馈和重复提交回执。连续升级保留最近的副本，重启不覆盖它。WAL、空间不足、错误改写和中断均须保留原库 | `test_upgrade_guard.py`、`test_mind_upgrade.py` |
+| WB-UPDATE-004 | 发布包使用已核对的提交、包名、版本、证书、大小和摘要。签名后内容变动不能生成交付目录 | `test_app_update.py`、`test_release.py` |
+
 ## 新增缺陷模板（复制后填充）
 - ID / 问题标题：
 - 来源、实际测试 SHA、环境（Web/Android/模拟模型/真实模型）：

@@ -12,7 +12,7 @@ AREAS = {
     "knowledge": "test_knowledge_navigation test_development_skills test_health",
     "delivery": "test_preview_sync test_preview_infrastructure test_android_mirror test_quality test_delivery test_release",
     "android": "test_android_startup test_android_mirror test_offline_preview test_seed_integrity",
-    "recovery": "test_recovery",
+    "recovery": "test_recovery test_upgrade_guard",
     "preview": "test_preview_infrastructure test_offline_preview test_seed_integrity",
     "writers": "test_gateway_rc1 test_read_consistency test_chat_writer_boundary test_recovery "
                "test_attempt_settlement test_proposal_aliases test_rc8_business",
@@ -23,7 +23,7 @@ AREAS = {
     "permissions": "test_permissions_rc6 test_chat_writer_boundary browser_permissions_rc6",
     "planning": "test_week_reads_r1 browser_adaptive_actions_rc8 browser_experience_rc8 browser_week",
     "growth": "test_rc5_progress_growth test_reflection_skill browser_reflection_rc8",
-    "feedback": "test_release_feedback_rc7 test_release browser_release_feedback_rc7",
+    "feedback": "test_release_feedback_rc7 test_release test_app_update browser_release_feedback_rc7 browser_app_update",
     "page": "test_page_assets http-320x640",
 }
 
@@ -35,7 +35,8 @@ FEATURES = {
     "permissions": "permissions",
     "planning": "week_reads actions today planning editor",
     "growth": "growth medals reflection reflection_skill review",
-    "feedback": "feedback release_info",
+    "feedback": "feedback release_info app_update update",
+    "recovery": "upgrade_guard",
 }
 
 

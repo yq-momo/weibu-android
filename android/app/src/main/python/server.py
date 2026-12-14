@@ -16,6 +16,7 @@ import mind_controls
 import mind_calendar
 import mind_materials
 import mind_reference
+import upgrade_guard
 
 DIRECT={'createSingleAction','editItem','deleteAction','replaceActions','deleteItem','capture','editAction','complete','undoComplete','setTargetIntensity','createItem','createAction','createCalendar','editCalendar','cancelCalendar','setKnowledge','retireKnowledge','setMethod','decompose','schedule','unschedule','moveUnit','reorderPlan','suspend','resume','setItemScope','recordFeedback'}
 class LocalServer(ThreadingHTTPServer):
@@ -189,7 +190,12 @@ class Handler(BaseHTTPRequestHandler):
    finally:b.c.close()
   elif u.path=='/api/product-feedback':self.reply(200,{'records':feedback_rows(self.server.db)})
   elif u.path=='/api/product-feedback-export':self.reply(200,export_feedback(self.server.db))
-  elif u.path=='/api/version':self.reply(200,{**self.server.version,'channelConfigured':bool(self.server.release_channel)})
+  elif u.path=='/api/version':
+   result={**self.server.version,'channelConfigured':bool(self.server.release_channel)}
+   if self.server.updates:
+    result['update']=self.server.updates.state()
+    result['backup']=(self.server.db.parent/'upgrade'/upgrade_guard.SNAPSHOT).is_file()
+   self.reply(200,result)
   elif u.path=='/api/model-config':
    with self.server.config_lock:
     c=self.server.config
@@ -221,7 +227,12 @@ class Handler(BaseHTTPRequestHandler):
    if self.path=='/api/product-feedback':return self.reply(200,{'ok':True,'record':record_feedback(self.server.db,p,self.server.version)})
    if self.path=='/api/version-check':
     if p:raise ValueError('invalid version request')
+    if self.server.updates:return self.reply(200,self.server.updates.action({'action':'check'}))
     return self.reply(200,check_update(self.server.version,self.server.release_channel))
+   if self.path=='/api/update':
+    if not self.server.updates:return self.reply(403,{'error':'disabled'})
+    try:return self.reply(200,self.server.updates.action(p))
+    except OSError:return self.reply(503,{'error':'无法保存更新设置'})
    if self.path=='/api/mind-reference':
     b=GatewayBusiness(self.server.db)
     return self.reply(200,{'ok':True,'estimate':mind_reference.detail(b,p)})
@@ -317,14 +328,22 @@ def _bind_loopback(port):
  raise OSError('No browser-compatible loopback port allocated')
 
 
-def make_server(db,port=0,model=None,config_path=None,html_path=None,version_name=VERSION_NAME,version_code=VERSION_CODE,release_channel=None):
+def _setup_database(db):
+ init_db(db);init_feedback(db);init_queue(db)
+
+def make_server(db,port=0,model=None,config_path=None,html_path=None,version_name=VERSION_NAME,version_code=VERSION_CODE,release_channel='',*,android_fresh=None,updates=None):
  owner=lock_database(db)
  try:
-  init_db(db);init_feedback(db);init_queue(db);s=_bind_loopback(port);s.owner_lock=owner
+  if android_fresh is None:
+   _setup_database(db)
+  else:
+   upgrade_guard.initialize(db,int(version_code),_setup_database,fresh=android_fresh)
+  s=_bind_loopback(port);s.owner_lock=owner
  except BaseException:
   owner.close();raise
  s.db=Path(db).resolve();s.token=secrets.token_urlsafe(32);s.config_lock=threading.Lock();s.config_generation=0;s.config_path=Path(config_path) if config_path else None;s.config={};s.config_error=False;s.model=model;s.html_path=Path(html_path) if html_path else None
- s.version={'versionName':version_name,'versionCode':int(version_code)};s.release_channel=channel_from_file(ROOT/'release-channel.json') if release_channel is None else release_channel
+ s.version={'versionName':version_name,'versionCode':int(version_code)};s.release_channel=release_channel or ''
+ s.updates=updates
  if s.config_path and s.config_path.exists():
   try:
    c=json.loads(s.config_path.read_text());m=Model(**c);s.config=c;s.model=m
@@ -333,10 +352,28 @@ def make_server(db,port=0,model=None,config_path=None,html_path=None,version_nam
    s.config={};s.model=None;s.config_error=True
  s.reflections=Reflections(s);s.worker=Worker(s);s.worker.thread.start();return s
 _android_server=None
-def start_local(db,config_path,html_path,version_name=VERSION_NAME,version_code=VERSION_CODE,channel_path=None):
+
+def install_candidate():
+ if _android_server and _android_server.updates:
+  info=_android_server.updates.install_info()
+  if info:return json.dumps(info)
+ return ''
+
+def start_local(db,config_path,html_path,version_name=VERSION_NAME,version_code=VERSION_CODE,channel_path=None,
+                fresh=False,certificate='',sdk=0,cache_dir=None):
  global _android_server
  if _android_server is None:
-  _android_server=make_server(db,config_path=config_path,html_path=html_path,version_name=version_name,version_code=version_code,release_channel=channel_from_file(channel_path) if channel_path else '');threading.Thread(target=_android_server.serve_forever,daemon=True).start();_android_server.reflections.start()
+  channel=channel_from_file(channel_path) if certificate and channel_path else ''
+  updates=None
+  if channel and cache_dir:
+   from app_update import Updates, FEED
+   if channel==FEED:
+    updates=Updates(channel,int(version_code),certificate,int(sdk),Path(db).parent,Path(cache_dir))
+   else:channel=''
+  _android_server=make_server(db,config_path=config_path,html_path=html_path,version_name=version_name,
+                             version_code=version_code,release_channel=channel,android_fresh=bool(fresh),updates=updates)
+  threading.Thread(target=_android_server.serve_forever,daemon=True).start()
+  _android_server.reflections.start()
  s=_android_server;return 'http://127.0.0.1:%d/?session=%s'%(s.server_port,s.token)
 if __name__=='__main__':
  p=argparse.ArgumentParser();p.add_argument('--db',required=True);p.add_argument('--port',type=int,default=8765);p.add_argument('--config');a=p.parse_args();s=make_server(a.db,a.port,config_path=a.config);print('http://127.0.0.1:%d/?session=%s'%(s.server_port,s.token),flush=True);s.reflections.start();s.serve_forever()

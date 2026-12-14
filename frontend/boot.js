@@ -17,6 +17,7 @@ if (!CSS.supports('selector(:focus-visible)')) {
 }
 render();
 refreshBusiness();
+startUpdateChecks();
 
 function syncFloatingLayout() {
   const n = document.getElementById('nav');

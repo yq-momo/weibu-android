@@ -2727,6 +2727,46 @@ button.primary, .strength-options button[aria-pressed=true], .duration-options b
   .study-count { margin-top: 0 }
 }
 
+      .update-notice {
+  display: flex; align-items: center; flex: none; background: var(--mist); color: var(--deep);
+  border-top: 1px solid var(--rim); padding: 3px var(--gutter); gap: 6px; z-index: 6;
+}
+.update-notice button {
+  min-height: 44px; font-size: .9rem; font-weight: 600;
+  display: flex; gap: 8px; align-items: center; border-radius: 9px; padding: 4px;
+}
+.update-notice button:first-child { flex: 1; text-align: left; overflow-wrap: anywhere }
+.update-notice button:last-child { flex: none; color: var(--muted); font-weight: 400 }
+.update-found .settings-control::after, .update-found [data-nav="growth"] .glyph::after {
+  content: ""; width: 8px; height: 8px; border: 2px solid var(--surface); position: absolute;
+  background: var(--sun); border-radius: 50%; right: 4px; top: 4px;
+}
+.update-found [data-nav="growth"] .glyph { position: relative }
+.update-found [data-nav="growth"] .glyph::after { top: -3px; right: -6px }
+.update-panel .version-mark { display: flex; align-items: center; gap: 14px; margin: 3px 0 14px }
+.version-mark > span {
+  background: var(--mist); color: var(--pine); display: grid; place-items: center;
+  width: 50px; height: 50px; border-radius: 50%; flex: none;
+}
+.version-mark h3 { font-size: 1.28rem; letter-spacing: .05em; font-family: var(--song) }
+.version-mark p { margin: 2px 0 0; font-size: .84rem; font-variant-numeric: tabular-nums }
+.update-panel #updateStatus { color: var(--pine); font-weight: 600 }
+.update-panel #updateResult {
+  border-top: 1px solid var(--rim); padding: 15px 0 8px; margin-top: 14px;
+}
+.update-panel #releaseNotes { color: var(--ink); white-space: pre-wrap; max-height: 32vh; overflow: auto }
+.update-panel .automatic {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; padding: 16px 0 4px; margin-top: 14px; border-top: 1px solid var(--line);
+}
+.automatic input { width: 22px; height: 22px; flex: none; accent-color: var(--pine) }
+.update-panel small { display: block; line-height: 1.65; color: var(--muted) }
+.update-panel .panel-actions { flex-wrap: wrap }
+.update-panel .panel-actions button { min-width: 5.5em }
+.update-panel progress { display: block; width: 100%; height: 8px; accent-color: var(--pine); margin: 12px 0 }
+.update-panel #checkUpdate { display: flex; width: 100%; margin: 12px 0 0 }
+.update-panel .safety { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 14px; font-size: .83rem }
+
     </style>
   </head>
   <body>
@@ -9471,6 +9511,7 @@ function productFeedback(returnTo = settings) {
   loadFeedback();
 }
 function versionSettings() {
+  if (window.WeibuUpdates) return updateSettings();
   openSheet(
     '版本检查与更新',
     `<div class="panelbody"><p id="currentVersion">正在读取安装版本…</p><p id="updateStatus" role="status" aria-live="polite"></p><button id="checkUpdate" class="primary" disabled>检查更新</button><div id="updateResult"></div><p>更新需使用原发布者提供的 APK。保持相同应用 ID、签名及递增版本号，才能保留现有安装数据。请勿为了更新卸载旧版。</p></div><div class="panel-actions"><button id="back">返回</button></div>`,
@@ -9527,6 +9568,193 @@ function versionSettings() {
       btn.disabled = false;
     }
   };
+}
+
+      // The direct APK is the only build with this native capability.
+let updateState = null;
+let updateNoticeCode = 0;
+let updateRefresh = null;
+
+function updateDetail() {
+  if (!updateState) return '';
+  if (updateState.ready) return '待安装';
+  if (updateState.busy === 'download') return '正在下载';
+  return updateState.status === 'available' ? '有新版' : '';
+}
+
+function showUpdateState(next) {
+  updateState = next;
+  const row = $('[data-set="version"] small');
+  if (row) row.textContent = updateDetail();
+  const available = Boolean(next.notify && next.status === 'available');
+  $('#app').classList.toggle('update-found', available);
+  const growth = $('[data-nav="growth"]');
+  if (growth) {
+    if (available) growth.setAttribute('aria-label', '生长，设置里有新版');
+    else growth.removeAttribute('aria-label');
+  }
+  const prior = $('#updateNotice');
+  if (!available || activeDialog || selection || document.hidden || next.busy) {
+    prior?.remove();
+    return;
+  }
+  if (updateNoticeCode === next.versionCode) return;
+  prior?.remove();
+  const notice = document.createElement('aside');
+  notice.className = 'update-notice';
+  notice.id = 'updateNotice';
+  notice.setAttribute('aria-label', '版本提醒');
+  notice.innerHTML = `<button id="viewUpdate">${icon('update', 19)}<span role="status"></span>${icon('right', 15)}</button>
+    <button id="laterUpdate">稍后</button>`;
+  notice.querySelector('span').textContent = next.ready ? '新版已下载，查看安装' : '微步有新版，查看更新';
+  notice.querySelector('#viewUpdate').onclick = () => {
+    notice.remove();
+    if (!activeDialog && !selection) updateSettings();
+  };
+  notice.querySelector('#laterUpdate').onclick = () => notice.remove();
+  $('#nav').before(notice);
+  updateNoticeCode = next.versionCode;
+  setTimeout(() => notice.remove(), 18000);
+}
+
+async function updateRequest(action, options = {}) {
+  const response = await fetch('/api/update', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action, ...options}),
+  });
+  if (!response.ok) throw Error('更新操作未完成');
+  const next = await response.json();
+  showUpdateState(next);
+  return next;
+}
+
+function startUpdateChecks() {
+  if (!window.WeibuUpdates) return;
+  const resume = async () => {
+    if (document.hidden || updateRefresh) return;
+    // Foreground events can repeat. The service persists the actual check time and opt-out.
+    try {
+      updateRefresh = updateRequest('resume');
+      await updateRefresh;
+    } catch {
+      // Failed update discovery must not interrupt local work or edit the current sheet.
+    } finally {
+      updateRefresh = null;
+    }
+  };
+  document.addEventListener('visibilitychange', resume);
+  window.addEventListener('online', resume);
+  setInterval(resume, 15 * 60 * 1000);
+  setTimeout(resume, 900);
+}
+
+function updateSettings() {
+  $('#updateNotice')?.remove();
+  openSheet('版本检查与更新', `<div class="panelbody update-panel">
+    <div class="version-mark"><span>${icon('update', 27)}</span>
+      <div><h3>微步 · 轻舟</h3><p id="currentVersion">正在读取安装版本…</p></div></div>
+    <p id="updateStatus" role="status" aria-live="polite"></p>
+    <section id="updateResult" hidden>
+      <strong id="newVersion"></strong><p id="releaseNotes"></p>
+      <small id="updateSize"></small>
+      <progress id="downloadProgress" aria-label="下载进度" hidden></progress>
+      <div class="panel-actions">
+        <button id="skipUpdate">跳过本版</button><button id="getUpdate" class="primary">下载新版</button>
+      </div>
+    </section>
+    <button id="checkUpdate" disabled>检查更新</button>
+    <label class="automatic" for="automaticUpdates">自动检查更新
+      <input type="checkbox" id="automaticUpdates" disabled></label>
+    <small>使用微步时，最多每 6 小时向 GitHub 检查一次新版。不会上传任务、聊天或模型配置。下载和安装都由你确认。</small>
+    <p class="safety">同一正式版可直接更新。升级前会在本机留一份数据库副本。请勿卸载或清除数据。</p>
+    <small id="snapshotInfo"></small>
+    </div><div class="panel-actions"><button id="back">返回</button></div>`, 'settings');
+  const current = $('#currentVersion'), status = $('#updateStatus'), card = $('#updateResult'),
+    check = $('#checkUpdate'), automatic = $('#automaticUpdates'), primary = $('#getUpdate'),
+    skip = $('#skipUpdate'), progress = $('#downloadProgress'), snapshot = $('#snapshotInfo');
+  $('#back').onclick = settings;
+  let next, poll, revision = 0;
+
+  function paint(value) {
+    if (!current.isConnected) return;
+    next = value;
+    const down = value.busy === 'download';
+    automatic.disabled = check.disabled = !!value.busy;
+    automatic.checked = value.automatic;
+    status.textContent = ({check:'正在检查新版本…',download:'正在下载安装包…',verify:'正在复核版本…'})[value.busy] || value.message;
+    card.hidden = value.status !== 'available';
+    if (!card.hidden) {
+      $('#newVersion').textContent = '新版本 ' + value.versionName;
+      $('#releaseNotes').textContent = value.notes;
+      $('#updateSize').textContent = (value.apkBytes / 1048576).toFixed(1) + ' MB' +
+        (down ? ' · ' + Math.min(100, Math.floor(100 * value.received / value.apkBytes)) + '%' : '');
+      progress.hidden = !down;
+      progress.max = value.apkBytes;
+      progress.value = value.received;
+      primary.disabled = !!value.busy && !down;
+      primary.textContent = down ? '取消下载' : value.ready ? '确认安装' : '下载新版';
+      skip.hidden = !!value.busy || value.ready || !value.notify;
+    }
+    clearTimeout(poll);
+    if (value.busy) poll = setTimeout(load, 650);
+  }
+
+  async function load() {
+    if (!current.isConnected) return;
+    const seq = ++revision;
+    try {
+      const r = await fetch('/api/version');
+      if (!r.ok) throw Error();
+      const v = await r.json();
+      if (!current.isConnected || revision !== seq) return;
+      current.textContent = '当前版本 ' + v.versionName + '（' + v.versionCode + '）';
+      if (!v.update) {
+        status.textContent = '未能确认正式更新渠道。请保留当前应用，联系发布者。';
+        return;
+      }
+      snapshot.textContent = v.backup ? '已保留上次更新前的本机数据库副本。' : '';
+      showUpdateState(v.update);
+      paint(v.update);
+    } catch {
+      if (current.isConnected) status.textContent = '暂时无法读取更新状态，请重新打开。';
+    }
+  }
+
+  async function act(kind, options) {
+    if (!next || !current.isConnected) return;
+    ++revision;
+    clearTimeout(poll);
+    automatic.disabled = primary.disabled = skip.disabled = check.disabled = true;
+    if (kind === 'check') status.textContent = '正在检查发布渠道…';
+    if (kind === 'download') {
+      status.textContent = '正在核对下载版本…';
+      poll = setTimeout(load, 500);
+    }
+    try {
+      const value = await updateRequest(kind, options);
+      ++revision;
+      skip.disabled = false;
+      paint(value);
+      if (kind === 'skip' && current.isConnected && !value.notify) {
+        status.textContent = '本版不再提醒，仍可手动下载。';
+      }
+    } catch {
+      if (!current.isConnected) return;
+      await load();
+      status.textContent = '操作未完成，请稍后重试。';
+      skip.disabled = false;
+    }
+  }
+  automatic.onchange = () => act('automatic', {enabled:automatic.checked});
+  check.onclick = () => act('check');
+  skip.onclick = () => act('skip', {code:next.versionCode});
+  primary.onclick = () => {
+    if (next.busy === 'download') return act('cancel');
+    if (!next.ready) return act('download', {code:next.versionCode});
+    window.WeibuUpdates.installDownloaded();
+    paint({...next, busy:'verify'});
+  };
+  load();
 }
 
       function modelField(id, label, type, placeholder, hint) {
@@ -10387,7 +10615,7 @@ function openPreferenceStudy() {
     ['connection', 'link', 'AI 连接', '读取中…', modelSettings],
     ['permissions', 'shield', 'AI 权限', '自主与确认', permissionSettings],
     ['feedback', 'feedback', '微步使用建议', '查看与导出', () => productFeedback()],
-    ['version', 'update', '版本检查与更新', '', versionSettings],
+    ['version', 'update', '版本检查与更新', updateDetail(), versionSettings],
     ['data', 'database', '数据管理', '本机数据', dataSettings],
   ];
   openSheet('设置', `<div class="panelbody settings-list">
@@ -10487,7 +10715,9 @@ function dataSettings() {
     <p>统计包含已完成的记录。</p>
     <p>${window.WeibuFiles
       ? '微步将记录保存在本机。卸载应用或清除应用数据会丢失本地记录。'
-      : '网页里的记录保存在运行微步的服务中。临时预览结束后，记录可能被清除。'}当前版本尚未开放完整备份与导入。</p>
+      : '网页里的记录保存在运行微步的服务中。临时预览结束后，记录可能被清除。'}${window.WeibuUpdates
+      ? '升级时只在本机保留最近一次更新前的数据库副本。该副本不能用于换机，卸载也会删除副本。'
+      : '当前版本尚未开放完整备份与导入。'}</p>
     <p>「微步使用建议」可以单独导出，不包含任务、聊天或模型配置。</p>
     <button id="viewSuggestions" class="text-button">查看与导出使用建议 ${icon('right', 16)}</button>
   </div>`, false);
@@ -13441,6 +13671,7 @@ if (!CSS.supports('selector(:focus-visible)')) {
 }
 render();
 refreshBusiness();
+startUpdateChecks();
 
 function syncFloatingLayout() {
   const n = document.getElementById('nav');

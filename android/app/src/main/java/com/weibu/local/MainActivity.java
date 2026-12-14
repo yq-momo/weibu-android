@@ -142,7 +142,8 @@ public class MainActivity extends Activity {
               } catch (Exception e) {
                 runOnUiThread(
                     () -> {
-                      if (!isFinishing() && !isDestroyed()) showStartupError("暂时无法启动本地服务，请重试。");
+                      if (!isFinishing() && !isDestroyed()) showStartupError(
+                          "未能打开本机记录。请保留原应用和数据，检查可用存储空间后重试，勿卸载或清除数据。");
                     });
               }
             })
@@ -165,6 +166,8 @@ public class MainActivity extends Activity {
     web.addJavascriptInterface(navigation, "WeibuNavigation");
     web.addJavascriptInterface(feedbackFiles, "WeibuFiles");
     web.addJavascriptInterface(new PendingChat(getApplicationContext()), "WeibuPendingChat");
+    if (UpdateInstaller.enabled(this))
+      web.addJavascriptInterface(new UpdateInstaller(this), "WeibuUpdates");
     chatDocuments = new ChatDocuments(this, web, origin);
     web.setWebChromeClient(chatDocuments);
     web.setWebViewClient(
