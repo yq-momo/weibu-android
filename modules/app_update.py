@@ -131,7 +131,9 @@ class Updates:
         self.received = 0
         self.ready = False
         try:
-            saved = parse(json.dumps(self.prefs.get("offer")).encode("utf-8"))
+            # Keep the same UTF-8 budget as the public feed after a restart.
+            saved = parse(json.dumps(self.prefs.get("offer"), ensure_ascii=False,
+                                     separators=(",", ":")).encode("utf-8"))
             if (not saved.get("paused") and saved["versionCode"] > code
                     and saved["certificateSha256"] == certificate and saved["minSdk"] <= sdk):
                 self.offer = saved

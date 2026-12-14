@@ -38,6 +38,7 @@
 | WB-UPDATE-002 | 发布被撤回、签名不符、下载中断或 APK 被改动时，不交给安装器。只使用固定仓库的版本文件 | `test_app_update.py`、`browser_app_update.py` |
 | WB-UPDATE-003 | v0.10 旧库保留行动、聊天、权限、反馈和重复提交回执。连续升级保留最近的副本，重启不覆盖它。WAL、空间不足、错误改写和中断均须保留原库 | `test_upgrade_guard.py`、`test_mind_upgrade.py` |
 | WB-UPDATE-004 | 发布包使用已核对的提交、包名、版本、证书、大小和摘要。签名后内容变动不能生成交付目录 | `test_app_update.py`、`test_release.py` |
+| WB-UPDATE-005 | 长中文说明在重启后仍可显示。即使总条数不变也要发现重复记录变少或空表丢列，拒绝写回 | `test_app_update.py`、`test_upgrade_guard.py` |
 
 ## 新增缺陷模板（复制后填充）
 - ID / 问题标题：

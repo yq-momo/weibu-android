@@ -111,6 +111,29 @@ class UpgradeGuardTests(unittest.TestCase):
         self.assertEqual(self.state(), before)
         self.assertEqual(self.state(self.backup), before)
 
+    def test_duplicate_rows_and_unused_columns_are_also_preserved(self):
+        self.seed_user()
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("CREATE TABLE extra(text TEXT, value BLOB)")
+            db.executemany("INSERT INTO extra VALUES(?,?)", [("原文", None)] * 2 + [("另一条", None)])
+            db.execute("CREATE TABLE optional_notes(id INTEGER, body TEXT)")
+
+        def stage(sql):
+            def alter(work):
+                with closing(sqlite3.connect(work)) as db, db:
+                    db.execute(sql)
+            return alter
+
+        with self.assertRaisesRegex(ValueError, "lost existing"):
+            guard.initialize(self.path, 8, stage("UPDATE extra SET text='另一条' WHERE rowid=1"))
+        with self.assertRaisesRegex(ValueError, "removed existing columns"):
+            guard.initialize(self.path, 8, stage("ALTER TABLE optional_notes DROP COLUMN body"))
+        guard.initialize(self.path, 8, stage("INSERT INTO extra VALUES('原文', NULL)"))
+        for path, count in ((self.backup, 2), (self.path, 3)):
+            with closing(sqlite3.connect(path)) as db:
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM extra WHERE text='原文'").fetchone(), (count,))
+                self.assertEqual(db.execute("SELECT body FROM optional_notes").fetchall(), [])
+
     def test_no_space_unknown_schema_or_lost_file_do_not_start_from_empty(self):
         self.seed_user()
         before = self.state()

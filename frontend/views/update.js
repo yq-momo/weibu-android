@@ -93,7 +93,7 @@ function updateSettings() {
     <button id="checkUpdate" disabled>检查更新</button>
     <label class="automatic" for="automaticUpdates">自动检查更新
       <input type="checkbox" id="automaticUpdates" disabled></label>
-    <small>使用微步时，最多每 6 小时向 GitHub 检查一次新版。不会上传任务、聊天或模型配置。下载和安装都由你确认。</small>
+    <small>使用微步时，每 6 小时向 GitHub 检查一次。失败后 1 小时再试。不会上传任务、聊天或模型配置。下载和安装都由你确认。</small>
     <p class="safety">同一正式版可直接更新。升级前会在本机留一份数据库副本。请勿卸载或清除数据。</p>
     <small id="snapshotInfo"></small>
     </div><div class="panel-actions"><button id="back">返回</button></div>`, 'settings');

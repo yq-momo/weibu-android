@@ -85,6 +85,13 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(self.run_action("check")["status"], "available")
         self.assertEqual(len(self.calls), 4)
 
+    def test_valid_long_utf8_notes_survive_a_restart_without_another_request(self):
+        self.record = offer(notes="新" * 12000)
+        self.assertEqual(self.run_action("resume")["notes"], self.record["notes"])
+        self.client = self.create()
+        self.assertEqual(self.run_action("resume")["notes"], self.record["notes"])
+        self.assertEqual(self.calls, [up.FEED])
+
     def test_not_available_cannot_install_or_downgrade(self):
         for record, status in [
             (offer(VERSION_CODE), "current"), (offer(VERSION_CODE - 1), "channel_older"),

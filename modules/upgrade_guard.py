@@ -72,6 +72,9 @@ def _ensure_retained(original, after):
                                    "WHERE type='table' AND name NOT GLOB 'sqlite_*'"):
             table = quoted(name)
             columns = [r[1] for r in after.execute(f"PRAGMA previous.table_info({table})")]
+            current = {r[1] for r in after.execute(f"PRAGMA main.table_info({table})")}
+            if not current.issuperset(columns):
+                raise ValueError("Update removed existing columns")
             checks = [(columns, "")]
             if name == "ai_jobs":
                 # init_queue only releases abandoned communication leases on process restart.
@@ -81,8 +84,14 @@ def _ensure_retained(original, after):
                           ([c for c in columns if c not in volatile], " WHERE " + running)]
             for retained, where in checks:
                 names = ",".join(map(quoted, retained))
-                missing = after.execute(f"SELECT {names} FROM previous.{table}{where} "
-                                        f"EXCEPT SELECT {names} FROM main.{table} LIMIT 1").fetchone()
+                # EXCEPT collapses duplicates. Count every matching row, including NULLs.
+                fields = ",".join(f"v{i}" for i in range(len(retained)))
+                missing = after.execute(
+                    f"WITH inventory({fields},delta) AS ("
+                    f"SELECT {names},1 FROM previous.{table}{where} UNION ALL "
+                    f"SELECT {names},-1 FROM main.{table}) "
+                    f"SELECT 1 FROM inventory GROUP BY {fields} HAVING SUM(delta)>0 LIMIT 1"
+                ).fetchone()
                 if missing is not None:
                     raise ValueError("Update lost existing records")
     finally:
