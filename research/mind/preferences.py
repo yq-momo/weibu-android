@@ -37,12 +37,12 @@ def compact(x):
     return json.dumps(x,ensure_ascii=False,separators=(",",":"))
 
 
-def project(row, tag):
+def project(row, tag, run=None):
     rec = row.get("receipt") or {}
     reply = re.sub(r"\n（(?:系统回执：)?本次未修改业务数据。）$","",row["reply"]).strip()
     if rec.get("cards") and reply=="变更详情见下方。":
         reply = ""
-    sample = {"id":row["id"]+"."+tag, "run":RUNS[tag],"voice":row.get("voice","default"),
+    sample = {"id":row["id"]+"."+tag, "run":run or RUNS[tag],"voice":row.get("voice","default"),
               "reply":reply}
     if rec.get("choices"):
         sample["choices"] = rec["choices"]
@@ -107,12 +107,12 @@ def load():
     return study
 
 
-def render():
+def render(study=None):
     template = Path(__file__).with_name("preference.html").read_text(encoding="utf8")
     base = (UI/"styles/base.css").read_text(encoding="utf8")
     tokens = base[base.index(":root {"):base.index("body { height:")]
     css = tokens + (UI/"styles/preference.css").read_text(encoding="utf8")
-    script = js(load())+(UI/"views/preference.js").read_text(encoding="utf8")
+    script = js(load() if study is None else study)+(UI/"views/preference.js").read_text(encoding="utf8")
     bird = "data:image/webp;base64,"+base64.b64encode((UI/"assets/swallow.webp").read_bytes()).decode()
     return template.replace("@STYLES@",css).replace("@SWALLOW@",bird).replace("@STUDY@",script)
 

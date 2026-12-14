@@ -212,3 +212,4 @@
 | WB-MIND-048 | 明确要求的估时和截止一次修改。书名、引用内容、可用时长及明确要求不修改的字段不能变成额外写入。复盘卡只显示选中对象，空答恢复无写入权 | `test_mind_consistency.py`、`test_mind_edits.py` |
 | WB-MIND-049 | 试排早于规划快照返回时等待核对，防止新试排被标成旧建议。采纳后保留当时的建议，不能继续声称尚未安排。390 像素的默认聊天标题完整可见 | `browser_choices.py` |
 | WB-MIND-050 | 日常回归用合成旧库核对权限、待处理消息、重复提交与备份恢复。另以两版旧程序检查[数据升级](../research/mind/upgrade.py)，用专用空白模拟器选验[安卓升级](../research/mind/android_upgrade.py) | `test_mind_upgrade.py` |
+| WB-MIND-051 | 320 像素屏从日历切换到未定待办，等实际换页动画结束后检查卡片和页面宽度。报错时输出元素及实测尺寸 | `browser_quick_task.py` |

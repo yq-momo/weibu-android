@@ -32,9 +32,11 @@ def check(server,b,out,p):
     p.goto(f"http://127.0.0.1:{server.server_port}/?session="+server.token,wait_until="load")
 
     def shot(name):
-        assert p.evaluate("""() => [...document.querySelectorAll(
+        overflow = p.evaluate("""() => [...document.querySelectorAll(
           'main,.mind-day,.mind-day-top,#sheet,.edit-body,.duration-options,.task-info'
-        )].every(el=>el.clientWidth===0 || el.scrollWidth<=el.clientWidth+2)"""), name
+        )].filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+2)
+          .map(el=>[el.id || el.className || el.tagName,el.clientWidth,el.scrollWidth])""")
+        assert not overflow, (name,overflow)
         p.screenshot(path=str(out/(name+".png")),animations="disabled")
 
     new = p.locator("[data-quick-task]")
@@ -94,6 +96,9 @@ def check(server,b,out,p):
     start = p.locator("[data-start]")
     start.wait_for()
     assert start.count()==1
+    # The tab moves 29px into the 18px gutter. Measure the settled layout,
+    # without disabling movement or waiting for a particular width to pass.
+    p.wait_for_function("() => !document.querySelector('.plan-content').getAnimations().length")
     shot("pool")
     start.tap()
     p.tap("#manualPlanSave")
