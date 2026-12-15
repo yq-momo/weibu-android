@@ -36,7 +36,8 @@ class IterationTests(unittest.TestCase):
     def test_ui_fragments_and_artwork_are_page_inputs(self):
         page = "android/app/src/main/assets/index.html"
         for source in ("frontend/views/today.js", "frontend/styles/base.css",
-                       "frontend/assets/old.webp", "frontend/assets/display.ttf"):
+                       "frontend/assets/old.webp", "frontend/assets/display.ttf",
+                       "frontend/assets/body.woff2"):
             with self.subTest(source=source):
                 report = iteration.analyze({"ui": {source}})
                 self.assertTrue(report["prepare_android"])

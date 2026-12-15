@@ -1,0 +1,496 @@
+/* Window paper, writing paper and mounted folio share the same pulp, bamboo laid lines and ink tooth. */
+:root {
+  --xuan-grain: url('@asset(xuan-day.webp)');
+  --xuan-fibre: var(--xuan-grain) 0 0 / 320px 320px repeat;
+  --xuan-rice: 248 232 193;
+  --xuan-glow: 255 253 246;
+  --xuan-hairline: rgb(138 106 62 / 26%);
+  --xuan-corner-ink: rgb(146 108 58 / 36%);
+  --xuan-corners:
+    linear-gradient(var(--xuan-corner-ink), var(--xuan-corner-ink)) left 6px top 6px / 11px 1px no-repeat,
+    linear-gradient(var(--xuan-corner-ink), var(--xuan-corner-ink)) left 6px top 6px / 1px 11px no-repeat,
+    linear-gradient(var(--xuan-corner-ink), var(--xuan-corner-ink)) right 6px top 6px / 11px 1px no-repeat,
+    linear-gradient(var(--xuan-corner-ink), var(--xuan-corner-ink)) right 6px top 6px / 1px 11px no-repeat,
+    linear-gradient(var(--xuan-corner-ink), var(--xuan-corner-ink)) left 6px bottom 6px / 11px 1px no-repeat,
+    linear-gradient(var(--xuan-corner-ink), var(--xuan-corner-ink)) left 6px bottom 6px / 1px 11px no-repeat,
+    linear-gradient(var(--xuan-corner-ink), var(--xuan-corner-ink)) right 6px bottom 6px / 11px 1px no-repeat,
+    linear-gradient(var(--xuan-corner-ink), var(--xuan-corner-ink)) right 6px bottom 6px / 1px 11px no-repeat;
+  --xuan-edge: inset 0 1px 0 rgb(255 253 246 / 86%), inset 0 0 0 1px rgb(255 248 232 / 40%);
+  --xuan-mount:
+    var(--xuan-edge),
+    0 0 0 1px rgb(138 106 62 / 22%),
+    0 2px 0 -1px rgb(247 236 210 / 90%),
+    0 3px 0 -1px rgb(138 106 62 / 16%),
+    0 14px 32px -14px rgb(52 36 16 / 24%);
+  --xuan-light: linear-gradient(142deg, rgb(var(--xuan-glow) / 56%), transparent 46%, rgb(176 142 92 / 8%) 100%);
+  --xuan-backing:
+    radial-gradient(ellipse 88% 60% at 50% 18%, rgb(255 252 242 / 64%), transparent 74%),
+    radial-gradient(ellipse 75% 48% at 12% 88%, rgb(230 216 184 / 38%), transparent 68%),
+    linear-gradient(150deg, #faf4e6 0%, #f3e8d2 52%, #ebe1cb 100%);
+  --xuan-desk:
+    var(--xuan-fibre),
+    radial-gradient(ellipse 68% 72% at 50% 42%, rgb(252 246 232 / 56%), transparent 72%),
+    repeating-linear-gradient(125deg, rgb(255 252 244 / 12%) 0 1px, transparent 1px 6px),
+    linear-gradient(155deg, #d7ccb6 0%, #cec1a7 52%, #c1b295 100%);
+  --xuan-scroll-frame:
+    inset 1px 0 0 rgb(255 253 246 / 82%),
+    inset -1px 0 0 rgb(255 253 246 / 82%),
+    inset 5px 0 0 rgb(183 161 126 / 12%),
+    inset -5px 0 0 rgb(183 161 126 / 12%),
+    inset 6px 0 0 rgb(132 102 60 / 17%),
+    inset -6px 0 0 rgb(132 102 60 / 17%),
+    0 0 0 1px rgb(124 96 58 / 26%),
+    0 0 0 7px rgb(244 237 221 / 34%),
+    0 0 0 8px rgb(124 96 58 / 16%),
+    0 28px 68px -14px rgb(44 31 14 / 32%);
+  --xuan-bar-bg: rgb(250 244 230 / 84%);
+  --xuan-bar-shadow:
+    inset 0 1px 0 rgb(255 253 246 / 84%),
+    inset 0 4px 0 -3px rgb(138 106 62 / 20%),
+    0 -8px 24px -10px rgb(52 36 16 / 16%);
+  --seal-ink: #fffaf0;
+  --seal-hover: #902d20;
+  --xuan-veil: rgb(44 32 18 / 34%);
+  --xuan-thin: rgb(var(--xuan-rice) / .22);
+  --xuan-raw: rgb(var(--xuan-rice) / .38);
+  --xuan-sized: rgb(var(--xuan-rice) / .52);
+  --xuan-thick: rgb(var(--xuan-rice) / .68);
+  --xuan-blur: blur(10px) saturate(1.22) brightness(1.02);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    background-color: #090806;
+    --paper: #110f0d; --surface: #221e18;
+    --ink: #f5ead4; --deep: #decdb2; --muted: #c8b99f;
+    --pine: #a2c8aa; --water: #92c4d1; --clay: #f1846e;
+    --sun: #e26552; --danger: #ff9886;
+    --air: #362d23; --mist: #29392e; --wash: #233136;
+    --line: #514434; --rim: #887256;
+    --xuan-grain: url('@asset(xuan-night.webp)');
+    --xuan-rice: 28 22 17;
+    --xuan-glow: 112 82 48;
+    --xuan-hairline: rgb(228 196 142 / 22%);
+    --xuan-corner-ink: rgb(228 192 134 / 30%);
+    --xuan-light: linear-gradient(142deg, rgb(var(--xuan-glow) / 22%), transparent 52%, rgb(8 6 4 / 18%) 100%);
+    --xuan-backing:
+      radial-gradient(ellipse 84% 58% at 50% 22%, rgb(74 54 32 / 28%), transparent 72%),
+      radial-gradient(ellipse 72% 46% at 85% 86%, rgb(38 46 38 / 22%), transparent 68%),
+      linear-gradient(152deg, #241d16 0%, #16130f 55%, #100e0b 100%);
+    --xuan-desk:
+      var(--xuan-fibre),
+      radial-gradient(ellipse 62% 68% at 50% 44%, rgb(76 55 34 / 26%), transparent 70%),
+      repeating-linear-gradient(125deg, rgb(228 192 134 / 2.2%) 0 1px, transparent 1px 7px),
+      linear-gradient(155deg, #120e0b 0%, #090806 58%, #050403 100%);
+    --xuan-scroll-frame:
+      inset 1px 0 0 rgb(232 198 142 / 14%),
+      inset -1px 0 0 rgb(232 198 142 / 14%),
+      inset 5px 0 0 rgb(214 176 118 / 4%),
+      inset -5px 0 0 rgb(214 176 118 / 4%),
+      inset 6px 0 0 rgb(232 198 142 / 11%),
+      inset -6px 0 0 rgb(232 198 142 / 11%),
+      0 0 0 1px rgb(214 176 118 / 18%),
+      0 0 0 7px rgb(26 20 15 / 54%),
+      0 0 0 8px rgb(214 176 118 / 10%),
+      0 30px 76px #000000dc;
+    --xuan-bar-bg: rgb(25 20 15 / 86%);
+    --xuan-bar-shadow:
+      inset 0 1px 0 rgb(255 235 193 / 12%),
+      inset 0 4px 0 -3px rgb(228 196 142 / 14%),
+      0 -10px 28px -8px #000b;
+    --xuan-edge: inset 0 1px 0 rgb(255 235 193 / 14%), inset 0 0 0 1px rgb(230 202 150 / 8%);
+    --xuan-mount:
+      var(--xuan-edge),
+      0 0 0 1px rgb(224 190 136 / 20%),
+      0 2px 0 -1px rgb(26 21 16 / 92%),
+      0 3px 0 -1px rgb(224 190 136 / 12%),
+      0 16px 36px -12px #000b;
+    --xuan-veil: rgb(10 8 6 / 64%);
+    --xuan-raw: rgb(var(--xuan-rice) / .50);
+    --xuan-sized: rgb(var(--xuan-rice) / .62);
+    --xuan-thick: rgb(var(--xuan-rice) / .76);
+    --seal-ink: #231410; --seal-hover: #ffac93;
+  }
+}
+
+/* Scholar's desk & hand-mounted scroll frame on desktop viewports. */
+body { background: var(--xuan-desk) }
+#app { background: var(--xuan-fibre), var(--xuan-backing); box-shadow: 0 0 56px #35261924 }
+@media (min-width: 720px) {
+  #app { box-shadow: var(--xuan-scroll-frame) }
+}
+::selection { background: var(--clay); color: var(--seal-ink) }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1 }
+
+/* Thick translucent Xuan glass navigation bar and sticky headers with double silk-thread rules. */
+.nav, #hint, .switcher, .thread-head, .sectiontitle.pinned, .study-foot {
+  background: var(--xuan-fibre), var(--xuan-light), var(--xuan-bar-bg);
+  backdrop-filter: blur(14px) saturate(1.16);
+  box-shadow: var(--xuan-bar-shadow);
+}
+.nav { border-top: 1px solid var(--xuan-hairline) }
+.switcher {
+  border-bottom: 1px solid var(--xuan-hairline);
+  box-shadow: inset 0 -1px 0 rgb(255 253 246 / 34%), 0 4px 16px -10px rgb(52 36 16 / 14%);
+}
+.nav .glyph svg { stroke-width: 1.5 }
+.nav button.active, .switcher button.active, .dates button.active b,
+.mind-day .mind-quick, .fab.wb-unread { color: var(--clay) }
+.nav .active .glyph {
+  background: var(--xuan-sized);
+  box-shadow: var(--xuan-edge), inset 0 0 0 1px color-mix(in srgb, var(--clay) 28%, var(--xuan-hairline));
+  border-radius: 8px 5px 8px 5px;
+}
+.switcher button.active::after, .dates button.active::after { background: var(--clay) }
+#app .chip { background: var(--xuan-fibre), var(--surface); border: 1px solid var(--xuan-hairline) }
+.toast { background: var(--ink); color: var(--surface) }
+.achievement-toast {
+  background: var(--xuan-corners), var(--xuan-fibre), var(--xuan-light), var(--xuan-thick);
+  backdrop-filter: blur(14px) saturate(1.18);
+  box-shadow: var(--xuan-mount);
+  border-radius: 6px;
+}
+
+/* Keep the boat scene and its ink wash. The path is one sheet so
+   the line joining tasks keeps its original coordinate system. */
+.sectiontitle { background: transparent }
+.sectiontitle h2::before, .band-heading .subhead::before {
+  content: ''; display: inline-block; width: 5px; height: .88em;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--clay) 84%, #ffb28e), var(--clay));
+  border-radius: 1.5px 2px 1px 1.5px;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--clay) 34%, transparent);
+  margin-right: 9px; vertical-align: -.05em; transform: rotate(2deg);
+}
+.goal-line { color: var(--water) }
+.goal-seal {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, currentColor 24%, transparent),
+    0 0 0 .5px color-mix(in srgb, currentColor 16%, transparent);
+  text-shadow: 0 0 .55px color-mix(in srgb, currentColor 42%, transparent);
+}
+
+/* Mounted Xuan paper folios: translucent warm glass-paper, stacked sheet shadow, and Song-edition corner marks. */
+.todo-list:not(:empty), .calendar-times, .growth-pref, .mind-receipt, .mind-study {
+  background: var(--xuan-corners), var(--xuan-fibre), var(--xuan-light), var(--xuan-raw);
+  box-shadow: var(--xuan-mount);
+  backdrop-filter: var(--xuan-blur);
+  border-radius: 6px;
+}
+.pool-paper, .mind-activity dl div, .study .study-option:not([aria-pressed=true]) {
+  background: var(--xuan-fibre), var(--xuan-light), var(--xuan-raw);
+  box-shadow: var(--xuan-mount);
+  backdrop-filter: var(--xuan-blur);
+  border-radius: 6px;
+}
+.todo-list:not(:empty), .calendar-times, .growth-pref {
+  margin-inline: -7px; padding-inline: 14px; margin-block: 8px 20px;
+}
+.growth-pref { padding-bottom: 14px }
+.todo-list:not(.today-empty) { padding-block: 8px }
+.today-path .task.next:not(.chosen) {
+  background: linear-gradient(96deg, rgb(var(--xuan-rice) / .52), rgb(var(--xuan-rice) / .14) 72%, transparent);
+  border-radius: 4px;
+}
+.checkmark { border-color: var(--rim); background: var(--surface) }
+.next .checkmark {
+  background: var(--air); border-color: var(--air);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px var(--clay);
+}
+.done .checkmark, .chosen > .ref-indicator, .goal-options [aria-pressed=true] .edge-mark {
+  color: var(--surface); background: var(--pine); border-color: var(--pine);
+}
+.optional.done .checkmark { color: var(--seal-ink) }
+.next .plan-card-title { color: var(--ink) }
+.done .plan-card-title, .done-text .plan-card-title { text-decoration-color: var(--rim) }
+
+/* Thin-Xuan translucent buttons and seal slips. */
+.mind-day .mind-quick, .settings-control::before,
+.sheet:not(.chat-sheet) .panel-actions button:not(.primary), #testModel, #checkUpdate,
+.duration-options button:not([aria-pressed=true]), .strength-options button:not([aria-pressed=true]) {
+  background: var(--xuan-fibre), var(--xuan-light), var(--xuan-thin);
+  box-shadow: var(--xuan-edge), inset 0 0 0 1px var(--xuan-hairline), 0 2px 7px -2px rgb(64 42 18 / 14%);
+  backdrop-filter: blur(5px) saturate(1.24);
+}
+.mind-day .mind-quick {
+  padding-inline: 13px; border-radius: 18px;
+  box-shadow:
+    var(--xuan-edge),
+    inset 0 0 0 1px color-mix(in srgb, var(--clay) 24%, var(--xuan-hairline)),
+    0 2px 8px -2px rgb(64 42 18 / 15%);
+}
+.mind-day-top { padding-block: 4px }
+.calendar-times::after { display: none }
+.calendar-times .event + .event { border-top: 1px solid var(--xuan-hairline) }
+.calendar-times .event-info time { color: var(--water); font-weight: 650 }
+.dates button.active::before {
+  background: var(--xuan-fibre), var(--xuan-light), var(--xuan-sized);
+  box-shadow: var(--xuan-edge), inset 0 0 0 1px var(--xuan-hairline);
+}
+.plan-unit { background: transparent }
+.plan-unit.lifted { box-shadow: 0 0 0 4px var(--mist), var(--xuan-mount) }
+.plan-unit + .plan-unit::before { background: var(--xuan-hairline) }
+.plan-unit.lifted, .plan-unit.settling, .goal-options button.included, .order-band.moving::before {
+  background: var(--xuan-fibre), var(--mist);
+}
+.matrix-action {
+  background-image: var(--xuan-grain);
+  background-size: 240px 240px;
+  box-shadow: inset 0 1px 0 rgb(255 255 248 / 46%), inset 0 -2px 4px -4px #18372d66;
+}
+.matrix thead th, .matrix th.matrix-date, .matrix th.matrix-corner, #matrix-reader {
+  background-image: var(--xuan-grain);
+  background-size: 320px 320px;
+}
+.pool-paper {
+  border-radius: 0 8px 4px 4px;
+  border-top: 5px solid var(--tint);
+  box-shadow:
+    var(--xuan-edge),
+    0 3px 0 -1px var(--tint),
+    0 4px 0 -1px var(--lip),
+    0 12px 24px -14px rgb(48 34 16 / 26%);
+}
+.pool .task-detail-body { background: transparent }
+.settings-control::before { background-color: var(--xuan-sized) }
+
+/* Top-right Day / Night Xuan-glass medallion toggle — never overlaps #settings, .switcher, or pinned headers. */
+.theme-control {
+  --tbtn-bg: rgb(255 248 228 / .78);
+  --tbtn-plan-bg: var(--xuan-thin);
+  --tbtn-hover-bg: rgb(255 251 238 / .92);
+  --tbtn-hover-ink: var(--clay);
+  --tbtn-rim: var(--xuan-hairline);
+  --tbtn-hover-rim: color-mix(in srgb, var(--clay) 32%, var(--xuan-hairline));
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  right: 9px;
+  z-index: 6;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink);
+  isolation: isolate;
+  transition: right 220ms var(--ease), top 220ms var(--ease), color 180ms var(--ease);
+}
+.theme-control::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  z-index: -1;
+  background: var(--xuan-fibre), var(--xuan-light), var(--tbtn-bg);
+  box-shadow: var(--xuan-edge), inset 0 0 0 1px var(--tbtn-rim), 0 2px 8px rgb(48 34 16 / 18%);
+  backdrop-filter: blur(8px) saturate(1.22);
+  transition: background-color 180ms var(--ease), box-shadow 180ms var(--ease), transform 180ms var(--ease);
+}
+.theme-control svg { transition: transform 280ms var(--ease) }
+@media (hover: hover) {
+  .theme-control:enabled:hover { background-color: transparent; color: var(--tbtn-hover-ink) }
+  .theme-control:enabled:hover::before {
+    background-color: var(--tbtn-hover-bg);
+    box-shadow: var(--xuan-edge), inset 0 0 0 1px var(--tbtn-hover-rim), 0 3px 10px rgb(48 34 16 / 24%);
+  }
+  .theme-control:enabled:hover svg { transform: rotate(-14deg) }
+  .settings-control:enabled:hover { background-color: transparent }
+}
+/* Growth page: sit cleanly to the left of #settings (right: 9px, width: 46px) with a 6px gap. */
+#app[data-page="growth"] .theme-control { right: 61px }
+/* Planning page: nestle neatly at the right end of .switcher without overlapping 未定待办. */
+#app[data-page="plan"] .theme-control { top: calc(4.5px + env(safe-area-inset-top, 0px)); right: 9px }
+#app[data-page="plan"] .theme-control::before { background-color: var(--tbtn-plan-bg) }
+.plan-page .switcher { padding-right: calc(var(--gutter) + 48px) }
+@media (max-width: 420px) {
+  .plan-page .switcher { padding-right: calc(var(--gutter) + 42px) }
+}
+/* Today pinned bar & Journey thread header: reserve right clearance for .theme-control. */
+.sectiontitle.pinned { padding-right: 52px }
+.thread-head { padding-right: 58px }
+#app[data-page="trail"] .theme-control { top: calc(7.5px + env(safe-area-inset-top, 0px)); right: 9px }
+@media (max-height: 510px) and (min-width: 511px) {
+  .day-view > section .sectiontitle { padding-right: 52px }
+}
+.anthology { background: radial-gradient(ellipse at 50% 34%, var(--xuan-sized), transparent 64%) }
+.reflection-page::before {
+  background: var(--xuan-fibre), var(--xuan-light), linear-gradient(155deg, var(--surface), var(--mist));
+  filter: drop-shadow(0 -2px 6px rgb(48 34 16 / 10%));
+}
+.begin-review small, .begin-review em { color: var(--deep) }
+.review-choices button { color: var(--pine) }
+
+/* Stronger diffusion behind editors, strongest behind dialogs. A separate
+   backing keeps the text legible even with a detailed landscape underneath. */
+.overlay:not(.chat-open) { background: var(--xuan-veil) }
+.sheet:not(.chat-sheet) {
+  background: var(--xuan-fibre), var(--xuan-light), linear-gradient(var(--xuan-thick),var(--xuan-thick)), rgb(var(--xuan-glow) / .68);
+  backdrop-filter: blur(18px) saturate(1.12);
+  box-shadow: var(--xuan-edge), inset 0 0 0 1px var(--xuan-hairline), 0 -10px 44px #2816042e;
+}
+@media (min-width: 760px) and (min-height: 580px) {
+  .sheet:not(.chat-sheet):not(.letter-sheet) {
+    border-radius: 8px;
+    background: var(--xuan-corners), var(--xuan-fibre), var(--xuan-light), linear-gradient(var(--xuan-thick),var(--xuan-thick)), rgb(var(--xuan-glow) / .72);
+    box-shadow: var(--xuan-mount), 0 24px 64px -12px rgb(34 22 8 / 34%);
+  }
+}
+.sheet:not(.chat-sheet) .sheet-head h2 { font: 600 1.22rem/1.5 var(--song); letter-spacing: .04em }
+.sheet:not(.chat-sheet) .sheet-head { background: var(--xuan-thin); border-color: var(--xuan-hairline) }
+.settings-list .settings-row > svg:first-child { color: var(--water); stroke-width: 1.5 }
+.settings-list .settings-row { border-color: var(--xuan-hairline) }
+.edit-warning { background: var(--air) }
+.study, .letter-sheet { --stock: var(--surface); background: var(--xuan-fibre), var(--surface) }
+.letter-sheet {
+  background:
+    var(--xuan-corners),
+    var(--xuan-fibre),
+    linear-gradient(112deg, rgb(232 214 158 / 16%), transparent 34%, rgb(255 253 245 / 26%) 80%, rgb(235 211 163 / 16%)),
+    var(--stock);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 251 240 / 74%),
+    0 0 0 1px rgb(138 106 62 / 26%),
+    0 4px 0 -2px #dfd0ae,
+    0 5px 0 -2px rgb(138 106 62 / 22%),
+    0 8px 0 -4px #ece0c5,
+    0 9px 0 -4px rgb(138 106 62 / 18%),
+    0 18px 64px rgb(0 7 16 / 46%);
+}
+.letter-sheet .print-plate {
+  outline: none;
+  box-shadow:
+    0 0 0 1px rgb(132 102 60 / 30%),
+    0 0 0 4px var(--stock),
+    0 0 0 5px rgb(132 102 60 / 16%);
+}
+.sheet:not(.chat-sheet) .edit-field input, .sheet:not(.chat-sheet) .edit-field textarea,
+.study-note, #mindReview #mindText, .mind-trial {
+  background: var(--xuan-fibre), var(--xuan-light), var(--xuan-sized);
+  border-color: var(--xuan-hairline); backdrop-filter: blur(12px) saturate(1.16);
+  border-radius: 6px;
+}
+.sheet:not(.chat-sheet) .edit-field input:focus, .sheet:not(.chat-sheet) .edit-field textarea:focus, .study-note:focus {
+  border-color: var(--water); box-shadow: 0 0 0 3px var(--wash);
+}
+.sheet:not(.chat-sheet) .panelbody p { font-size: .9375rem; line-height: 1.75 }
+.sheet:not(.chat-sheet) .edit-field [aria-invalid=true] { border-color: var(--danger) }
+.sheet:not(.chat-sheet) button.primary, .sheet:not(.chat-sheet) .head-save,
+.begin-review strong, .study-foot .study-primary:enabled, .today-empty .first-note,
+.mind-start-trial, .mind-estimate-set, .mind-options .mind-all,
+.mind-stepper button[aria-pressed=true], .strength-options button[aria-pressed=true], .duration-options button[aria-pressed=true],
+#mindDiscuss[aria-pressed=true], .study-option[aria-pressed=true] .study-letter {
+  background: var(--clay); color: var(--seal-ink); border-color: var(--clay);
+  box-shadow: inset 0 1px #ffffff40, 0 3px 9px #65241324;
+}
+.sheet:not(.chat-sheet) .panel-actions button.primary:enabled:hover, .sheet:not(.chat-sheet) .head-save:enabled:hover,
+.today-empty .first-note:enabled:hover { background: var(--seal-hover); color: var(--seal-ink) }
+
+@media (prefers-color-scheme: dark) {
+  .matrix-leaf .jade { --leaf: #23392f; --light: #1c2b24; --mark: #a8d5be }
+  .matrix-leaf .clay { --leaf: #462a20; --light: #33241e; --mark: #ffb18e }
+  .matrix-leaf .lake { --leaf: #223543; --light: #1a2932; --mark: #aed6ef }
+  .matrix-leaf .reed { --leaf: #41351f; --light: #2c271d; --mark: #e9ca8a }
+  .matrix-leaf .iris { --leaf: #3e283b; --light: #2c202b; --mark: #edb5ce }
+  .matrix-leaf .slate { --leaf: #2a323c; --light: #22252b; --mark: #c0d4e4 }
+  .pool-list section, .pool-list section[data-wait] { --tint: var(--air); --lip: var(--rim); --label: var(--deep) }
+  .settings-control::before { background-color: var(--surface) }
+  .theme-control {
+    color: #f5ce80;
+    --tbtn-bg: rgb(34 28 22 / .84);
+    --tbtn-plan-bg: rgb(34 28 22 / .72);
+    --tbtn-hover-bg: rgb(46 38 29 / .92);
+    --tbtn-hover-ink: #ffe2a4;
+    --tbtn-rim: rgb(228 196 142 / 24%);
+    --tbtn-hover-rim: rgb(245 206 128 / 44%);
+  }
+  .theme-control::before {
+    box-shadow: var(--xuan-edge), inset 0 0 0 1px var(--tbtn-rim), 0 3px 12px #0009;
+  }
+  .letter-sheet {
+    --sepia: var(--deep);
+    box-shadow:
+      inset 0 0 0 1px rgb(232 198 142 / 14%),
+      0 0 0 1px rgb(224 190 136 / 22%),
+      0 4px 0 -2px #2a231b,
+      0 5px 0 -2px rgb(224 190 136 / 14%),
+      0 8px 0 -4px #1d1812,
+      0 9px 0 -4px rgb(224 190 136 / 10%),
+      0 20px 68px #000c;
+  }
+  .letter-sheet .print-plate {
+    box-shadow:
+      0 0 0 1px rgb(224 190 136 / 24%),
+      0 0 0 4px var(--stock),
+      0 0 0 5px rgb(224 190 136 / 12%);
+  }
+  .today-path .task.next:not(.chosen) {
+    background: linear-gradient(98deg, rgb(126 88 46 / .20), rgb(126 88 46 / .05) 68%, transparent);
+  }
+  .fab.has-selection .seed-count { color: var(--surface) }
+  .strength-options button[aria-pressed=true]:hover, .duration-options button[aria-pressed=true]:hover {
+    background: var(--seal-hover); color: var(--seal-ink);
+  }
+  .goal-seal, .engraving .turn-caption { color: var(--deep) }
+}
+
+/* Windows Transparency Effects OFF (prefers-reduced-transparency) gently steadies thin layers
+   while PRESERVING handmade Xuan paper grain, corner framing, and ink tooth.
+   Only forced-colors (High Contrast) strips decorative textures. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --xuan-thin: rgb(var(--xuan-rice) / .34);
+    --xuan-raw: rgb(var(--xuan-rice) / .48);
+    --xuan-sized: rgb(var(--xuan-rice) / .62);
+    --xuan-thick: rgb(var(--xuan-rice) / .78);
+  }
+}
+@media (forced-colors: active) {
+  :root { --xuan-grain: none; --xuan-corners: none; --xuan-raw: var(--surface); --xuan-thin: var(--air); --xuan-sized: var(--surface); --xuan-thick: var(--surface) }
+  body * { backdrop-filter: none !important }
+}
+
+/* Paper takes the pigment unevenly. The solid layer keeps fine strokes
+   intact even if the alpha map is missing. Never mask a whole card. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  :where(#app, .sheet:not(.chat-sheet), .achievement-toast) {
+    --paper-tooth: url('@asset(xuan-ink.webp)');
+    --paper-density: .74;
+    --paper-spread: .44px;
+    text-shadow: 0 0 .40px color-mix(in srgb, currentColor 46%, transparent);
+  }
+  :where(#app, .sheet:not(.chat-sheet), .achievement-toast)
+    :where(h1, h2, h3, h4, .plan-card-title, .matrix-title, .event-copy strong, .switcher button) {
+    --paper-density: .58;
+    --paper-spread: .62px;
+  }
+  :where(#app, .sheet:not(.chat-sheet), .achievement-toast)
+    :where(small, time, .nav, .fact-time, .dates, .matrix-stamp, .matrix-date, .fab-words) {
+    --paper-density: .84;
+    --paper-spread: .32px;
+  }
+  :where(#app, .sheet:not(.chat-sheet), .achievement-toast)
+    :where(h1, h2, h3, h4, p, dt, dd, li, label, summary, a, span, small, time, b, strong, em,
+           .plan-card-title, .plan-card-criterion, .fact-time, .matrix-title, .growth-choice,
+           .switcher button, .text-button, .subhead):not(:empty, .sr-only, :has(> *)),
+  :where(#app, .sheet:not(.chat-sheet))
+    :where(.event-change, .task-edit-detail, .empty-field, .growth-pref-action, .switcher [data-view=pool],
+           .sheet-head #cancel, .mind-more-fields summary, .sectiontitle h2:has(.goal-seal)) {
+    --paper-body: rgb(0 0 0 / var(--paper-density));
+    --paper-mark: linear-gradient(var(--paper-body), var(--paper-body)), var(--paper-tooth) 0 0 / 112px 112px;
+    -webkit-mask: var(--paper-mark);
+    mask: var(--paper-mark);
+    text-shadow: 0 0 var(--paper-spread) color-mix(in srgb, currentColor 60%, transparent);
+  }
+  :where(#app, .sheet:not(.chat-sheet)) :where(h1, h2, h3):not(.sr-only, :has(> *)) {
+    filter: url(#xuan-wick);
+  }
+  /* Keep the caret, button faces and focus rings solid. */
+  :where(#app, .sheet:not(.chat-sheet)) :where(input, textarea, select, button, label, summary) {
+    text-shadow: 0 0 var(--paper-spread) color-mix(in srgb, currentColor 50%, transparent);
+  }
+  :where(#app, .sheet:not(.chat-sheet)) :where(input, textarea, select) {
+    -webkit-text-fill-color: color-mix(in srgb, currentColor 90%, transparent);
+  }
+  :where(#app, .sheet:not(.chat-sheet)) :where(input, textarea)::selection {
+    -webkit-text-fill-color: var(--seal-ink);
+  }
+}

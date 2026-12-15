@@ -282,7 +282,7 @@
         const user = document.createElement('div');
         user.className = 'msg user';
         user.dataset.queueMessage = '1';
-        user.textContent = m.reflectionTrigger === 'auto' ? '微步 · 七天自省' : m.text;
+        user.append(inkRun(m.reflectionTrigger === 'auto' ? '微步 · 七天自省' : m.text));
         if (m.refs?.length) {
           const quote = document.createElement('small');
           quote.className = 'message-quote';
@@ -373,13 +373,14 @@
           if (!notice && (receipt || (mindControls()?.assistant && mindControls().assistant.effort!=='classic')) && m.status === 'succeeded') {
             renderMindReply(reply,{...m,latest});
           } else {
-            reply.textContent = m.reply;
+            const prose = inkRun(m.reply);
+            reply.append(prose);
             // Keep the gateway's no-op suffix in its message, visually distinct
             // from the applied-kinds receipt that only the change log can earn.
             const suffix = '（系统回执：本次未修改业务数据。）';
             if (!notice && m.status === 'succeeded' && !m.appliedKinds?.length &&
                 m.reply.endsWith('\n'+suffix)) {
-              reply.textContent = m.reply.slice(0,-suffix.length-1);
+              prose.textContent = m.reply.slice(0,-suffix.length-1);
               const aside = document.createElement('small');
               aside.className = 'no-change';
               aside.textContent = suffix;

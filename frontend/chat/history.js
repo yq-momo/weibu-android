@@ -211,7 +211,8 @@ function createChatHistory(input, syncSend) {
       if (!n) {
         let user = document.createElement('div');
         user.className = 'msg user';
-        user.innerHTML = `${(m.refs || []).length ? `<small>${m.refs.map((r) => esc(r.label)).join(' · ')}</small>` : ''}${esc(m.text)}`;
+        user.innerHTML = (m.refs || []).length ? `<small class="message-quote">${m.refs.map((r) => esc(r.label)).join(' · ')}</small>` : '';
+        user.append(inkRun(m.text));
         let response = document.createElement('div');
         response.className = 'response';
         const anchor = $('#approvalList');
@@ -243,10 +244,11 @@ function createChatHistory(input, syncSend) {
           n.reply = document.createElement('div');
           n.reply.className = 'msg assistant';
           n.reply.setAttribute('aria-label', 'AI 回复');
+          n.reply.append(inkRun(''));
           n.response.append(n.reply);
           if (!initial) enterNode(n.reply);
         }
-        if (n.reply.textContent !== reply) n.reply.textContent = reply;
+        if (n.reply.textContent !== reply) n.reply.firstChild.textContent = reply;
       } else if (n.reply) {
         n.reply.remove();
         n.reply = null;

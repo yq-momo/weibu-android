@@ -141,7 +141,7 @@
 .pool-list .subhead {
   position: relative; display: flex; align-items: center; width: fit-content; padding: 6px 16px 5px 12px;
   border-radius: 5px 4px 0 0; background: var(--tint);
-  color: var(--label); font: 580 .875rem/1.6 var(--sans); gap: 10px;
+  color: var(--label); font: 600 .875rem/1.6 var(--song); gap: 10px;
 }
 .pool-list .subhead::after {
   content: ''; position: absolute; right: -13px; bottom: 0; width: 17px; height: 100%;

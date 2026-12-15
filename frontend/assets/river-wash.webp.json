@@ -1,0 +1,6 @@
+{
+  "source": "Procedural alpha mask, NumPy PCG64 and Pillow",
+  "prompt": "今日江面入纸。七道干湿不一的水痕在宣纸上扩散，细纸齿、回流的积墨和不规则的淡墨余痕。中段为纸船留出水面。",
+  "createdAt": "2026-12-15T19:33:51+08:00",
+  "seed": 3719
+}

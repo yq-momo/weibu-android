@@ -28,12 +28,7 @@ function riverView(folds) {
   const density = tasks().length <= 2 ? 'open' : tasks().length > 5 ? 'busy' : 'regular';
   const desc = progress ? `role="img" aria-label="${progress}"` : 'aria-hidden="true"';
   return `<div class="landing ${daylight()} ${density}" ${desc}>
-    <div class="river-scene">${crossings(folds)}
-      <svg class="shore" aria-hidden="true" viewBox="0 0 400 42" preserveAspectRatio="none">
-        <path d="M0 24H50L87 23L101 24L129 23.5L150 25H219L246 24H284L266 22L283 20L303 20L316 18L290 17L281 15L249 15L275 13L303 14L320 12L351 10L340 9L301 10L328 7L370 6L400 3V44H0Z
-          M261 19L248 20L216 20L222 18L257 18Z M312 5L337 3L351 3L343 5Z M150 18L169 17L187 19L163 19ZM0 14L54 17L33 18L0 17Z M18 11L62 11L71 12H43Z"/>
-      </svg>
-    </div>
+    <div class="river-scene">${crossings(folds)}</div>
   </div>`;
 }
 

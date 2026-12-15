@@ -5,8 +5,8 @@ const materialLimit = 4 * 1024 * 1024;
 function materialLayout() {
   return `<div id="mindDraft" hidden></div>
     <div id="mindTools" hidden>
-      <button id="mindChoose">${icon('link',19)}先核对摘录</button>
-      <button id="mindDiscuss" aria-pressed="false">${icon('ai',19)}只讨论</button>
+      <button id="mindChoose">${icon('link',19)}<span class="ink-run">先核对摘录</span></button>
+      <button id="mindDiscuss" aria-pressed="false">${icon('ai',19)}<span class="ink-run">只讨论</span></button>
     </div>
     <input id="mindFile" type="file" hidden
       accept="image/jpeg,image/png,image/webp,application/pdf,text/plain,.md,.csv,.docx">

@@ -4,6 +4,7 @@ frontend/**/*.js text eol=lf
 frontend/index.html text eol=lf
 modules/chat_queue_ui.js text eol=lf
 frontend/assets/*.ttf binary
+frontend/assets/*.woff2 binary
 frontend/assets/*.webp binary
 *.sqlite binary
 /release-channel.json text eol=lf

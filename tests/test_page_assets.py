@@ -115,10 +115,22 @@ class QueuePageTests(unittest.TestCase):
         self.assertNotIn(b'@asset(', source)
         self.assertNotIn(b'<!-- include:', source)
         self.assertEqual(source.count(b'__WEIBU_SESSION__'), 1)
-        for ext, mime in [('webp', b'image/webp'), ('ttf', b'font/ttf')]:
+        for ext, mime in [('webp', b'image/webp'), ('ttf', b'font/ttf'), ('woff2', b'font/woff2')]:
             assets = list((frontend / 'assets').glob('*.' + ext))
             self.assertTrue(assets)
             self.assertEqual(source.count(b'data:' + mime + b';base64,'), len(assets))
+
+    def test_offline_typefaces(self):
+        css = (ROOT / 'frontend/styles/base.css').read_text(encoding='utf-8')
+        for token, family, name in [
+            ('song', 'ChillHuoFangSong ConBold', 'chillhuofangsong-conbold.woff2'),
+            ('sans', 'Dinglie Song', 'dingliesong-20241217.woff2'),
+        ]:
+            with self.subTest(family=family):
+                self.assertIn(f'--{token}: "{family}"', css)
+                self.assertIn(f'@asset({name})', css)
+                with (ROOT / 'frontend/assets' / name).open('rb') as font:
+                    self.assertEqual(font.read(4), b'wOF2')
 
     def test_part_and_asset_drift_reach_both_render_paths(self):
         with tempfile.TemporaryDirectory() as folder:

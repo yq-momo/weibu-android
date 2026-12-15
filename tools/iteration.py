@@ -20,7 +20,7 @@ ASSETS = {
 def touches_page(paths):
     """Include a removed or renamed source even when it no longer exists on disk."""
     return any(p in PAGE or (p.startswith("frontend/") and
-               PurePosixPath(p).suffix in {".js", ".css", ".webp", ".ttf"}) for p in paths)
+               PurePosixPath(p).suffix in {".js", ".css", ".webp", ".ttf", ".woff2"}) for p in paths)
 
 
 def sources(path):

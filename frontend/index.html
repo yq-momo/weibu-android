@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-    <meta name="theme-color" content="#fbf8f0">
+    <meta name="theme-color" content="#f3ede0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#110f0d" media="(prefers-color-scheme: dark)">
     <title>微步</title>
     <style>
       <!-- include: styles/base.css -->
@@ -20,9 +21,32 @@
       <!-- include: styles/mind.css -->
       <!-- include: styles/preference.css -->
       <!-- include: styles/update.css -->
+      <!-- include: styles/xuan.css -->
+      <!-- include: styles/silk.css -->
     </style>
   </head>
   <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <defs>
+        <!-- Only the outer ink wicks. Keep the centre stroke sharp. -->
+        <filter id="xuan-wick" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency=".39 .54" numOctaves="2" seed="31" result="pulp"/>
+          <feDisplacementMap in="SourceGraphic" in2="pulp" scale="1.85" xChannelSelector="R" yChannelSelector="G"/>
+          <feGaussianBlur stdDeviation=".34"/>
+          <feComponentTransfer><feFuncA type="linear" slope=".52"/></feComponentTransfer>
+          <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <!-- Fine silk wicking, adapted from the supplied fabric specimen. -->
+        <filter id="silk-wick" x="-4%" y="-6%" width="108%" height="112%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency=".46" numOctaves="2" seed="17" result="yarn"/>
+          <feDisplacementMap in="SourceGraphic" in2="yarn" scale="1.1"
+            xChannelSelector="R" yChannelSelector="G" result="ink"/>
+          <feGaussianBlur in="ink" stdDeviation=".28"/>
+          <feComponentTransfer><feFuncA type="linear" slope=".26"/></feComponentTransfer>
+          <feMerge><feMergeNode/><feMergeNode in="ink"/></feMerge>
+        </filter>
+      </defs>
+    </svg>
     <div id="app">
       <main><div id="page" class="page-root">
         <div id="startup-recovery" class="data-state" hidden>
@@ -39,6 +63,7 @@
       </div>
       <nav class="nav" id="nav" aria-label="主导航"></nav>
       <button id="fab" class="fab" aria-label="与微步聊聊，长按选择对象"></button>
+      <button id="themeToggle" class="theme-control" type="button" aria-label="切换至夜间模式" title="切换至夜间模式"></button>
     </div>
     <div class="overlay" id="overlay">
       <div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div>
@@ -103,6 +128,7 @@
       <!-- include: chat/material.js -->
       <!-- include: chat/receipts.js -->
       <!-- include: chat/dialog.js -->
+      <!-- include: ui/theme.js -->
       <!-- include: boot.js -->
     </script>
   </body>

@@ -1,47 +1,47 @@
 ---
 name: "微步"
-description: "微步的江岸、套色纸笺与行动路径"
+description: "微步的江岸、宣纸与素绡"
 colors:
-  pine: "#086360"
-  deep: "#10484f"
-  water: "#315e72"
-  clay: "#a34221"
-  sun: "#e4652e"
-  danger: "#9f342c"
-  paper: "#fbf8f0"
-  surface: "#fffdf7"
-  ink: "#143342"
-  muted: "#51666c"
-  mist: "#d9ede3"
-  air: "#edf2e9"
-  wash: "#e5eef1"
-  line: "#daded2"
-  rim: "#aec3b9"
+  pine: "#3b6850"
+  deep: "#52483b"
+  water: "#2e5563"
+  clay: "#ad3524"
+  sun: "#c74b2c"
+  danger: "#992f24"
+  paper: "#f3ede0"
+  surface: "#faf5ea"
+  ink: "#1f1b16"
+  muted: "#6b5f50"
+  mist: "#e1e8d7"
+  air: "#f1e6d2"
+  wash: "#e4e9e5"
+  line: "#dacbb3"
+  rim: "#b7a17e"
 typography:
   display:
-    fontFamily: "Weibu Song, Songti SC, Noto Serif CJK SC, STSong, serif"
+    fontFamily: "ChillHuoFangSong ConBold, Weibu Song, Songti SC, Noto Serif CJK SC, STSong, serif"
     fontSize: "min(9vw, 2.2rem)"
     fontWeight: 600
     lineHeight: 1.23
     letterSpacing: "0.025em"
   headline:
-    fontFamily: "Weibu Song, Songti SC, Noto Serif CJK SC, STSong, serif"
+    fontFamily: "ChillHuoFangSong ConBold, Weibu Song, Songti SC, Noto Serif CJK SC, STSong, serif"
     fontSize: "2rem"
     fontWeight: 600
     lineHeight: 1.35
   title:
-    fontFamily: "Weibu Song, Songti SC, Noto Serif CJK SC, STSong, serif"
+    fontFamily: "ChillHuoFangSong ConBold, Weibu Song, Songti SC, Noto Serif CJK SC, STSong, serif"
     fontSize: "1.36rem"
     fontWeight: 600
     lineHeight: 1.35
     letterSpacing: "0.035em"
   body:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif'
+    fontFamily: '"Dinglie Song", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif'
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.55
   label:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif'
+    fontFamily: '"Dinglie Song", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif'
     fontSize: "0.75rem"
     fontWeight: 500
     lineHeight: 1.4
@@ -62,7 +62,7 @@ spacing:
   touch-target: "44px"
 components:
   button-primary:
-    backgroundColor: "{colors.pine}"
+    backgroundColor: "{colors.clay}"
     textColor: "white"
     rounded: "{rounded.control}"
     padding: "0 15px"
@@ -131,9 +131,9 @@ components:
 
 ## 颜色与文字
 
-暖纸承载正文，墨蓝用于行动名称。青绿标出当前一步和可执行的操作，湖青用于时刻和事实，柿色留给印记、时间点和少量日程标记。红色提示错误与风险。每个状态同时有形状、文字或明确的位置。遮住画里的光，进度仍然读得出。
+日常页面用暖杏宣纸与松烟墨，朱砂标出主操作、当前一步和选中项，竹青标出完成，湖青用于时刻和事实。AI 聊天层日间以 `#F9F4DC` 为素绡底色，叠加经纬织纹和柔光，玄青墨用于正文，靛青标出主操作，绛梅用于提醒。每个状态同时有形状、文字或明确的位置。遮住画里的光，进度仍然读得出。
 
-分区标题、笺上的日期用宋体。随包的 [Noto Serif SC 600 子集](frontend/assets/README.md) 只负责固定标题。行动名称、聊天、认知与操作使用系统无衬线。相邻时刻和分钟数用等宽数字，缺时长就留空。位置比空格更能对齐数字。
+页面与分区标题、行动名称、日程名称和笺上的日期使用寒蝉活仿宋 ConBold。日程的起止时间也使用寒蝉活仿宋，使数字和连接号保持在同一基线上。正文、聊天消息、控件标签与输入文字使用鼎猎宋刻体。两款[字体](frontend/assets/README.md)均离线内嵌，缺少的字形自动回退。
 
 ## 构图与操作
 
@@ -173,7 +173,11 @@ components:
 
 ## 纸面、层次和动态
 
-常驻内容用留白、对齐和少量细线分组。投影标出暂时离开平面的物件，如提起的行动、翻看的纸笺和悬于背景上的输入面板。小笺和信封保留纸角，输入框收成圆润的一行。
+[宣纸](frontend/styles/xuan.css)按薄宣按钮、生宣卡片、熟宣输入框、夹宣弹层分四档。文字沿散向纸纤维透出底色，标题边缘轻洇，正文保留笔锋，时间和小字只留细微颗粒。输入文字以轻微透纸保留光标与选区。高对比度和减少透明效果时关闭着墨纹理。任务线在同一张纸上延续。河景与一日笺的绘制仍由业务时间驱动。
+
+[素绡](frontend/styles/silk.css)只在聊天层内使用。标题、消息正文、输入文字与按钮标签使用同频的织纹墨。日间在纱线凸起处透出浅布，夜间让白色颜料落在纱线凸起处，凹处透出深蓝。仅大标题沿纤维微晕，正文保留清晰字形。对话正文直接落在素绡上，用户消息右侧晕开青碧，AI 回复左侧晕开花青。浓墨与散点留在外沿，正文下只铺淡墨。操作确认卡保留九切片裁边。离开聊天选取引用或打开设置时回到宣纸。系统深色模式分别切换为烛夜宣纸和夜月玄纱。
+
+聊天操作按钮和输入栏直接在底布上画圆角线框。左下和右上两段圆弧用 `#1a94bc`，日间不透明度为 68%，夜间为 72%，在切点前渐变到边线颜色。静止时日间用极淡的灰线，夜间用接近布底的深蓝色 `#2b404e`，细看可见。保持布纹连续，去掉按钮底色、投影和局部模糊。按压时轻微变暗，输入栏聚焦时加粗线框并提高对比度。
 
 切换页面时底栏留在原处。只让上一页的影像离场，新页的日期和拖动把手可以立即操作。旧版 WebView 用短距离滑入。新的操作可以打断转场。
 
