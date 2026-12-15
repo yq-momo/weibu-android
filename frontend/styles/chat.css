@@ -87,7 +87,6 @@
 .msg, .response { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0 }
 .msg.user {
   margin: 9px 0 4px; padding: 10px 15px; max-width: 86%;
-  border-radius: 19px 19px 5px 19px; background: #dceee3; color: var(--deep);
   align-self: flex-end;
 }
 .msg.assistant { margin: 15px 0 20px; width: 100%; line-height: 1.78; letter-spacing: .008em; color: var(--ink) }

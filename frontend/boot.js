@@ -15,6 +15,7 @@ if (!CSS.supports('selector(:focus-visible)')) {
   document.addEventListener('pointerdown', () => document.body.classList.add('touch-focus'), true);
   document.addEventListener('keydown', () => document.body.classList.remove('touch-focus'), true);
 }
+initTheme();
 render();
 refreshBusiness();
 startUpdateChecks();

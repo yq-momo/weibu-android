@@ -315,7 +315,7 @@ function createApprovalPanel(isBusy) {
         for (const accept of [false, true]) {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.textContent = accept ? '确认全部' : '不修改';
+          btn.append(inkRun(accept ? '确认全部' : '不修改'));
           btn.disabled = accept && a.stale;
           btn.onclick = async () => {
             if (isBusy() || chatRequest || businessBusy || submitting) return;

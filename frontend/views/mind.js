@@ -61,8 +61,8 @@ function mindDayRow(offset) {
     <button type="button" class="mind-goal" data-mind-goal="${offset}">
       <span>${esc(label.join(' · '))}</span>${icon('edit',15)}
     </button>
-    ${meeting ? `<button type="button" class="mind-quick" data-new-event="${offset}"><span aria-hidden="true">＋</span>记日程</button>` : ''}
-    ${add ? '<button type="button" class="mind-quick" data-quick-task><span aria-hidden="true">＋</span>记待办</button>' : ''}
+    ${meeting ? `<button type="button" class="mind-quick" data-new-event="${offset}"><span aria-hidden="true">＋</span><span>记日程</span></button>` : ''}
+    ${add ? '<button type="button" class="mind-quick" data-quick-task><span aria-hidden="true">＋</span><span>记待办</span></button>' : ''}
     </div>
     ${note ? `<button class="mind-notice" data-mind-help="${offset}">
       <span>${esc(note)}</span>${pressure?'看减量方案':'商量一下'}${icon('right',15)}</button>` : ''}

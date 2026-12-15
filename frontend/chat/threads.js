@@ -32,7 +32,7 @@ function conversationHeader(title) {
 function chatPanels() {
   return `<section id="threadPanel" class="chat-leaf" aria-label="历史聊天" hidden>
     <h3 tabindex="-1">历史聊天</h3>
-    <button id="composeLetter">${icon('writeLetter',19)}新建聊天</button>
+    <button id="composeLetter">${icon('writeLetter',19)}<span class="ink-run">新建聊天</span></button>
     <div class="thread-lines" id="letterIndex"></div>
   </section>
   <section id="filePreview" class="chat-leaf" aria-label="本次附件" hidden></section>
@@ -44,7 +44,7 @@ function chatPanels() {
     <p>“已保存”表示原话已收下。等待确认时先核对提案。执行后以回执和页面里的安排为准。</p>
     <h4>带上正在看的内容</h4>
     <p>点“引用”，或长按页面下方的微步信封。可以跨页选中行动、事项、日程、日期和个人认知，再点“引用”带回对话。</p>
-    <button class="text-button" data-choose-refs>${icon('link',17)}引用页面内容</button>
+    <button class="text-button" data-choose-refs>${icon('link',17)}<span class="ink-run">引用页面内容</span></button>
     <h4>调整今天</h4>
     <p>在规划的日历里，直接拖动左边的序号，或稍按行动再拖。同一区域内还没开始的行动可以换位。改变基本目标要另点“调整目标”。</p>
     <h4>回看一天</h4>
@@ -55,7 +55,7 @@ function chatPanels() {
     ${canChooseFiles() ? `<h4>图片与文件</h4>
     <p>用输入框左侧的回形针选择照片、PDF 或 UTF-8 编码的 TXT、Markdown。一次最多 3 份，处理后合计 3 MB，文本合计 24,000 字。图片会在本机缩放并重新编码。</p>
     <p>附件随原话存于本机，处理这条消息时才交给所连模型。具体可读格式取决于模型和接口。后续消息需要原件时请再次添加。附件涉及的改动需要先确认。</p>` : ''}` : ''}
-    <button class="text-button" data-read-done>回到聊天</button>
+    <button class="text-button" data-read-done><span class="ink-run">回到聊天</span></button>
   </section>`;
 }
 

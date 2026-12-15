@@ -1,0 +1,343 @@
+/* The entire conversation, including the thread picker, lives under chat-sheet.
+   All palette, 84% translucent Jiangnan silk cloth, raw-cut edges and ink-on-cloth variables leave with it. */
+.overlay.chat-open { background: rgb(16 32 42 / 34%) }
+.sheet.chat-sheet {
+  --silk: url('@asset(silk-day.webp)');
+  --fray: url('@asset(fray-day.webp)');
+  --dye: url('@asset(ink-day.webp)');
+  --ink: #161f26; --muted: #42525d; --deep: #244a5c;
+  --water: #274c5e; --pine: #274c5e; --clay: #963f4e; --sun: #963f4e;
+  --danger: #963f4e; --jade: #2d6659;
+  --paper: #f4f2ec; --surface: #f4f2ec; --air: #dde7e9;
+  --wash: #e4eaeb; --mist: #d1e1e3; --rim: #8fa9b1; --line: #bccbcf;
+  --silk-base: 244 242 236;
+  --silk-cool: 235 240 240;
+  --silk-sheet-alpha: .84;
+  --silk-card-alpha: .84;
+  --frame-ink: rgb(120 134 140 / 22%); --focus-ink: #475f6b;
+  --arc-ink: #1e82a6; --outline-opacity: .72;
+  --silk-glint: 255 255 252; --selvedge: rgb(48 79 90 / 20%);
+  --fold:
+    linear-gradient(124deg, transparent 10%, rgb(var(--silk-glint) / .34) 36%, transparent 56%, rgb(var(--silk-glint) / .16) 78%, transparent);
+  --cloth: var(--silk) 0 0 / 240px 240px repeat;
+  --piece: var(--cloth), var(--fold), rgb(var(--silk-base) / var(--silk-card-alpha));
+  --thread-shadow: 0 2px 6px rgb(19 41 55 / .08), 0 12px 26px -14px rgb(24 54 68 / .24);
+  color: var(--ink);
+  border-radius: 12px 12px 0 0;
+  background:
+    var(--cloth),
+    var(--fold),
+    radial-gradient(ellipse at 14% 6%, rgb(var(--silk-glint) / .44), transparent 52%),
+    linear-gradient(156deg,
+      rgb(var(--silk-base) / var(--silk-sheet-alpha)) 0%,
+      rgb(240 243 241 / var(--silk-sheet-alpha)) 54%,
+      rgb(var(--silk-cool) / var(--silk-sheet-alpha)) 100%);
+  backdrop-filter: blur(10px) saturate(1.14);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--silk-glint) / .76),
+    inset 0 4px 0 -3px rgb(48 79 90 / .16),
+    inset 0 0 0 1px rgb(48 79 90 / .16),
+    0 -10px 44px rgb(16 42 56 / .24);
+}
+@media (min-width: 760px) and (min-height: 580px) {
+  .sheet.chat-sheet {
+    border-radius: 6px;
+    overflow: visible;
+    box-shadow:
+      inset 0 1px 0 rgb(var(--silk-glint) / .82),
+      inset 0 0 0 1px rgb(48 79 90 / .18),
+      0 24px 64px -12px rgb(14 34 44 / .30),
+      0 4px 18px -6px rgb(18 44 56 / .16);
+  }
+  .sheet.chat-sheet::after {
+    content: ''; position: absolute; inset: 0; border: 8px solid transparent;
+    border-image: var(--fray) 32 / 16px / 8px round;
+    opacity: .95; z-index: -1; pointer-events: none;
+  }
+  .chat-sheet .sheet-head { border-radius: 6px 6px 0 0 }
+  .chat-sheet .chat-stack { border-radius: 0 0 6px 6px }
+}
+@media (prefers-color-scheme: dark) {
+  .overlay.chat-open { background: rgb(6 14 20 / 54%) }
+  .sheet.chat-sheet {
+    --silk: url('@asset(silk-night.webp)');
+    --fray: url('@asset(fray-night.webp)');
+    --dye: url('@asset(ink-night.webp)');
+    --ink: #edf2f4; --muted: #b8cbd3; --deep: #d4e6eb;
+    --water: #b1d3e0; --pine: #a9cedc; --clay: #f3a4b0; --sun: #e78b9e;
+    --danger: #ffa5b2; --jade: #8bd4bd;
+    --paper: #131c24; --surface: #18232d; --air: #253744;
+    --wash: #283e4b; --mist: #294755; --rim: #698693; --line: #41555d;
+    --silk-base: 22 33 42;
+    --silk-cool: 30 49 62;
+    --silk-sheet-alpha: .85;
+    --silk-card-alpha: .84;
+    --frame-ink: rgb(104 142 162 / 26%); --focus-ink: #8bb2c6;
+    --arc-ink: #58b8d8; --outline-opacity: .76;
+    --silk-glint: 122 166 186; --selvedge: rgb(214 234 244 / 18%);
+    --fold:
+      linear-gradient(124deg, transparent 10%, rgb(var(--silk-glint) / .18) 38%, transparent 58%, rgb(var(--silk-glint) / .09) 80%, transparent);
+    background:
+      var(--cloth),
+      var(--fold),
+      radial-gradient(ellipse at 86% 12%, rgb(var(--silk-glint) / .20), transparent 52%),
+      linear-gradient(154deg,
+        rgb(var(--silk-cool) / var(--silk-sheet-alpha)) 0%,
+        rgb(var(--silk-base) / var(--silk-sheet-alpha)) 56%,
+        rgb(18 30 40 / calc(var(--silk-sheet-alpha) + .04)) 100%);
+    --thread-shadow: 0 2px 6px #050a1040, 0 14px 30px -14px #04080ecc;
+    box-shadow:
+      inset 0 1px 0 rgb(210 232 244 / .18),
+      inset 0 0 0 1px rgb(186 218 234 / .14),
+      0 26px 72px -12px #02060be0;
+  }
+}
+
+/* Woven selvedge header seam and tapering silk-thread date divider. */
+.chat-sheet .sheet-head {
+  border-color: var(--selvedge);
+  box-shadow: inset 0 -3px 0 -2px rgb(48 79 90 / .10);
+}
+@media (prefers-color-scheme: dark) {
+  .chat-sheet .sheet-head {
+    background: linear-gradient(120deg, rgb(var(--silk-base) / .44), transparent);
+    box-shadow: inset 0 -3px 0 -2px rgb(210 232 244 / .09);
+  }
+}
+.chat-sheet .sheet-head::before { background: var(--rim); height: 2.5px; width: 42px; margin-left: -21px; opacity: .55 }
+.chat-sheet .chat-date::before { background: linear-gradient(90deg, transparent, var(--rim)); width: 32px }
+.chat-sheet .chat-date::after { background: linear-gradient(270deg, transparent, var(--rim)); width: 32px }
+.chat-sheet .chat-leaf { background: transparent }
+.chat-sheet .chat-leaf p { color: var(--muted) }
+.chat-sheet .thread-lines button::before { background: linear-gradient(to right, var(--line), transparent) }
+.chat-sheet .thread-lines button[aria-pressed=true]::after { background: var(--clay) }
+.chat-sheet .letter-swallow { background: radial-gradient(ellipse at 55% 50%, rgb(var(--silk-glint) / .44), transparent 70%) }
+.chat-sheet .letter-swallow::before, .chat-sheet .letter-swallow::after { background: linear-gradient(150deg, var(--rim), transparent 87%); opacity: .64 }
+.chat-sheet .chat-empty h3 { letter-spacing: .05em; font-size: 1.42rem }
+.chat-sheet .chat-empty p { font-size: .9375rem }
+
+/* Ink written on fabric (布面着墨): the dye map mirrors yarn heights.
+   Mask only the glyph runs so the woven cloth breathes through every stroke. */
+.chat-sheet {
+  --ink-base: #fff;
+  --ink-composite: subtract;
+  --ink-bleed: rgb(15 35 44 / 32%);
+  --ink-mix: multiply;
+}
+@media (prefers-color-scheme: dark) {
+  .chat-sheet {
+    --ink-base: rgb(255 255 255 / 18%);
+    --ink-composite: add;
+    --ink-bleed: rgb(215 238 248 / 30%);
+    --ink-mix: screen;
+  }
+}
+@supports (mask-mode: luminance) and (mask-composite: subtract) {
+  @media (forced-colors: none) and (prefers-contrast: no-preference) {
+    .chat-sheet .ink-run, .chat-sheet #sheet-title span, .chat-sheet .chat-empty h3,
+    .chat-sheet .chat-empty p, .chat-sheet .hold-hint, .chat-sheet .chat-date,
+    .chat-sheet .chat-leaf h3, .chat-sheet .chat-leaf h4, .chat-sheet .chat-leaf p,
+    .chat-sheet .thread-lines button > span, .chat-sheet .thread-lines small,
+    .chat-sheet .composer textarea, .chat-sheet .head-quote span, .chat-sheet #modeName,
+    .chat-sheet .mind-receipt-label, .chat-sheet .mind-more-text summary,
+    .chat-sheet .approval-wording dt, .chat-sheet .approval-wording dd,
+    .chat-sheet .approval-card > [role=status], .chat-sheet .ref-label span,
+    .chat-sheet .message-quote, .chat-sheet .msg .no-change, .chat-sheet .queue-status,
+    .chat-sheet .approval-card > strong, .chat-sheet .approval-card p:not([role=status]),
+    .chat-sheet .mind-receipt-row strong, .chat-sheet .mind-receipt-row p {
+      mask-image: linear-gradient(var(--ink-base), var(--ink-base)), var(--dye);
+      mask-size: auto, 120px 120px;
+      mask-mode: alpha, luminance;
+      mask-composite: var(--ink-composite);
+      text-shadow: 0 0 .52px var(--ink-bleed);
+      mix-blend-mode: var(--ink-mix);
+    }
+    .chat-sheet .chat-empty h3, .chat-sheet #sheet-title span, .chat-sheet .chat-leaf h3 {
+      text-shadow: 0 0 .82px var(--ink-bleed);
+      filter: var(--wick, url(#silk-wick));
+    }
+  }
+}
+
+.chat-sheet .msg, .chat-sheet .response { font-size: .9375rem; line-height: 1.75 }
+.chat-sheet {
+  --tide: url('@asset(bleed-tide.webp)');
+  --mist-ink: url('@asset(bleed-mist.webp)');
+  --indigo: #234b72; --mineral: #1f6e65;
+  --prose: #13202a; --wash-opacity: .76;
+}
+@media (prefers-color-scheme: dark) {
+  .chat-sheet {
+    --indigo: #7ea8e0; --mineral: #6ccbb2;
+    --prose: #f4f7f8; --wash-opacity: .56;
+  }
+}
+/* Mineral pigment bleeds naturally from the cloth edge under selectable prose. */
+.chat-sheet .msg.user, .chat-sheet .msg.assistant:not(.system):not(.proposal-notice) {
+  position: relative; isolation: isolate;
+  color: var(--prose); font-size: 1.0625rem; line-height: 1.78;
+  padding: 19px calc(var(--gutter) + 9px) 24px;
+  margin-block: 3px;
+}
+.chat-sheet .msg.user {
+  --bloom: var(--mist-ink); --pigment: var(--mineral);
+  margin-right: calc(-1 * var(--gutter)); max-width: calc(88% + var(--gutter));
+  padding-left: 19px; min-width: min(8em, 85%);
+  text-align: end;
+}
+.chat-sheet .msg.user > .ink-run { display: inline-block; max-width: 100%; text-align: start }
+.chat-sheet .msg.assistant:not(.system):not(.proposal-notice) {
+  --bloom: var(--tide); --pigment: var(--indigo);
+  margin-left: calc(-1 * var(--gutter)); width: calc(100% + var(--gutter));
+  padding-right: 8px;
+}
+.chat-sheet .msg.user small { border-color: var(--rim); text-align: start }
+.chat-sheet .msg.user:nth-child(even of .msg.user) { --bloom: var(--tide) }
+.chat-sheet .msg.assistant:nth-child(even of .msg.assistant) { --bloom: var(--mist-ink) }
+.chat-sheet .msg.user::before, .chat-sheet .msg.assistant:not(.system):not(.proposal-notice)::before {
+  content: ''; pointer-events: none; position: absolute; z-index: -1;
+  inset: 0;
+  background: var(--pigment); opacity: var(--wash-opacity);
+  --bleed: var(--bloom) bottom / 100% min(100%, 220px) no-repeat,
+    radial-gradient(ellipse farthest-side at left center, #0002, transparent)
+    top / 100% max(0px, 100% - 150px) no-repeat;
+  -webkit-mask: var(--bleed);
+  mask: var(--bleed);
+}
+.chat-sheet .msg.user::before { transform: scaleX(-1) }
+.chat-sheet .msg > .ink-run, .chat-sheet .mind-lead .ink-run, .chat-sheet .mind-more-text .ink-run {
+  -webkit-text-stroke: .12px; --ink-bleed: currentColor;
+}
+.chat-sheet .msg .mind-lead { color: inherit; line-height: inherit }
+@media (forced-colors: active), (prefers-contrast: more) {
+  .chat-sheet { --wash-opacity: 0 }
+}
+
+/* Inner silk cloth cards with freshly-cut raw micro-fringe along every edge. */
+.chat-sheet .approval-card,
+.chat-sheet .chat-help, .chat-sheet .draft-mode, .chat-sheet .mind-receipt,
+.chat-sheet .mind-study, .chat-sheet .mind-activity dl div, .chat-sheet .mind-trial {
+  position: relative; isolation: isolate;
+  background: var(--piece); border: 1px solid var(--selvedge);
+  border-radius: 3px; box-shadow: var(--thread-shadow); backdrop-filter: none;
+}
+.chat-sheet .approval-card.stale { background-color: var(--wash); color: var(--muted) }
+.chat-sheet .approval-wording dd:last-child, .chat-sheet .proposal-pair strong {
+  background: var(--mist); color: var(--ink);
+}
+.chat-sheet .approval-card::after,
+.chat-sheet .chat-help::after,
+.chat-sheet .mind-receipt::after,
+.chat-sheet .mind-study::after,
+.chat-sheet .mind-trial::after {
+  content: ''; position: absolute; inset: 0; border: 8px solid transparent;
+  border-image: var(--fray) 32 / 16px / 8px round; opacity: .86;
+  z-index: -1; pointer-events: none;
+}
+.chat-sheet .chip, .chat-sheet .file-token, .chat-sheet #otherThread,
+.chat-sheet #historyNotice { background: var(--cloth), var(--air); border-color: var(--selvedge) }
+.chat-sheet .business-receipt svg { background: var(--jade); color: var(--surface) }
+
+/* Hollow line-art buttons and composer: let the woven cloth run unbroken through every control. */
+.chat-sheet .chat-empty .text-button, .chat-sheet .chat-leaf .text-button, .chat-sheet #composeLetter,
+.chat-sheet .quick-actions button, .chat-sheet .mind-options button, .chat-sheet .mind-choices button,
+.chat-sheet .mind-start-trial, .chat-sheet .mind-estimate-set, .chat-sheet #mindTools button,
+.chat-sheet #mindDraft button, .chat-sheet .mind-review-actions button, .chat-sheet .composer {
+  --arc: 12px;
+  --stroke: var(--line-weight, 1px);
+  position: relative;
+  border-radius: var(--arc);
+  background: var(--press, transparent);
+  box-shadow: none;
+  backdrop-filter: none;
+  color: var(--pine);
+}
+.chat-sheet .chat-empty .text-button::before, .chat-sheet .chat-leaf .text-button::before, .chat-sheet #composeLetter::before,
+.chat-sheet .quick-actions button::before, .chat-sheet .mind-options button::before, .chat-sheet .mind-choices button::before,
+.chat-sheet .mind-start-trial::before, .chat-sheet .mind-estimate-set::before, .chat-sheet #mindTools button::before,
+.chat-sheet #mindDraft button::before, .chat-sheet .mind-review-actions button::before, .chat-sheet .composer::before {
+  content: '';
+  position: absolute;
+  top: var(--inset-y, 0); bottom: var(--inset-y, 0);
+  left: var(--inset-x, 0); right: var(--inset-x, 0);
+  pointer-events: none;
+  border-radius: var(--arc);
+  box-sizing: border-box;
+  padding: var(--stroke);
+  opacity: var(--outline-opacity);
+  background:
+    radial-gradient(circle at right top, var(--arc-ink) calc(var(--arc) * .70), transparent var(--arc)),
+    radial-gradient(circle at left bottom, var(--arc-ink) calc(var(--arc) * .70), transparent var(--arc)),
+    var(--frame-ink);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.chat-sheet .chat-stack > .quick-actions { padding-bottom: 7px }
+.chat-sheet .chat-stack > .quick-actions button {
+  --arc: 11px; --inset-y: 3px; --inset-x: 2px;
+  background: transparent;
+}
+.chat-sheet .chat-stack > .quick-actions button:not(:disabled):active::after {
+  content: ''; position: absolute; pointer-events: none;
+  top: var(--inset-y); bottom: var(--inset-y); left: var(--inset-x); right: var(--inset-x);
+  border-radius: var(--arc); background: var(--press);
+}
+@media (hover: hover) {
+  .chat-sheet .chat-stack > .quick-actions button:not(:disabled):hover {
+    color: var(--ink);
+    --outline-opacity: .95;
+  }
+}
+.chat-sheet .chat-empty .text-button { --arc: 18px; padding-inline: 16px }
+.chat-sheet .chat-leaf .text-button, .chat-sheet #composeLetter { padding-inline: 14px }
+.chat-sheet .approval-card .quick-actions button:first-child,
+.chat-sheet .approval-card .quick-actions button:last-child, .chat-sheet .mind-options .mind-all {
+  background: var(--press, transparent); color: var(--pine);
+}
+.chat-sheet .approval-card .quick-actions button:last-child, .chat-sheet .mind-options .mind-all {
+  font-weight: 650; color: var(--ink);
+}
+.chat-sheet .composer {
+  --arc: 27px;
+  border: 0; padding: 6px 6px 6px 4px; color: var(--ink);
+}
+.chat-sheet .composer:focus-within { --frame-ink: var(--focus-ink); --stroke: 2px; --outline-opacity: .94; box-shadow: none }
+.chat-sheet .send:enabled, .chat-sheet .send:disabled, .chat-sheet .send:not(:disabled):hover {
+  background: var(--press, transparent); color: var(--pine);
+}
+.chat-sheet .send:disabled { color: var(--muted); opacity: .65 }
+.chat-sheet #mindTools #mindDiscuss[aria-pressed=true] { font-weight: 700; color: var(--ink) }
+.chat-sheet #mindDiscuss[aria-pressed=true]::before { --stroke: 2px; --frame-ink: var(--focus-ink) }
+.chat-sheet .mind-choices button:hover, .chat-sheet #mindTools button:not([aria-pressed=true]):hover {
+  background: var(--press, transparent);
+}
+.chat-sheet button:not(:disabled):active, .chat-sheet .composer:active {
+  --press: rgb(0 0 0 / 8%);
+  transform: none;
+}
+.chat-sheet .composer button:not(:disabled):active { --press: transparent }
+.chat-sheet .composer #mindMore:hover { background: transparent }
+@media (min-resolution: 2dppx) {
+  .sheet.chat-sheet { --line-weight: 1.5px }
+}
+@media (forced-colors: active) {
+  .chat-sheet .composer, .chat-sheet button { outline: 1px solid ButtonText; outline-offset: -2px }
+}
+.chat-sheet ::selection { background: var(--pine); color: var(--surface) }
+
+/* Keep silk cloth, raw-cut edges, ink-on-cloth and watercolor washes intact when OS taskbar
+   transparency is disabled; only lift base opacity slightly. Only forced-colors strips textures. */
+@media (prefers-reduced-transparency: reduce) {
+  .sheet.chat-sheet {
+    --silk-sheet-alpha: .86;
+    --silk-card-alpha: .88;
+  }
+}
+@media (forced-colors: active) {
+  .sheet.chat-sheet {
+    --silk: none; --fray: none; --dye: none; --ink-base: #fff;
+    --ink-mix: normal; --ink-bleed: transparent; --wick: none;
+    background: var(--paper);
+  }
+}

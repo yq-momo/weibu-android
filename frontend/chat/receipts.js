@@ -580,7 +580,7 @@ function showPlanChanges(data) {
 
 function answerText(text) {
   // One inline emphasis convention. Always insert text, never HTML.
-  const fragment=document.createDocumentFragment();
+  const fragment=inkRun('');
   const strong=/(^|[^*])\*\*([^\s*](?:[^\n*]{0,58}[^\s*])?)\*\*(?!\*)/gu;
   let start=0;
   for (const hit of text.matchAll(strong)) {

@@ -66,6 +66,7 @@ function eventForm(day,event) {
   const dirty = () => Object.keys(changed()).length>0;
   const fresh = () => businessSnapshot.revision===revision && businessSnapshot.today===today &&
     window.weibuDataAdapter===adapter;
+  const updatedNotice = '记录已更新，请关闭后重新打开。';
   const notice = (text,problem=false) => {
     message.textContent=text;
     message.hidden=!text;
@@ -83,7 +84,7 @@ function eventForm(day,event) {
     if (remove) remove.disabled=touched || stale;
     back.textContent=touched ? '放弃修改' : '返回';
     let hint='';
-    if (stale) hint='记录有变化，请关闭后重新打开。';
+    if (stale) hint=updatedNotice;
     else if (invalid) hint='结束要晚于开始。跨天时请改结束日期。';
     else if (!missing && (end.value<today || start.value>dateKey(6)))
       hint='日程在当前七天之外，保存后暂时不会显示。';
@@ -106,7 +107,7 @@ function eventForm(day,event) {
   back.onclick=()=>closeSheet(true);
   const commit = async (kind,payload,button) => {
     if (sheetWriting || businessBusy) return;
-    if (!fresh()) return notice('记录有变化，请关闭后重新打开。',true);
+    if (!fresh()) return notice(updatedNotice,true);
     const unlock = lockSheet(button);
     try {
       await commandBusiness(kind,payload);
@@ -123,7 +124,7 @@ function eventForm(day,event) {
       if (!button.isConnected) return;
       unlock();
       if (save.isConnected) refresh();
-      notice(!fresh()?'记录已更新，请重新查看。':e.unverified?'还没确认保存结果，请重试或重新查看。':
+      notice(!fresh()?updatedNotice:e.unverified?'还没确认保存结果，请重试或重新查看。':
         e.message||'请核对日程时间。',true);
     }
   };
@@ -135,7 +136,7 @@ function eventForm(day,event) {
     commit(event?'editCalendar':'createCalendar',payload,save);
   };
   if (remove) remove.onclick=()=>{
-    if (!fresh()) return notice('记录有变化，请关闭后重新打开。',true);
+    if (!fresh()) return notice(updatedNotice,true);
     if (dirty() || sheetWriting) return;
     const interval=proposalInterval(event.startAt,event.endAt) || event.startAt+' – '+event.endAt;
     openSheet('取消日程',`<div class="panelbody move-day">

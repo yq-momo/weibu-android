@@ -57,12 +57,12 @@ public class MainActivity extends Activity {
     // PhoneWindow needs the decor view before it can provide the insets controller.
     if (Build.VERSION.SDK_INT >= 30) {
       WindowInsetsController bars = getWindow().getInsetsController();
-      if (bars != null)
-        bars.setSystemBarsAppearance(
+      if (bars != null) {
+        int mask =
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
-            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        bars.setSystemBarsAppearance(getResources().getBoolean(R.bool.dark_bar_icons) ? mask : 0, mask);
+      }
     }
     root.requestApplyInsets();
   }

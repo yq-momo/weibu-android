@@ -64,6 +64,7 @@ function showTrail() {
   $('#closeTrail').onclick = closeTrail;
   $('#page').hidden = true;
   view.hidden = false;
+  if (typeof syncAppPage === 'function') syncAppPage();
 }
 
 function openTrail(groupId,fromAction) {
@@ -89,6 +90,7 @@ function closeTrail() {
   $('#journey').hidden = true;
   $('#journey').textContent = '';
   $('#page').hidden = false;
+  if (typeof syncAppPage === 'function') syncAppPage();
   syncAndroidBack();
   updateSelection();
   if ($('.matrix-scroll')) {

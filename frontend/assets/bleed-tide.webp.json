@@ -1,0 +1,6 @@
+{
+  "source": "Local procedural alpha mask, NumPy PCG64 and Pillow",
+  "prompt": "素绡水墨 · 七层湿画法，叠合多尺度噪声、积色水痕与散点，边缘浓墨，字下留浅。",
+  "seed": 341,
+  "createdAt": "2026-12-15T19:15:29+08:00"
+}

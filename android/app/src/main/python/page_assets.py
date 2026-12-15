@@ -10,8 +10,8 @@ def read_template(root: Path | str) -> bytes:
 
 
 _INCLUDE = re.compile(rb'<!-- include: ([a-z0-9/-]+\.(?:css|js)) -->')
-_ASSET = re.compile(rb'@asset\(([a-z0-9-]+\.(?:ttf|webp))\)')
-_MIME = {'.ttf': b'font/ttf', '.webp': b'image/webp'}
+_ASSET = re.compile(rb'@asset\(([a-z0-9-]+\.(?:ttf|woff2|webp))\)')
+_MIME = {'.ttf': b'font/ttf', '.woff2': b'font/woff2', '.webp': b'image/webp'}
 
 
 def render_source(root: Path | str) -> bytes:

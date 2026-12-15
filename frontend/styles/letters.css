@@ -110,11 +110,11 @@
 .file-run.pair .file-token img { width: min(9vw,44px); height: min(10.5vw,44px) }
 .file-run.pair .file-token svg { width: 17px; margin: 0 1px }
 .file-run.pair [data-inspect-file] span { margin: 0 0 0 5px }
-#filePreview h3 { font: 580 1.13rem/1.5 var(--sans); letter-spacing: .01em }
+#filePreview h3 { font: 600 1.13rem/1.5 var(--song); letter-spacing: .01em }
 #filePreview img { display: block; max-width: 100%; margin: 16px auto; border-radius: 7px }
 #filePreview p { font-family: var(--sans); white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 9px }
 .chat-sheet #chatThreads.specific .carrier { display: none }
-#chatThreads.specific span { font: 575 min(1.04rem,4.55vw)/1.55 var(--sans) }
+#chatThreads.specific span { font: 600 min(1.04rem,4.55vw)/1.55 var(--song) }
 .file-notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap }
 .file-notice small { font-size: .76rem; line-height: 1.55; color: var(--muted) }
 .file-notice button { min-height: 44px; padding: 0 5px; color: var(--pine); font-size: .85rem; font-weight: 555 }

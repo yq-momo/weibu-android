@@ -10,7 +10,7 @@ function syncNav(target) {
       ]
         .map(
           ([id, title]) =>
-            `<button data-nav="${id}"><span class="glyph">${icon(id)}</span>${title}</button>`,
+            `<button data-nav="${id}"><span class="glyph">${icon(id)}</span><span>${title}</span></button>`,
         )
         .join('');
   }
@@ -166,6 +166,7 @@ function render(keep = '') {
     root.innerHTML = page === 'today' ? today() : page === 'plan' ? plan() : growth();
   }
   syncNav(page);
+  if (typeof syncAppPage === 'function') syncAppPage();
   if (trailState) showTrail();
   observeToday();
   syncPinned();

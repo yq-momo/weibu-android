@@ -3,7 +3,7 @@
 .mind-day-top { display: flex; align-items: center; justify-content: space-between; gap: 12px }
 .mind-day .mind-goal { color: var(--pine); min-width: 0 }
 .mind-day .mind-quick { flex: none; color: var(--pine); gap: 3px; font-weight: 600 }
-.mind-quick span { font-size: 1rem; font-weight: 400 }
+.mind-quick span[aria-hidden] { font-size: 1rem; font-weight: 400 }
 .mind-destination { display: block; color: var(--muted); font-size: .8125rem; margin-top: 7px }
 .mind-quick:active { opacity: .65 }
 .mind-more-fields { margin-top: 16px; text-align: left }

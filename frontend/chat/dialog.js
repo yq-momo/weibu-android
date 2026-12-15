@@ -9,9 +9,17 @@ const quickActions = [
   ['使用反馈', '关于微步，我想反馈：'],
 ];
 
+// Keep the fabric mask off the message background, attachments and controls.
+function inkRun(text) {
+  const span = document.createElement('span');
+  span.className = 'ink-run';
+  span.textContent = text;
+  return span;
+}
+
 function quickPair(start) {
   const buttons = quickActions.slice(start, start + 2).map(([label], i) =>
-    `<button type="button" data-quick="${start+i}">${quickGlyph(start+i)}${label}</button>`);
+    `<button type="button" data-quick="${start+i}">${quickGlyph(start+i)}<span class="ink-run">${label}</span></button>`);
   return `<div class="quick-pair">${buttons.join('')}</div>`;
 }
 
@@ -32,8 +40,8 @@ function chatLayout() {
         <h3 id="chatOpening">今天想从哪里开始？</h3>
         <p id="firstExample" hidden>比如「周五去图书馆还书，顺路取快递」</p>
         <p id="chatIntro" hidden></p>
-        <button id="connectFromChat" class="text-button" hidden>设置 AI 连接 ${icon('arrow',16)}</button>
-        <button class="text-button" data-choose-refs>${icon('link', 18)}引用页面内容</button>
+        <button id="connectFromChat" class="text-button" hidden><span class="ink-run">设置 AI 连接</span> ${icon('arrow',16)}</button>
+        <button class="text-button" data-choose-refs>${icon('link', 18)}<span class="ink-run">引用页面内容</span></button>
         ${$('#fab').classList.contains('familiar') ? '' : '<span class="hold-hint">也可长按信封，跨页选取</span>'}
       </div>
     </div>

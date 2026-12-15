@@ -1,0 +1,6 @@
+{
+  "source": "Procedural alpha mask, NumPy PCG64 + Pillow",
+  "prompt": "宣纸落墨。四个尺度的积墨颗粒与 2200 条曲向不同的短纸纤维，日夜共用。",
+  "createdAt": "2026-12-15T19:24:36+08:00",
+  "seed": 75011
+}

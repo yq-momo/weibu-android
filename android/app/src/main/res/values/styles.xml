@@ -1,7 +1,8 @@
 <resources>
-    <color name="paper">#FBF8F0</color>
-    <color name="pine">#086360</color>
-    <color name="ink">#143342</color>
+    <color name="paper">#F3EDE0</color>
+    <color name="pine">#3B6850</color>
+    <color name="ink">#1F1B16</color>
+    <bool name="dark_bar_icons">true</bool>
     <style name="BaseTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/paper</item>
         <item name="android:windowLightStatusBar">true</item>
